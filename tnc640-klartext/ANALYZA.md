@@ -36,6 +36,7 @@ Dokument zhŕňa, čo sa v aplikácii vytvorilo, doplnilo a prerobilo, ako sa to
 | 9 | Audit: cache FK výsledku | po vložení riadku nad FK kontúrou sa dráha priradila zlým blokom (76 namiesto 77 pohybov) | kľúč s relatívnymi číslami blokov, posun čísel v hláseniach |
 | 10 | Príklady z rôznych strojov majú rovnaké čísla nástrojov (T3, T10, T12) | simulácia potichu použila iný polomer | otázka, či nástroj nahradiť |
 | 11 | Príklad s tabuľkou bodov | tabuľka chýbala | príklad doplní aj `.PNT` |
+| 12 | Opätovné načítanie príkladu | vznikala ďalšia kópia (KOMPLEX_2…) a stará tabuľka bodov ostala | ponúkne prepísanie existujúceho programu aj tabuľky (Späť vráti) |
 
 ## 4. Overenie
 - Engine: test všetkých cyklov, export→import, LBL REP, Q výpočty, transformácie, všetky dráhy a APPR/DEP, detekcia chýb, BOGIE a DOSKA bez chýb; snímanie, tabuľky bodov, R2 nástroje, DataMatrix 10/10, import TOOL.T, okrajové prípady FK/M89/CALL POS/Q.
@@ -44,25 +45,25 @@ Dokument zhŕňa, čo sa v aplikácii vytvorilo, doplnilo a prerobilo, ako sa to
 - Známe „ZLE“ v testoch sú chyby testovacieho skriptu, nie aplikácie: cyklus 20/21 sa nedá volať samostatne; export mení len medzery.
 
 ## 5. Komplexný program KOMPLEX.H
-Polotovar 250×160×41 (X0 Y0 = ľavý predný roh, Z0 = hotová horná plocha). Nástroje T99 (sonda), T50–T59. Tabuľka bodov KOLIKY.PNT.
+**Upínacia doska prípravku** 240×144 s dvoma lôžkami (pre krúžok a pre konzolu). Polotovar 250×160×41, nulový bod v strede X/Y, Z0 = hotová horná plocha, upnutie vo zveráku za spodných 20 mm (obvodové osadenie Z-20 ostáva). Program má hlavičku (diel, materiál, nulový bod, upnutie, zoznam nástrojov, tabuľka bodov), očíslované operácie, jednotný začiatok (TOOL CALL → M13) a koniec každej operácie (Z+100 M9), riadny koniec programu (M5, odjazd M91, M30) a podprogramy za M30.
 
-| Operácia | Funkcie |
-|---|---|
-| 1 Snímanie | TCH PROBE 1410 – len meranie (Q1121=0, nemení preset ani natočenie) |
-| 2 Čelo | 233, D50, Z+1 → 0 |
-| 3 Vonkajšia kontúra | APPR/DEP LCT, RL, RND, CR, CHF, CT, 4 vrstvy cez LBL 1 + CALL LBL 1 REP3, F AUTO |
-| 4–5 Kapsa s ostrovom | SL 14/20/22 (D20), 23/24 (D10), kontúra RR = kapsa, ostrov RL |
-| 5 FK kapsa | posun 7 (X+145 Y+55), kontúra FC/FLT/FCT/CLSD v LBL 20, 22 + 24 |
-| 5 Kapsy | 252 Ø24 v dne FK kapsy (Q203=-8), 251 40×20 cez TRANS DATUM + CYCL DEF 10 ROT+15 |
-| 6 Hviezda drážok | 253 na ostrove, Q374 = 0/45/90/135 v slučke FN 12 + CYCL CALL POS |
-| 7 Polárna drážka | CC, LP, CP IPA-270, guľová fréza D6 |
-| 8 Navŕtanie | 240: PATTERN DEF (LBL 50), SEL PATTERN KOLIKY.PNT, kruh 220, M89 so zmenou Q203; DataMatrix 224 „KOMPLEX-01“ |
-| 9–11 Diery | 200 Ø6.8, 207 závity M8, 205 Ø5.8 + 201 výstružník Ø6 H7 |
-| Koniec | M91 odjazd ako v programoch zo stroja, M30 |
+| Op. | Nástroj | Čo a prečo |
+|---|---|---|
+| 1 | T99 sonda | 1410 – kontrola natočenia prednej hrany (len meranie, Q1121=0) |
+| 2 | T50 D50 | čelo 233 z Z+1 na Z0 |
+| 3 | T51 D20 DR+0.2 | obrys hrubo po 5 mm (LBL 1 + REP3 volá obrys LBL 2), lôžko krúžku hrubo (SL 22, prídavok 0.3/0.2) |
+| 4 | T51 D20 DR+0 | obrys načisto na plnú hĺbku Z-20 |
+| 5 | T52 D10 | lôžko krúžku načisto (23, 24), lôžko konzoly FK s posunom 7 (22, 24), vybranie Ø24 (252, povrch Z-8), šikmé vybranie pre upínku (251 cez TRANS DATUM + rotácia 15°) |
+| 6 | T53 D6 | 4 unášacie drážky na čape (253, Q374 = 0/45/90/135 v slučke FN 12) |
+| 7 | T54 guľová D6 | polárna značka referenčného kolíka (CC/LP/CP) |
+| 8 | T55 navrtávák | navŕtanie Ø9 pre M8 (LBL 50/51/52), Ø6.5 pre kolíky (KOLIKY.PNT), DataMatrix „KOMPLEX-01“ |
+| 9 | T56 D6.8 | vŕtanie pre M8: 4× upnutie (PATTERN DEF), 6× na dne lôžka krúžku (220), 3× na dne lôžka konzoly (M89, Q203=Q22) |
+| 10 | T57 M8 | závity v tých istých 13 dierach (rovnaké podprogramy) |
+| 11 | T58 + T59 | kolíky Ø6 H7: vŕtanie 205 Ø5.8 a vystružovanie 201 |
 
-Výsledok simulácie: 0 chýb, 2 upozornenia (vynechané M91), približne 19 min.
+Výsledok simulácie: 0 chýb, 2 upozornenia (vynechané M91), približne 18 min.
 
-**Pred obrábaním na stroji overte:** nástroje T50–T59 a T99 v TOOL.T stroja (dĺžky, polomery), rezné podmienky (S, F sú orientačné pre hliník), polohy M91 (prevzaté z vašich programov), upnutie (kontúra ide do Z-20 po celom obvode), test v grafike stroja.
+**Pred obrábaním na stroji overte:** nástroje T50–T59 a T99 v TOOL.T stroja, rezné podmienky (S, F sú orientačné pre hliník), polohy M91 (prevzaté z vašich programov), upnutie a test v grafike stroja.
 
 ## 6. Obmedzenia a neistoty
 - Simulácia je orientačná. Programy nikto neskúšal na reálnom TNC; parser je napísaný podľa príručky.
@@ -77,4 +78,4 @@ Výsledok simulácie: 0 chýb, 2 upozornenia (vynechané M91), približne 19 min
 | GitHub Pages (mobil, PC) | nič – aktualizuje sa sama; v nainštalovanej aplikácii ju raz zavrite a otvorte so signálom (verzia v Pomoc = 1.0) |
 | claude.ai projekt „CNC“ | nahraďte `index.html` a `README.md`, pridajte `ANALYZA.md`, `programy/KOMPLEX.H`, `programy/KOLIKY.PNT` (podľa potreby aj FK_2.H, 4b.H) |
 | Stroj TNC 640 | `KOMPLEX.H` do `TNC:\nc_prog`, `KOLIKY.PNT` do toho istého priečinka (SEL PATTERN „KOLIKY.PNT“ hľadá tabuľku pri programe) |
-| Aplikácia – príklad | menu → Programy → Príklad KOMPLEX.H (doplní nástroje T50–T59 a tabuľku KOLIKY.PNT) |
+| Aplikácia – príklad | menu → Programy → Príklad KOMPLEX.H → OK = prepíše váš existujúci program KOMPLEX a tabuľku KOLIKY.PNT (staré kópie ako KOMPLEX_2 môžete zmazať v zozname programov) |

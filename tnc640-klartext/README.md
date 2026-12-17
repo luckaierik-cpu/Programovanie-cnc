@@ -25,7 +25,7 @@ Webová aplikácia na písanie, kontrolu a 3D simuláciu NC programov v dialógo
 ## Príklady (menu → Programy → Príklad)
 | Program | Obsah |
 |---|---|
-| **KOMPLEX.H** | jeden diel so všetkými funkciami: snímanie 1410, čelo 233, kontúra s APPR/DEP, RND, CHF, CR, CT po vrstvách (LBL REP), SL kapsa s ostrovom 14/20/22/23/24, FK kapsa (FLT/FCT/CLSD) s posunom 7, kapsy 252 a 251 (TRANS DATUM + rotácia 10), hviezda drážok 253 v slučke FN 12, polárna drážka guľovou frézou (CC/LP/CP), navŕtanie 240, vŕtanie 200/205, závity 207, vystružovanie 201, PATTERN DEF, tabuľka bodov KOLIKY.PNT, kruhový vzor 220, M89 so zmenou Q203, DataMatrix 224 |
+| **KOMPLEX.H** | upínacia doska prípravku 240×144 s 2 lôžkami, celý technologický postup s hlavičkou a zoznamom nástrojov: snímanie 1410 (len meranie), čelo 233, obrys hrubo s prídavkom DR+0.2 po vrstvách (LBL REP) a načisto (APPR/DEP LCT, RND, CR, CHF), lôžko krúžku SL 14/20/22/23/24 s čapom (CT), lôžko konzoly FK s posunom 7, kapsy 252 a 251 (TRANS DATUM + rotácia 10), unášacie drážky 253 v slučke FN 12, polárna značka guľovou frézou, 13× M8 (PATTERN DEF, kruh 220, M89 so zmenou Q203) v podprogramoch pre navŕtanie, vŕtanie aj závit, kolíky H7 z tabuľky KOLIKY.PNT, DataMatrix 224 |
 | BOGIE_PODEST23.H | podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, závity M20 |
 | DOSKA.H | snímanie hrany, čelo, kontúra RL s APPR/DEP LCT, kapsa, vŕtanie, závity, drážka guľovou frézou |
 | Deska_zebra.H | program zo stroja (český dialóg): 2 kusy cez posun 7 a LBL, čelo 232, ostrov SL |
@@ -33,7 +33,7 @@ Webová aplikácia na písanie, kontrolu a 3D simuláciu NC programov v dialógo
 | 4b.H | program zo stroja: vrstvy cez CALL LBL REP, kríž drážok cez FN 0: Q374, vŕtanie s M89 |
 | TEST_VSETKO | test takmer všetkých cyklov (len na simuláciu) |
 
-Pri načítaní príkladu sa doplnia chýbajúce nástroje a tabuľky bodov; ak už máte nástroj s rovnakým číslom a iným polomerom, aplikácia sa opýta, či ho nahradiť. Zdrojové súbory sú v priečinku [programy/](programy/) a dajú sa priamo skopírovať na stroj (KOMPLEX.H potrebuje aj KOLIKY.PNT).
+Pri načítaní príkladu sa doplnia chýbajúce nástroje a tabuľky bodov; ak program s rovnakým názvom už máte, aplikácia ponúkne jeho prepísanie aktuálnou verziou (vrátiť sa dá tlačidlom Späť) namiesto ďalšej kópie; ak už máte nástroj s rovnakým číslom a iným polomerom, aplikácia sa opýta, či ho nahradiť. Zdrojové súbory sú v priečinku [programy/](programy/) a dajú sa priamo skopírovať na stroj (KOMPLEX.H potrebuje aj KOLIKY.PNT).
 
 ## Offline a inštalácia na plochu
 Po prvom otvorení sa aplikácia aj s 3D knižnicou uloží do zariadenia a funguje bez internetu. Android (Chrome): menu ⋮ → **Inštalovať aplikáciu**. iPhone (Safari): Zdieľať → **Pridať na plochu**. Keď je signál, nová verzia sa stiahne automaticky (verzia je v menu → Pomoc).
