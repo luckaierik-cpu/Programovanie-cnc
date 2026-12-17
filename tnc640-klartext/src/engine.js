@@ -38,7 +38,7 @@ function val(str,Q){ // "+10", "-Q5", "+(Q1*2)"
 function splitCmt(s){const i=s.indexOf(';');return i<0?[s.trim(),'']:[s.slice(0,i).trim(),s.slice(i+1).trim()]}
 const AX=['X','Y','Z','A','B','C','U','V','W'];
 function tokPath(rest){
-  const o={c:{},m:[],extra:[]};
+  const o={c:{},m:[],extra:[]};rest=String(rest).replace(/\bF\s+(AUTO|MAX)\b/g,'F$1');
   for(const t of rest.split(/\s+/).filter(Boolean)){
     let m;
     if((m=/^(I?)(X|Y|Z|A|B|C|PR|PA)([+-].*|=.*)$/.exec(t))){o.c[m[2]]={inc:!!m[1],v:m[3].replace(/^=/,'+')};continue}
@@ -80,6 +80,9 @@ function parse(block){
   if((m=/^TOOL DEF\s+(\S+)\s*(.*)$/.exec(code))){const o={t:'tdef',tool:m[1],L:'',R:'',R2:''};let k;
     if((k=/\bL([+-]?[\d.]+)/.exec(m[2])))o.L=k[1];if((k=/\bR(?!2[+-])([+-]?[\d.]+)/.exec(m[2])))o.R=k[1];if((k=/\bR2([+-][\d.]+)/.exec(m[2])))o.R2=k[1];return Object.assign(N,o)}
   if((m=/^(APPR|DEP)\s+(LT|LN|CT|LCT|PLT|PLN|PCT|PLCT)\b\s*(.*)$/.exec(u)))return Object.assign(N,{t:'appr',kw:m[1],mode:m[2]},tokPath(m[3]));
+  if((m=/^(FLT|FL|FCT|FC)(?=\s|$)\s*(.*)$/.exec(u)))return Object.assign(N,{t:'fk',kw:m[1]},fkWords(m[2]));
+  if((m=/^FPOL(?=\s|$)\s*(.*)$/.exec(u)))return Object.assign(N,{t:'fk',kw:'FPOL'},tokPath(m[1]));
+  if((m=/^FSELECT\s*(\d+)\s*$/.exec(u)))return Object.assign(N,{t:'fk',kw:'FSELECT',sel:+m[1]});
   if((m=/^(LP|L|CC|CP|CR|CT|C|RND|CHF)(?=\s|$)\s*(.*)$/.exec(u))){
     if(m[1]==='CHF'){const k=/^([+-]?[\d.]+|Q\d+)?\s*(.*)$/.exec(m[2]);const o=tokPath(k[2]);o.len=k[1]||'';return Object.assign(N,{t:'path',kw:'CHF'},o)}
     return Object.assign(N,{t:'path',kw:m[1]},tokPath(m[2]))}
@@ -286,6 +289,163 @@ function compensate(moves,W){
 }
 
 /* ---------- simulácia ---------- */
+/* ---- FK voľné programovanie kontúr: slová bloku a numerický riešič ---- */
+function fkWords(rest){
+  rest=rest.replace(/\bF\s+(AUTO|MAX)\b/g,'F$1').replace(/\b(I?(?:LEN|PAR|DP|RAN|RX|RY|D|CCA|AN|R))\s+(?=[+-]?(?:\d|\.|Q\d))/g,'$1');
+  const o={w:{},m:[],extra:[],unsup:[]};
+  for(const t of rest.split(/\s+/).filter(Boolean)){let m;
+    if((m=/^R([LR0])$/.exec(t))){o.rc='R'+m[1];continue}
+    if((m=/^DR([+-])$/.exec(t))){o.dr=m[1];continue}
+    if((m=/^CLSD([+-])$/.exec(t))){o.w['CLSD'+m[1]]='1';continue}
+    if((m=/^F(MAX|AUTO)$/.exec(t))){o.f=m[1];continue}
+    if((m=/^F([+-]?[\d.].*|Q\d+)$/.exec(t))){o.f=m[1];continue}
+    if((m=/^M(\d+)$/.exec(t))){o.m.push(+m[1]);continue}
+    if((m=/^(I?)(X|Y|PR|PA|AN|LEN|CCX|CCY|CCPR|CCPA|CCA|P[123]X|P[123]Y|PDX|PDY|DP|PAR|D|R)([+-]?(?:[\d.]+|Q\d+))$/.exec(t))){o.w[(m[1]||'')+m[2]]=m[3];continue}
+    if(/^(R(?:X|Y|PR|PA|AN|CCX|CCY|CCPR|CCPA)|IR?CC(?:PR|PA)|IPAR)/.test(t)){o.unsup.push(t);continue}
+    o.extra.push(t)}
+  return o}
+function gauss(A,b){const n=b.length;for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<1e-300)return null;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=c+1;r<n;r++){const f=A[r][c]/A[c][c];if(!f)continue;for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  const x=new Array(n).fill(0);for(let r=n-1;r>=0;r--){let s=b[r];for(let k=r+1;k<n;k++)s-=A[r][k]*x[k];x[r]=s/A[r][r]}return x}
+function nullSpace(J,nV,tol){// J: riadky = rovnice; vráti bázu jadra
+  const A=J.map(r=>r.slice());const piv=[];let row=0;
+  for(let c=0;c<nV&&row<A.length;c++){let p=row;for(let r=row+1;r<A.length;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;if(Math.abs(A[p][c])<tol)continue;
+    [A[row],A[p]]=[A[p],A[row]];const d=A[row][c];for(let k=0;k<nV;k++)A[row][k]/=d;
+    for(let r=0;r<A.length;r++)if(r!==row&&A[r][c]){const f=A[r][c];for(let k=0;k<nV;k++)A[r][k]-=f*A[row][k]}piv.push(c);row++}
+  const B=[];for(let c=0;c<nV;c++){if(piv.includes(c))continue;const v=new Array(nV).fill(0);v[c]=1;piv.forEach((pc,r)=>{v[pc]=-A[r][c]});B.push(v)}return B}
+// els: [{j,kw,n:{čísla},dr,sel,pole}] ; S0 štart, t0 smer predchádzajúceho prvku; ref(j) už vyriešené bloky
+function fkSolve(els,S0,t0,scale,ref){
+  const segs=[],msgs=[];const L=Math.max(20,scale||100);
+  const nrm=v=>{const l=Math.hypot(v[0],v[1]);return l>1e-12?[v[0]/l,v[1]/l]:[0,0]},cr=(a,b)=>a[0]*b[1]-a[1]*b[0],dt=(a,b)=>a[0]*b[0]+a[1]*b[1],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],len=v=>Math.hypot(v[0],v[1]);
+  const ua=a=>[Math.cos(a*Math.PI/180),Math.sin(a*Math.PI/180)],perp=v=>[-v[1],v[0]],deg=v=>Math.atan2(v[1],v[0])*180/Math.PI;
+  const isArc=e=>e.kw==='FC'||e.kw==='FCT',nv=e=>isArc(e)?4:2,has=(n,k)=>n[k]!==undefined;
+  let a0=0,pos=S0.slice(),tan=t0?t0.slice():null,prevLine=true;let G=[],off=[],nV=0,pins=[],xPrev=[];
+  const geo=x=>{const out=[];let S=pos,t=tan;
+    G.forEach((e,g)=>{const o=off[g];let E,C=null,te;const s=e.dr==='-'?-1:1;
+      if(isArc(e)){C=[x[o],x[o+1]];E=[x[o+2],x[o+3]];te=nrm(perp(sub(E,C)).map(v=>v*s))}else{E=[x[o],x[o+1]];te=nrm(sub(E,S))}
+      out.push({e,S,E,C,s,ts:t,te,prevLine:g>0?!isArc(G[g-1]):prevLine});S=E;t=te});return out};
+  const anOf=(n,z)=>has(n,'AN')?ua(n.AN):has(n,'IAN')&&z.ts?ua(deg(z.ts)+n.IAN):null;
+  const refDir=(j,gs)=>{const h=gs.find(z=>z.e.j===j);if(h&&!h.C)return{d:nrm(sub(h.E,h.S)),P:h.S};const sg=segs.find(z=>z.j===j);if(sg&&!sg.arc)return{d:nrm(sub(sg.E,sg.S)),P:sg.S};const r=ref(j);if(r&&!r.arc)return{d:nrm(sub(r.E,r.S)),P:r.S};return null};
+  const res=x=>{const gs=geo(x);const r=[];
+    gs.forEach((z,g)=>{const n=z.e.n,S=z.S,E=z.E,C=z.C,p=z.e.pole||[0,0];
+      if(has(n,'X'))r.push(E[0]-n.X);if(has(n,'IX'))r.push(E[0]-(S[0]+n.IX));if(has(n,'Y'))r.push(E[1]-n.Y);if(has(n,'IY'))r.push(E[1]-(S[1]+n.IY));
+      {const pr=has(n,'PR')?n.PR:has(n,'IPR')?len(sub(S,p))+n.IPR:null;const pa=has(n,'PA')?n.PA:has(n,'IPA')?deg(sub(S,p))+n.IPA:null;
+        if(pr!==null&&pa!==null){const u=ua(pa);r.push(E[0]-(p[0]+pr*u[0]),E[1]-(p[1]+pr*u[1]))}else if(pr!==null)r.push(len(sub(E,p))-pr);else if(pa!==null)r.push(cr(sub(E,p),ua(pa))/L)}
+      if(has(n,'LEN'))r.push(len(sub(E,S))-n.LEN);
+      if(has(n,'CLSD-'))r.push(E[0]-S0[0],E[1]-S0[1]);
+      const an=anOf(n,z);
+      if(!C){const d=nrm(sub(E,S));
+        if(an)r.push(cr(d,an)*L);
+        if(z.e.kw==='FLT'&&z.ts)r.push(cr(d,z.ts)*L);
+        if(has(n,'PDX')&&has(n,'PDY')&&has(n,'D'))r.push(Math.abs(cr(d,sub([n.PDX,n.PDY],S)))-Math.abs(n.D));
+        for(const q of['P1','P2','P3'])if(has(n,q+'X')&&has(n,q+'Y'))r.push(cr(d,sub([n[q+'X'],n[q+'Y']],S)));
+        if(has(n,'PAR')){const rd=refDir(n.PAR,gs);if(rd){r.push(cr(d,rd.d)*L);if(has(n,'DP'))r.push(Math.abs(cr(rd.d,sub(S,rd.P)))-Math.abs(n.DP))}}
+      }else{const rs=len(sub(S,C));r.push(rs-len(sub(E,C)));
+        if(has(n,'R'))r.push(rs-Math.abs(n.R));
+        if(has(n,'CCX'))r.push(C[0]-n.CCX);if(has(n,'ICCX'))r.push(C[0]-(S[0]+n.ICCX));if(has(n,'CCY'))r.push(C[1]-n.CCY);if(has(n,'ICCY'))r.push(C[1]-(S[1]+n.ICCY));
+        if(has(n,'CCPR')&&has(n,'CCPA')){const u=ua(n.CCPA);r.push(C[0]-(p[0]+n.CCPR*u[0]),C[1]-(p[1]+n.CCPR*u[1]))}else if(has(n,'CCPR'))r.push(len(sub(C,p))-n.CCPR);else if(has(n,'CCPA'))r.push(cr(sub(C,p),ua(n.CCPA))/L);
+        const tS=nrm(perp(sub(S,C)).map(v=>v*z.s));
+        if(an)r.push(cr(tS,an)*L);
+        if(z.e.kw==='FCT'&&z.ts)r.push(cr(tS,z.ts)*L);
+        if(has(n,'CCA')){const a=z.s*n.CCA*Math.PI/180,v=sub(S,C);const w=[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];r.push(cr(nrm(w),nrm(sub(E,C)))*L)}
+        if(has(n,'PDX')&&has(n,'PDY')&&has(n,'D'))r.push(Math.abs(len(sub([n.PDX,n.PDY],C))-rs)-Math.abs(n.D));
+        for(const q of['P1','P2','P3'])if(has(n,q+'X')&&has(n,q+'Y'))r.push(len(sub([n[q+'X'],n[q+'Y']],C))-rs)}});
+    // pripnuté vetvy (výber FSELECT alebo jediné riešenie)
+    for(const p of pins){const z=gs[p.g];r.push(z.S[0]-p.S[0],z.S[1]-p.S[1]);if(z.C)r.push(z.C[0]-p.C[0],z.C[1]-p.C[1]);else r.push(cr(nrm(sub(z.E,z.S)),p.d)*L);if(p.E)r.push(z.E[0]-p.E[0],z.E[1]-p.E[1])}
+    return r};
+  const valid=x=>{const gs=geo(x);for(const z of gs){const n=z.e.n;
+      if(!z.C){const d=sub(z.E,z.S);if(len(d)<1e-6)return false;const u=nrm(d);const an=anOf(n,z);if(an&&dt(u,an)<0)return false;
+        if(z.e.kw==='FLT'&&z.ts&&dt(u,z.ts)<0)return false;if(has(n,'PA')&&!has(n,'PR')&&dt(sub(z.E,z.e.pole||[0,0]),ua(n.PA))<0)return false}
+      else{const rs=len(sub(z.S,z.C));if(rs<1e-6)return false;const tS=nrm(perp(sub(z.S,z.C)).map(v=>v*z.s));const an=anOf(n,z);if(an&&dt(tS,an)<0)return false;
+        if(z.e.kw==='FCT'&&z.ts&&dt(tS,z.ts)<0)return false;
+        if(has(n,'CCA')){const a=z.s*n.CCA*Math.PI/180,v=sub(z.S,z.C);const w=[v[0]*Math.cos(a)-v[1]*Math.sin(a),v[0]*Math.sin(a)+v[1]*Math.cos(a)];if(dt(w,sub(z.E,z.C))<0)return false}}}
+    for(const p of pins){const z=gs[p.g];if(!z.C&&dt(nrm(sub(z.E,z.S)),p.d)<0)return false}
+    return true};
+  const norm2=r=>r.reduce((a,v)=>a+v*v,0);
+  const jac=(x,r)=>{const J=r.map(()=>new Array(nV).fill(0));const h=1e-7*L;for(let c=0;c<nV;c++){const x2=x.slice();x2[c]+=h;const r2=res(x2);for(let q=0;q<r.length;q++)J[q][c]=(r2[q]-r[q])/h}return J};
+  const lm=x=>{let r=res(x),f=norm2(r),lam=1e-3;
+    for(let it=0;it<80&&f>1e-24*L*L;it++){const J=jac(x,r);
+      const A=[],b=[];for(let a=0;a<nV;a++){A.push(new Array(nV).fill(0));let s=0;for(let q=0;q<r.length;q++)s+=J[q][a]*r[q];b.push(-s);for(let c=0;c<nV;c++){let t=0;for(let q=0;q<r.length;q++)t+=J[q][a]*J[q][c];A[a][c]=t}}
+      let ok=false;for(let tr=0;tr<14;tr++){const M=A.map((row,a)=>row.map((v,c)=>a===c?v+lam*(v+1e-9):v));const d=gauss(M,b.slice());if(!d||d.some(v=>!isFinite(v))){lam*=10;continue}
+        const x2=x.map((v,c)=>v+d[c]);const r2=res(x2),f2=norm2(r2);if(f2<f){x=x2;r=r2;f=f2;lam=Math.max(1e-15,lam/4);ok=true;break}lam*=10}
+      if(!ok)break}
+    return{x,f}};
+  let seed=987654;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+  const solveAll=()=>{const sols=[];let lastNew=0;const nNew=nv(G[G.length-1]);const tries=120+80*G.length;
+    for(let t=0;t<tries;t++){const sc=t%3===0?L*0.3:t%3===1?L:L*2.5;const fresh=t%3!==0;// väčšina štartov: nepripnuté prvky náhodne
+      const x=[];G.forEach((e,g)=>{const n=e.n;const o=off[g];const old=o<xPrev.length&&(!fresh||pinned.has(g));
+        const rx=()=>pos[0]+(rnd()*2-1)*sc,ry=()=>pos[1]+(rnd()*2-1)*sc;
+        if(old){for(let c=0;c<nv(e);c++)x.push(xPrev[o+c]);
+          if(fresh){const pn=pins.find(p=>p.g===g);if(pn&&!pn.E){const k=x.length;const d=e.kw==='FL'||e.kw==='FLT'?pn.d:null;
+            if(d){const t=(rnd()*2-1)*2*sc;x[k-2]=pn.S[0]+d[0]*t;x[k-1]=pn.S[1]+d[1]*t}else{x[k-2]=rx();x[k-1]=ry()}}}
+          return}
+        if(isArc(e))x.push(has(n,'CCX')?n.CCX:rx(),has(n,'CCY')?n.CCY:ry());x.push(has(n,'X')?n.X:rx(),has(n,'Y')?n.Y:ry())});
+      if(t-lastNew>70&&t>100)break;// dlhšie nič nové – stačí
+      const s=lm(x);if(s.f>1e-16*L*L||!valid(s.x))continue;if(!sols.some(o=>o.every((v,c)=>Math.abs(v-s.x[c])<1e-6*L))){sols.push(s.x);lastNew=t}}
+    return sols};
+  const sigOf=(x,g,withE)=>{const z=geo(x)[g];const s=[z.S[0],z.S[1]];if(z.C)s.push(z.C[0],z.C[1]);else{const d=nrm(sub(z.E,z.S));s.push(d[0]*L,d[1]*L)}if(withE)s.push(z.E[0],z.E[1]);return s};
+  const determined=(x,fn)=>{const r=res(x);const J=jac(x,r);const B=nullSpace(J,nV,1e-6);const h=1e-5;const s0=fn(x);
+    return B.every(v0=>{const mx=Math.max(...v0.map(Math.abs))||1;const v=v0.map(c=>c/mx);const x2=x.map((a,c)=>a+h*v[c]*L);const s1=fn(x2);return s1.every((a,c)=>Math.abs(a-s0[c])/(h*L)<1e-3)})};
+  const commit=x=>{const gs=geo(x);gs.forEach(z=>segs.push({j:z.e.j,arc:!!z.C,S:z.S,E:z.E,C:z.C,dr:z.s<0?'-':'+'}));const l=gs[gs.length-1];pos=l.E;tan=l.te;prevLine=!l.C;G=[];off=[];nV=0;pins=[];xPrev=[]};
+  const pinned=new Set();
+  const dropFirst=x=>{const gs=geo(x);const z=gs[0];segs.push({j:z.e.j,arc:!!z.C,S:z.S,E:z.E,C:z.C,dr:z.s<0?'-':'+'});const w=nv(G[0]);
+    pos=z.E;tan=z.te;prevLine=!z.C;G=G.slice(1);off=off.slice(1).map(o=>o-w);nV-=w;pins=pins.filter(p=>p.g>0).map(p=>Object.assign({},p,{g:p.g-1}));
+    const np=new Set();pinned.forEach(g=>{if(g>0)np.add(g-1)});pinned.clear();np.forEach(g=>pinned.add(g));return x.slice(w)};
+  for(let k=0;k<els.length;k++){const e=els[k];off.push(nV);G.push(e);nV+=nv(e);
+    const sols=solveAll();
+    if(!sols.length){msgs.push({j:e.j,l:'e',m:'FK: údaje sú v rozpore – kontúra nemá riešenie (blok '+G[0].j+(G.length>1?'–'+e.j:'')+')'});return{segs,msgs,fail:true}}
+    const g=G.length-1;const full=determined(sols[0],x=>x);
+    // prvky, ktorých nosná geometria je teraz určená a ešte nie sú pripnuté (vrátane tohto)
+    const newly=[];for(let h=0;h<=g;h++){if(pinned.has(h))continue;const wE=full||determined(sols[0],x=>{const z=geo(x)[h];return[z.E[0],z.E[1]]});
+      if(wE||determined(sols[0],x=>sigOf(x,h,false)))newly.push({h,wE})}
+    let chosen=sols[0];
+    if(newly.length){const sig=x=>[].concat(...newly.map(q=>sigOf(x,q.h,q.wE)));
+      const vars=[];for(const s0 of sols){const sg=sig(s0);if(!vars.some(v=>v.sg.every((a2,c)=>Math.abs(a2-sg[c])<1e-5*L)))vars.push({sg,x:s0})}
+      fkOrder(vars,geo,newly.map(q=>q.h),G[newly[newly.length-1].h]);
+      const own=newly.find(q=>q.h===g&&G[g].sel)?G[g].sel:0;const pend=newly.map(q=>G[q.h]).filter(z=>z.sel&&z!==G[g]);
+      const sel=own||(pend.length?pend[pend.length-1].sel:0);const selAt=own?e:(pend.length?pend[pend.length-1]:e);
+      if(vars.length>1){if(sel){if(sel>vars.length)msgs.push({j:selAt.j,l:'e',m:'FSELECT '+sel+': FK má tu len '+vars.length+' riešenia'});chosen=vars[Math.min(sel,vars.length)-1].x}
+        else{chosen=vars[0].x;msgs.push({j:e.j,l:'w',m:'FK: '+vars.length+' možné riešenia bez FSELECT – simulácia použila 1., skontrolujte tvar v grafike'})}}
+      else{chosen=vars[0].x;if(own>1)msgs.push({j:e.j,l:'w',m:'FSELECT '+own+': simulácia našla len jedno riešenie'})}
+      for(const q of newly){const z=geo(chosen)[q.h];pins.push({g:q.h,S:z.S,C:z.C,d:z.C?null:nrm(sub(z.E,z.S)),E:q.wE?z.E:null});pinned.add(q.h)}}
+    xPrev=chosen.slice();
+    if(full){commit(chosen);pinned.clear();continue}
+    // začiatok skupiny, ktorý je už úplne určený, odovzdáme (menej neznámych = rýchlejšie)
+    while(G.length>1){const r=res(xPrev);const J=jac(xPrev,r);const B=nullSpace(J,nV,1e-6);const w=nv(G[0]);
+      if(B.every(v=>{const mx=Math.max(...v.map(Math.abs))||1;return v.slice(0,w).every(c=>Math.abs(c)/mx<1e-6)}))xPrev=dropFirst(xPrev);else break}}
+  if(G.length){msgs.push({j:G[G.length-1].j,l:'e',m:'FK kontúra nie je jednoznačne určená – chýbajú údaje (blok '+G[0].j+(G.length>1?'–'+G[G.length-1].j:'')+')'});return{segs,msgs,fail:true}}
+  return{segs,msgs}}
+// poradie riešení pre FSELECT
+// Poradie riešení pre FSELECT – odvodené z príkladov FK v príručke TNC 640 (FK2: 3/2/3/2, FK3: 2/2/1/4) a programu zo stroja:
+// priorita: skoršie prvky skôr; v prvku 1. nosná geometria, 2. začiatočný bod, 3. koncový bod.
+// Bod na známej priamke (predchádzajúci prvok, X=konšt. → smer +Y, Y=konšt. → smer +X): zostupne v smere priamky.
+// Priesečník dvoch kružníc (napr. stred dotykového oblúka): vzostupne (nižšie Y, pri rovnakom Y menšie X).
+// Dve rovnobežné priamky (vzdialenosť D od bodu): najprv tá, od ktorej je bod vľavo.
+let FKORD=null;const FKCACHE=new Map();
+function fkOrder(vars,geoF,hs,e){const zOf=x=>geoF(x)[hs[hs.length-1]];if(FKORD)FKORD(vars,zOf,e,'pred');
+  const eps=1e-6;const has=(n,k)=>n[k]!==undefined;
+  const along=(a,b,dir)=>{const da=a[0]*dir[0]+a[1]*dir[1],db=b[0]*dir[0]+b[1]*dir[1];return Math.abs(da-db)<1e-7?0:db-da};// zostupne
+  const lineDir=(a,b)=>{let d=[b[0]-a[0],b[1]-a[1]];const l=Math.hypot(d[0],d[1])||1;d=[d[0]/l,d[1]/l];if(d[1]<-1e-9||(Math.abs(d[1])<=1e-9&&d[0]<0))d=[-d[0],-d[1]];return d};
+  const same=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<eps;
+  const desc=(a,b,dir)=>same(a,b)?0:along(a,b,dir||lineDir(a,b)),asc=(a,b)=>-desc(a,b);
+  const dirL=z=>{const d=[z.E[0]-z.S[0],z.E[1]-z.S[1]];const l=Math.hypot(...d)||1;return[d[0]/l,d[1]/l]};
+  const cmpOne=(a,b,ga,h)=>{const n=a.e.n;
+    if(a.C&&b.C&&!same(a.C,b.C)){const kx=has(n,'CCX')||has(n,'ICCX'),ky=has(n,'CCY')||has(n,'ICCY');
+      if(kx&&!ky)return desc(a.C,b.C,[0,1]);if(ky&&!kx)return desc(a.C,b.C,[1,0]);
+      const nx=ga[h+1],pv=ga[h-1];// stred na rovnobežke so susednou priamkou
+      if(nx&&!nx.C)return desc(a.C,b.C,dirL(nx));if(pv&&!pv.C)return desc(a.C,b.C,dirL(pv));if(!pv&&a.prevLine&&a.ts)return desc(a.C,b.C,a.ts);
+      return asc(a.C,b.C)}
+    if(!a.C&&!b.C){const da=[a.E[0]-a.S[0],a.E[1]-a.S[1]],db=[b.E[0]-b.S[0],b.E[1]-b.S[1]];const la=Math.hypot(...da)||1,lb=Math.hypot(...db)||1;
+      const ua=[da[0]/la,da[1]/la],ub=[db[0]/lb,db[1]/lb];
+      if(Math.abs(ua[0]-ub[0])<1e-6&&Math.abs(ua[1]-ub[1])<1e-6&&!same(a.S,b.S)){const P=has(n,'PDX')&&has(n,'PDY')?[n.PDX,n.PDY]:[0,0];
+        const sa=ua[0]*(P[1]-a.S[1])-ua[1]*(P[0]-a.S[0]),sb=ub[0]*(P[1]-b.S[1])-ub[1]*(P[0]-b.S[0]);if(Math.abs(sa-sb)>1e-6)return sb-sa;
+        return desc(a.S,b.S,ua)}}
+    if(!same(a.S,b.S)){if(!a.C){const d=[a.E[0]-a.S[0],a.E[1]-a.S[1]];const l=Math.hypot(...d)||1;return desc(a.S,b.S,[d[0]/l,d[1]/l])}
+      if(a.prevLine&&a.ts)return desc(a.S,b.S,a.ts);return asc(a.S,b.S)}
+    if(!same(a.E,b.E)){if(has(n,'X')||has(n,'IX'))return desc(a.E,b.E,[0,1]);if(has(n,'Y')||has(n,'IY'))return desc(a.E,b.E,[1,0]);return desc(a.E,b.E)}
+    return 0};
+  vars.sort((A,B)=>{const ga=geoF(A.x),gb=geoF(B.x);for(const h of hs){const c=cmpOne(ga[h],gb[h],ga,h);if(c)return c}return 0});
+  if(FKORD)FKORD(vars,zOf,e,'po')}
 function simulate(blocks,toolTable,opt){
   opt=opt||{};
   const nodes=blocks.map(parse);
@@ -301,6 +461,7 @@ function simulate(blocks,toolTable,opt){
   else if(nodes[0].t==='begin'&&(nodes[0].name!==nodes[last].name||nodes[0].unit!==nodes[last].unit))E(last,'END PGM sa nezhoduje s BEGIN PGM ('+nodes[0].name+' '+nodes[0].unit+')');
   nodes.forEach((n,i)=>{
     if(n.t==='unk')E(i,'Neznámy alebo chybný blok');
+    if(n.t==='fk'&&n.unsup&&n.unsup.length)W(i,'FK údaj '+n.unsup.join(' ')+' sa v simulácii neuvažuje');
     if(n.extra&&n.extra.length)E(i,'Nerozpoznané slovo: '+n.extra.join(' '));
     if(n.t==='call'&&n.lbl!=='0'&&labels[n.lbl]===undefined)E(i,'CALL LBL '+n.lbl+': návestie neexistuje');
     if(n.t==='cycdef'&&!CY[n.n])W(i,(n.probe?'Snímací cyklus ':'Cyklus ')+n.n+' aplikácia nepozná – kontroluje sa len syntax');
@@ -320,6 +481,36 @@ function simulate(blocks,toolTable,opt){
   const toP=m=>{const t=S.tr;const a=-t.rot*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const x=m[0]-t.dx,y=m[1]-t.dy;return{x:(x*c-y*s)/(t.mx*t.scl*t.sx),y:(x*s+y*c)/(t.my*t.scl*t.sy),z:(m[2]-t.dz)/(t.mz*t.scl*t.sz)}};
   const retrans=fn=>{const m=toM(S.P);fn();S.P=toP(m)};
   const allKnown=()=>S.known.x&&S.known.y&&S.known.z;
+  /* ---- FK: súvislé úseky blokov FL/FC/FLT/FCT/FPOL/FSELECT sa riešia naraz, výsledok sú bežné bloky L / C ---- */
+  const fkAt={},fkN={},fkSeg={};
+  for(let j=0;j<nodes.length;j++){if(nodes[j].t!=='fk')continue;let b=j;
+    while(b+1<nodes.length){const x=nodes[b+1];if(x.t==='fk'||x.t==='comment'||x.t==='head'||(x.t==='path'&&(x.kw==='RND'||x.kw==='CHF')))b++;else break}
+    const R={a:j,b};for(let k=j;k<=b;k++)fkAt[k]=R;j=b}
+  const fkNum=v=>{const s=(v>=0?'+':'')+(+v.toFixed(6));return s==='+-0'?'+0':s};
+  function fkRun(R){
+    for(let j=R.a;j<=R.b;j++)delete fkN[j];
+    const els=[];let pole=S.fpol||[0,0];
+    for(let j=R.a;j<=R.b;j++){const n=nodes[j];if(n.t!=='fk')continue;
+      if(n.kw==='FPOL'){pole=[n.c.X?val(n.c.X.v,Q):pole[0],n.c.Y?val(n.c.Y.v,Q):pole[1]];S.fpol=pole;fkN[j]={t:'comment',raw:n.raw};continue}
+      if(n.kw==='FSELECT'){if(els.length)els[els.length-1].sel=n.sel;else W(j,'FSELECT bez predchádzajúceho FK bloku');fkN[j]={t:'comment',raw:n.raw};continue}
+      const num={};let bad=false;for(const k in n.w){const v=val(n.w[k],Q);if(isNaN(v)){E(j,'FK: chybná hodnota '+k);bad=true}else num[k]=v}
+      if(bad){fkN[j]={t:'comment',raw:n.raw};continue}
+      if(n.kw==='FC'||n.kw==='FCT'){if(!n.dr)E(j,n.kw+': chýba smer otáčania DR+ / DR−')}
+      els.push({j,kw:n.kw,n:num,dr:n.dr||'+',pole:pole.slice()})}
+    if(!els.length)return;
+    const S0=[S.P.x,S.P.y],t0=S.lastDir?[S.lastDir[0],S.lastDir[1]]:null;
+    const st=S.stock?Math.hypot(S.stock.max[0]-S.stock.min[0],S.stock.max[1]-S.stock.min[1]):100;
+    const r6=v=>Math.round(v*1e6)/1e6;
+    const key=JSON.stringify([els.map(e=>[e.kw,e.n,e.dr,e.sel||0,e.pole]),S0.map(r6),t0&&t0.map(r6),Math.round(st)]);
+    let res=FKCACHE.get(key);
+    if(!res){const refs={};for(const k in fkSeg)refs[k]=fkSeg[k];res=fkSolve(els,S0,t0,st,j=>refs[j]||null);FKCACHE.set(key,res);if(FKCACHE.size>300)FKCACHE.delete(FKCACHE.keys().next().value)}
+    for(const m of res.msgs)(m.l==='e'?E:W)(m.j,m.m);
+    for(const g of res.segs){const src=nodes[g.j];fkSeg[g.j]=g;
+      const c={X:{inc:false,v:fkNum(g.E[0])},Y:{inc:false,v:fkNum(g.E[1])}};
+      fkN[g.j]=g.arc?{t:'path',kw:'C',raw:src.raw,cmt:'',c,m:src.m||[],extra:[],rc:src.rc,f:src.f,dr:g.dr,fkcc:g.C.slice()}
+        :{t:'path',kw:'L',raw:src.raw,cmt:'',c,m:src.m||[],extra:[],rc:src.rc,f:src.f}}
+    for(let j=R.a;j<=R.b;j++)if(nodes[j].t==='fk'&&!fkN[j])fkN[j]={t:'comment',raw:nodes[j].raw}
+  }
   function push(kind,ptsP,i){ // ptsP v programových súradniciach, ptsP[0]=štart
     const pts=ptsP.map(p=>toM({x:p[0],y:p[1],z:p[2]}));
     if(!allKnown()){return null}
@@ -355,7 +546,7 @@ function simulate(blocks,toolTable,opt){
     for(const m of n.m){
       if(pre){if(m===3||m===4||m===13||m===14)S.spindle=true}else{
         if(m===5||m===0||m===2||m===30)S.spindle=false;
-        if(m===99)callCycle(i);if(m===89)S.m89=true;if(m===2||m===30)return 'end'}
+        if(m===99){callCycle(i);S.m89=false}if(m===89){if(!S.m89)callCycle(i);S.m89=true}/* M89 platí na konci bloku (aj v bloku s M89), M99 ho ruší */if(m===2||m===30)return 'end'}
     }
   }
   function applyPend(mv,i){
@@ -376,9 +567,11 @@ function simulate(blocks,toolTable,opt){
     moves.splice(moves.indexOf(mv),0,mvR)
   }
   function peekDir(i){ // smer prvého prvku kontúry po APPR
-    for(let j=i+1;j<nodes.length;j++){const n=nodes[j];if(n.t==='comment'||n.t==='head')continue;
+    for(let j=i+1;j<nodes.length;j++){let n=nodes[j];
+      if(fkAt[j]){if(!fkN[j]&&fkAt[j].a===j)fkRun(fkAt[j]);n=fkN[j]||n}
+      if(n.t==='comment'||n.t==='head')continue;
       if(n.t==='path'&&(n.kw==='L')){const t=target(n,j);const d=[t.x-S.P.x,t.y-S.P.y];if(hyp(d[0],d[1])>1e-6)return norm(d[0],d[1])}
-      if(n.t==='path'&&n.kw==='C'&&S.cc){const r=norm(S.P.x-S.cc[0],S.P.y-S.cc[1]);return n.dr==='-'?right(r):left(r)}
+      if(n.t==='path'&&n.kw==='C'&&(n.fkcc||S.cc)){const cc=n.fkcc||S.cc;const r=norm(S.P.x-cc[0],S.P.y-cc[1]);return n.dr==='-'?right(r):left(r)}
       if(n.t==='path'&&(n.kw==='CR'||n.kw==='C'||n.kw==='CT')){const t=target(n,j);const d=[t.x-S.P.x,t.y-S.P.y];if(hyp(d[0],d[1])>1e-6)return norm(d[0],d[1])}
       return null}
     return null
@@ -392,17 +585,18 @@ function simulate(blocks,toolTable,opt){
       const z0=S.P.z;const P=[tP.x,tP.y];
       const save=S.P;S.P={x:tP.x,y:tP.y,z:tP.z};const d=peekDir(i)||S.lastDir||[1,0];S.P=save;
       if(rc==='R0')W(i,'APPR bez korekcie RL/RR');
-      const sd=sideOf(d,rc);const ccw=rc!=='RR';const R=Math.abs(val(n.rad||'+0',Q));
+      const sd=sideOf(d,rc);const ccw=rc!=='RR';const R0=Math.abs(val(n.rad||'+0',Q));
+      const R=R0+(rc!=='R0'&&R0>0?(S.tR||0):0);// R v APPR CT/LCT je polomer dráhy stredu nástroja (príručka TNC 640) – kontúrový oblúk je o polomer nástroja väčší
       if(n.mode==='LT'||n.mode==='LN'){const L=Math.abs(val(sv(n.len||'0'),Q));if(!(L>0))E(i,'Chýba LEN');
         const H=n.mode==='LT'?[P[0]-d[0]*L,P[1]-d[1]*L]:[P[0]+sd[0]*L,P[1]+sd[1]*L];
         lineTo({x:H[0],y:H[1],z:z0},i,kind);lineTo({x:P[0],y:P[1],z:tP.z},i,kind)}
       else{
-        if(!(R>0))E(i,'Chýba polomer R');
+        if(!(R0>0))E(i,'Chýba polomer R');
         const c=[P[0]+sd[0]*R,P[1]+sd[1]*R];let T;
         if(n.mode==='CT'){const a=val(sv(n.cca||'90'),Q)*Math.PI/180*(ccw?-1:1);const vx=P[0]-c[0],vy=P[1]-c[1];T=[c[0]+vx*Math.cos(a)-vy*Math.sin(a),c[1]+vx*Math.sin(a)+vy*Math.cos(a)]}
-        else{const vx=S.P.x-c[0],vy=S.P.y-c[1];const d0=hyp(vx,vy);
-          if(d0<=R){E(i,'Štartovací bod leží vnútri nábehovej kružnice');T=[S.P.x,S.P.y]}
-          else{const al=Math.acos(R/d0),b=Math.atan2(vy,vx);let best=null;
+        else{const vx=S.P.x-c[0],vy=S.P.y-c[1];const d0=hyp(vx,vy);const Rt=R0>0?R0:R;// dotyčnica zo štartu (stred nástroja) ku kružnici dráhy stredu
+          if(d0<=Rt){E(i,'Štartovací bod leží vnútri nábehovej kružnice');T=[S.P.x,S.P.y]}
+          else{const al=Math.acos(Rt/d0),b=Math.atan2(vy,vx);let best=null;
             for(const s of[1,-1]){const tt=[c[0]+R*Math.cos(b+s*al),c[1]+R*Math.sin(b+s*al)];const tg=ccw?left(norm(tt[0]-c[0],tt[1]-c[1])):right(norm(tt[0]-c[0],tt[1]-c[1]));
               if((tt[0]-S.P.x)*tg[0]+(tt[1]-S.P.y)*tg[1]>0)best=tt}T=best||[S.P.x,S.P.y]}}
         lineTo({x:T[0],y:T[1],z:z0},i,kind);
@@ -413,11 +607,11 @@ function simulate(blocks,toolTable,opt){
     if(S.rc==='R0')W(i,'DEP bez aktívnej korekcie RL/RR');
     if(n.mode==='LT'||n.mode==='LN'){const L=Math.abs(val(sv(n.len||'0'),Q));const H=n.mode==='LT'?[S.P.x+d[0]*L,S.P.y+d[1]*L]:[S.P.x+sd[0]*L,S.P.y+sd[1]*L];lineTo({x:H[0],y:H[1],z:S.P.z},i,kind)}
     else if(/^P/.test(n.mode)){const t=target(n,i);lineTo(t,i,kind)}
-    else{const R=Math.abs(val(n.rad||'+0',Q));if(!(R>0))E(i,'Chýba polomer R');
+    else{const R0=Math.abs(val(n.rad||'+0',Q));if(!(R0>0))E(i,'Chýba polomer R');const R=R0+(S.rc!=='R0'&&R0>0?(S.tR||0):0);// polomer dráhy stredu nástroja
       const c=[S.P.x+sd[0]*R,S.P.y+sd[1]*R];let T;
       if(n.mode==='CT'){const a=val(sv(n.cca||'90'),Q)*Math.PI/180*(ccw?1:-1);const vx=S.P.x-c[0],vy=S.P.y-c[1];T=[c[0]+vx*Math.cos(a)-vy*Math.sin(a),c[1]+vx*Math.sin(a)+vy*Math.cos(a)]}
-      else{const t=target(n,i);const vx=t.x-c[0],vy=t.y-c[1];const d0=hyp(vx,vy);
-        if(d0<=R){E(i,'Koncový bod leží vnútri odjazdovej kružnice');T=[S.P.x,S.P.y]}else{const al=Math.acos(R/d0),b=Math.atan2(vy,vx);let best=null;
+      else{const t=target(n,i);const vx=t.x-c[0],vy=t.y-c[1];const d0=hyp(vx,vy);const Rt=R0>0?R0:R;
+        if(d0<=Rt){E(i,'Koncový bod leží vnútri odjazdovej kružnice');T=[S.P.x,S.P.y]}else{const al=Math.acos(Rt/d0),b=Math.atan2(vy,vx);let best=null;
           for(const s of[1,-1]){const tt=[c[0]+R*Math.cos(b+s*al),c[1]+R*Math.sin(b+s*al)];const tg=ccw?left(norm(tt[0]-c[0],tt[1]-c[1])):right(norm(tt[0]-c[0],tt[1]-c[1]));
             if((t.x-tt[0])*tg[0]+(t.y-tt[1])*tg[1]>0)best=tt}T=best||[S.P.x,S.P.y]}
       }
@@ -427,7 +621,9 @@ function simulate(blocks,toolTable,opt){
     S.rc='R0'
   }
   /* ---- cykly ---- */
-  function qv(cyc,q){const v=cyc.q[q];if(v===undefined)return qDef(cyc.n,q);const r=val(sv(v),Q);return isNaN(r)?qDef(cyc.n,q):r}
+  // TNC: parametre cyklu sú globálne Q parametre – CYCL DEF ich nastaví, cyklus číta ich aktuálnu hodnotu pri volaní (FN 0: Q203=... medzi volaniami platí)
+  function qGlob(n){for(const k in n.q){if(!/^\d+$/.test(k))continue;let r=NaN;try{r=val(sv(n.q[k]),Q)}catch(e){}if(typeof r==='number'&&isFinite(r))Q['Q'+k]=r;else delete Q['Q'+k]}}
+  function qv(cyc,q){const v=cyc.q[q];if(v===undefined)return qDef(cyc.n,q);const g=Q['Q'+q];if(typeof g==='number'&&isFinite(g))return g;const r=val(sv(v),Q);return isNaN(r)?qDef(cyc.n,q):r}
   function rrect(cx,cy,L,Wd,r,rot,z){ // zaoblený obdĺžnik okolo stredu
     const p=[];const hl=L/2,hw=Wd/2;r=Math.max(0,Math.min(r,hl,hw));
     const cs=[[hl-r,hw-r,0],[-hl+r,hw-r,90],[-hl+r,-hw+r,180],[hl-r,-hw+r,270]];
@@ -508,7 +704,7 @@ function simulate(blocks,toolTable,opt){
         for(const r of rs)add('c',circ(x,y,r,z))}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,clr2]])}
     else if(n===253){const L=q(218),Wd=q(219),rot=q(374);const zs=levels(top,bot,q(202));
-      if(Wd<=2*R)W(i,'Šírka drážky Q219 musí byť väčšia ako priemer nástroja');
+      if(Wd<2*R-1e-6)E(i,'Šírka drážky Q219 je menšia ako priemer nástroja');else if(Wd<2*R+1e-6)W(i,'Šírka drážky = priemer nástroja: TNC vykoná len hrubovanie (frézovanie pozdĺžneho otvoru)');
       for(const z of zs){add('c',slot(x,y,Math.max(Wd,L-2*R),Math.max(0.01,Wd-2*R),rot,z))}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,clr2]])}
     else if(n===233){const L=q(218),Wd=q(219),ax=q(350);const step=Math.max(0.1,q(370)*(R||1));const zs=levels(q(227),q(386),q(202));
@@ -700,7 +896,8 @@ function simulate(blocks,toolTable,opt){
   /* ---- hlavná slučka ---- */
   let pc=0,steps=0;const stack=[];const rep={};let ended=false;
   while(pc<nodes.length&&steps<200000){
-    steps++;const n=nodes[pc],i=pc;let next=pc+1;
+    steps++;let n=nodes[pc];const i=pc;let next=pc+1;
+    if(fkAt[pc]){if(pc===fkAt[pc].a)fkRun(fkAt[pc]);n=fkN[pc]||(n.t==='fk'?{t:'comment',raw:n.raw}:n)}
     try{
     switch(n.t){
       case 'blk1':{const c=n.c;blk.min=[val(c.X?c.X.v:'+0',Q),val(c.Y?c.Y.v:'+0',Q),val(c.Z?c.Z.v:'+0',Q)];blk.ax=n.ax;break}
@@ -726,6 +923,7 @@ function simulate(blocks,toolTable,opt){
         S.spindle=false;
         tools.push({i,id:S.tool,R,R2,name:tt?tt.name:'',S:n.S,F:n.F});break}
       case 'path':{
+        if(n.fkcc)S.cc=n.fkcc.slice();
         const pre=mfun(n,i,true);
         if(n.rc)S.rc=n.rc;
         if(n.kw==='RND'||n.kw==='CHF'){
@@ -736,6 +934,7 @@ function simulate(blocks,toolTable,opt){
           S.pend={t:n.kw,v,i,mv:lastMv,F};break}
         if(n.kw==='CC'){const t=target(n,i);if(!n.c.X&&!n.c.Y){S.cc=[S.P.x,S.P.y]}else S.cc=[t.x,t.y];break}
         let kind=feedOf(n,i);let mv=null;
+        if(n.kw==='L'&&(n.m.includes(91)||n.m.includes(92))){W(i,'M'+(n.m.includes(91)?91:92)+': súradnice stroja – simulácia tento pohyb vynechá');break}
         if(n.kw==='L'){const t=target(n,i);if(n.c.A||n.c.B||n.c.C)W(i,'Rotačné osi A/B/C sa v simulácii nezobrazujú');
           mv=lineTo(t,i,kind==='r'?'r':'f')}
         else if(n.kw==='LP'){if(!S.cc){E(i,'LP bez pólu CC');break}
@@ -769,12 +968,13 @@ function simulate(blocks,toolTable,opt){
           if(Math.abs(den)<1e-9){mv=lineTo(t,i,'f')}else{const k=-(dd[0]*dd[0]+dd[1]*dd[1])/den;const cx=S.P.x+nn[0]*k,cy=S.P.y+nn[1]*k;const ccw=k>0;
             const pts=arcPts(cx,cy,S.P.x,S.P.y,t.x,t.y,ccw,S.P.z,t.z);mv=push(kind==='r'?'r':'f',pts,i);S.P={x:t.x,y:t.y,z:t.z};S.lastDir=ccw?left(norm(t.x-cx,t.y-cy)):right(norm(t.x-cx,t.y-cy))}}
         if(mv&&S.pend)applyPend(mv,i);else if(S.pend&&n.kw!=='CC'){/* čaká */}
-        if(S.m89&&n.kw==='L')callCycle(i);
+        if(S.m89&&n.kw==='L'&&!n.m.includes(99)&&!n.m.includes(89))callCycle(i);
         if(mfun(n,i,false)==='end')ended=true;
         break}
       case 'appr':appr(n,i);break;
       case 'cycdef':{
         if(!CY[n.n])break;
+        qGlob(n);
         if(n.probe||CY[n.n].g==='probe'){if(S.rc!=='R0')E(i,'Snímací cyklus s aktívnou korekciou '+S.rc);if(CY[n.n].g==='probe'&&n.probe)probeSim(n,i);break}
         if(CY[n.n].g==='pat'){patternCall(n,i);break}
         if(n.n===20){S.sl20={n:20,q:n.q};break}
