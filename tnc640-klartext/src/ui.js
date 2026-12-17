@@ -475,7 +475,205 @@ CC X+85 Y+40
 C X+85 Y+65 DR+
 L X+35
 L Z+50 R0 FMAX M30
-END PGM DOSKA MM`}};
+END PGM DOSKA MM`},Deska_zebra:{d:'program zo stroja (český dialóg): 2 kusy cez posun 7 a LBL, čelo 232, ostrov SL 14/20/22/23/24, rebrá D6',tools:[{t:'15',name:'FREZA D30',r:'15',l:'80'},{t:'3',name:'FREZA D6',r:'3',l:'50'}],txt:`0 BEGIN PGM Deska_zebra MM
+1 ;BLK na dva kusy
+2 BLK FORM 0.1 Z X+0 Y+0 Z-45
+3 BLK FORM 0.2 X+550 Y+250 Z+1
+4 * - Celo - D30 SK,mat AL
+5 TOOL CALL 15 Z S5308 F1911
+6 M13
+7 ; posunutie pre 1.kus (nemusi to tu byt)
+8 CYCL DEF 7.0 NULOVY BOD
+9 CYCL DEF 7.1 X+0
+10 CYCL DEF 7.2 Y+0
+11 CYCL DEF 7.3 Z+0
+12 LBL 50 ; zaciatok LBL pre 1. operaciu
+13 L Z+50 R0 FMAX
+14 CYCL DEF 232 CELNI FREZOVANI ~
+Q389=+2    ;STRATEGIE ~
+Q225=+0    ;STARTBOD V 1.OSE ~
+Q226=+250 ;STARTBOD V 2.OSE ~
+Q227=+1    ;STARTBOD V 3.OSE ~
+Q386=+0    ;KONCOVY BOD 3. OSY ~
+Q218=+250 ;1. DELKA STRANY ~
+Q219=-250 ;2. DELKA STRANY ~
+Q202=+1    ;MAX. HLOUBKA PRISUVU ~
+Q369=+0    ;PRIDAVEK PRO DNO ~
+Q370=+1    ;MAX. PREKRYTI ~
+Q207= AUTO ;FREZOVACI POSUV ~
+Q385= AUTO ;POSUV NA CISTO ~
+Q253=+750 ;F NAPOLOHOVANI ~
+Q200=+2    ;BEZPECNOSTNI VZDAL. ~
+Q357=+2    ;BOCNI BEZP.VZDAL. ~
+Q204=+50   ;2. BEZPEC.VZDALENOST
+15 M99
+16 * - hrubovani-kapsa-ostrov,D30 SK
+17 CYCL DEF 14.0 OBRYS
+18 CYCL DEF 14.1 LBL OBRYSU1 /2
+19 CYCL DEF 20 DATA OBRYSU ~
+Q1=-15   ;HLOUBKA FREZOVANI ~
+Q2=+1    ;PREKRYTI DRAHY NAST. ~
+Q3=+0.5 ;PRIDAVEK PRO STRANU ~
+Q4=+0.5 ;PRIDAVEK PRO DNO ~
+Q5=+0    ;SOURADNICE POVRCHU ~
+Q6=+2    ;BEZPECNOSTNI VZDAL. ~
+Q7=+50   ;BEZPECNA VYSKA ~
+Q8=+0    ;RADIUS ZAOBLENI ~
+Q9=+1    ;SMYSL OTACENI
+20 CYCL DEF 22 VYHRUBOVANI ~
+Q10=-3    ;HLOUBKA PRISUVU ~
+Q11=+150 ;POSUV NA HLOUBKU ~
+    Q12= AUTO ;POSUV PRO FREZOVANI ~
+Q18=+0    ;PREDHRUBOVACI NASTR. ~
+Q19=+300 ;POSUV PENDLOVANI ~
+Q208=+2000 ;POSUV NAVRATU ~
+Q401=+100 ;FAKTOR POSUVU ~
+Q404=+0    ;ZPUSOB ZACISTENI
+21 M99
+22 LBL 0 ; koniec LBL pre 1.operaciu
+23 ; posunutie na druhy kus
+24 CYCL DEF 7.0 NULOVY BOD
+25 CYCL DEF 7.1 X+300
+26 CYCL DEF 7.2 Y+0
+27 CYCL DEF 7.3 Z+0
+28 CALL LBL 50 ; vyvolanie 1.operacie
+29 M5 M9
+30 * - na cisto - D30 TK,
+31 TOOL CALL 15 Z S5308 F1274
+32 M13
+33 LBL 51 ; zaciatok LBL pre 2.operaciu
+34 ; opracuje 2.kus , kedze posunutie ostalo z 2.kusa
+35 CYCL DEF 14.0 OBRYS
+36 CYCL DEF 14.1 LBL OBRYSU1 /2
+37 CYCL DEF 24 DOKONCOVANI STEN ~
+Q9=+1    ;SMYSL OTACENI ~
+Q10=-15   ;HLOUBKA PRISUVU ~
+Q11=+150 ;POSUV NA HLOUBKU ~
+Q12= AUTO ;POSUV PRO FREZOVANI ~
+Q14=+0    ;PRIDAVEK PRO STRANU
+38 M99
+39 CYCL DEF 23 DOKONCOVAT DNO ~
+Q11=+150 ;POSUV NA HLOUBKU ~
+Q12= AUTO ;POSUV PRO FREZOVANI ~
+Q208=+2000 ;POSUV NAVRATU
+40 M99
+41 LBL 0 ; koniec LBL pre 2.operaciu
+42 ;posunutie na 1.kus
+43 CYCL DEF 7.0 NULOVY BOD
+44 CYCL DEF 7.1 X+0
+45 CYCL DEF 7.2 Y+0
+46 CYCL DEF 7.3 Z+0
+47 CALL LBL 51 ; vyvolanie 2.operacie na 1.kuse
+48 M5 M9
+49 * - hrubovani zebra,D6 TK
+50 TOOL CALL 3 Z S8493 F1019
+51 LBL 52 ; zaciatok LBL pre 3.operaciu na 1.kuse
+52 M13
+53 CYCL DEF 14.0 OBRYS
+54 CYCL DEF 14.1 LBL OBRYSU3 /3 /4 /5 /6
+55 CYCL DEF 20 DATA OBRYSU ~
+Q1=-15   ;HLOUBKA FREZOVANI ~
+Q2=+1    ;PREKRYTI DRAHY NAST. ~
+Q3=+0.3 ;PRIDAVEK PRO STRANU ~
+Q4=+0.3 ;PRIDAVEK PRO DNO ~
+Q5=+0    ;SOURADNICE POVRCHU ~
+Q6=+2    ;BEZPECNOSTNI VZDAL. ~
+Q7=+50   ;BEZPECNA VYSKA ~
+Q8=+0    ;RADIUS ZAOBLENI ~
+Q9=+1    ;SMYSL OTACENI
+56 CYCL DEF 22 VYHRUBOVANI ~
+Q10=-3    ;HLOUBKA PRISUVU ~
+Q11=+150 ;POSUV NA HLOUBKU ~
+Q12= AUTO ;POSUV PRO FREZOVANI ~
+Q18=+0    ;PREDHRUBOVACI NASTR. ~
+Q19=+300 ;POSUV PENDLOVANI ~
+Q208=+2000 ;POSUV NAVRATU ~
+Q401=+100 ;FAKTOR POSUVU ~
+Q404=+0    ;ZPUSOB ZACISTENI
+57 M99
+58 L Z+50 R0 FMAX
+59 LBL 0 ; koniec LBL pre 3.operaciu na 1.kuse
+60 ; posunutie na 2.kus
+61 CYCL DEF 7.0 NULOVY BOD
+62 CYCL DEF 7.1 X+300
+63 CYCL DEF 7.2 Y+0
+64 CYCL DEF 7.3 Z+0
+65 CALL LBL 52 ; vyvolanie LBL pre 3.operaciu na 2.kuse
+66 ; zrusenie (posunutie) NB na zaklad (1.kus)
+67 CYCL DEF 7.0 NULOVY BOD
+68 CYCL DEF 7.1 X+0
+69 CYCL DEF 7.2 Y+0
+70 CYCL DEF 7.3 Z+0
+71 ;
+72 ;
+73 ;
+74 L Z+200 R0 FMAX
+75 L X+0 Y+0 R0 FMAX M91
+76 M2 ; koniec PGM
+77 ;
+78 ;
+79 ;
+80 ; LBL-y pre SL-cykly
+81 LBL 1
+82 L X-10 Y-10 RL
+83 L X+260
+84 L Y+260
+85 L X-10
+86 L Y-10
+87 LBL 0
+88 LBL 2
+89 L X+50 Y+60 RL
+90 L Y+180
+91 RND R5
+92 L X+220
+93 L Y+60
+94 L X+50
+95 LBL 0
+96 LBL 3
+97 L X+60 Y+55 RL
+98 L X+70
+99 L Y+160
+100 RND R5
+101 L X+225
+102 L Y+170
+103 L X+60
+104 RND R5
+105 L Y+55
+106 LBL 0
+107 LBL 4
+108 L X+80 Y+55 RL
+109 L X+90
+110 L Y+140
+111 RND R5
+112 L X+225
+113 L Y+150
+114 L X+80
+115 RND R5
+116 L Y+55
+117 LBL 0
+118 LBL 5
+119 L X+100 Y+55 RL
+120 L X+110
+121 L Y+120
+122 RND R5
+123 L X+225
+124 L Y+130
+125 L X+100
+126 RND R5
+127 L Y+55
+128 LBL 0
+129 LBL 6
+130 L X+120 Y+55 RL
+131 L X+130
+132 L Y+100
+133 RND R5
+134 L X+225
+135 L Y+110
+136 L X+120
+137 RND R5
+138 L Y+55
+139 LBL 0
+140 END PGM Deska_zebra MM`}};
 const SAMPLE=`0 BEGIN PGM UKAZKA MM
 1 BLK FORM 0.1 Z X+0 Y+0 Z-30
 2 BLK FORM 0.2 X+100 Y+80 Z+0
@@ -872,7 +1070,7 @@ function oldVals(g){const v={};for(const s of g.subs){const r=s.rest;let m;
   if(g.nr===9&&(m=/(?:V\.CAS|DWELL)\s*(.+)$/.exec(r)))v.VT=m[1];
   if(g.nr===12&&(m=/PGM\s*(.+)$/.exec(r)))v.PGM=m[1];
   if(g.nr===13&&(m=/ANGLE\s*(.+)$/.exec(r)))v.A=m[1];
-  if(g.nr===14&&(m=/LABEL\s*(.+)$/.exec(r)))v.L=m[1].split('/').map(x=>x.trim()).join(' ');
+  if(g.nr===14&&(m=/^(?:CONTOUR\s*LABEL|KONTUR\s*-?\s*LABEL|LBL\s+OBRYSU|LBL\s+KONTURY|LABEL|LBL)\s*(.+)$/.exec(r.trim())))v.L=m[1].split('/').map(x=>x.trim()).join(' ');
   if(g.nr===19)for(const a of['A','B','C']){m=new RegExp('\\b'+a+'([+-][\\d.]+)').exec(r);if(m)v[a]=strip(m[1])}
   if(g.nr===32&&s.sub===1&&(m=/T\s*(.*)$/.exec(r)))v.TT=m[1];
   if(g.nr===32&&s.sub===2){if((m=/HSC-MODE:\s*(\d)/.exec(r)))v.HSC=m[1];if((m=/TA\s*([\d.]+)/.exec(r)))v.TA=m[1]}}return v}
@@ -1120,7 +1318,7 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
 <p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
 <p><b>Tabuľka nástrojov – import:</b> menu → Tabuľka nástrojov → Importovať súbor (TOOL.T zo stroja, CSV z Excelu) alebo Vložiť text. Stĺpce sa rozpoznajú podľa hlavičky: T, NAME, L, R (alebo priemer D), R2, DL, DR, DR2, T-ANGLE (uhol hrotu → kužeľ). „Doplniť“ prepíše len nástroje s rovnakým číslom, „Nahradiť“ celú tabuľku. Opotrebenie DR/DR2 sa pripočíta k polomeru. „Stiahnuť TOOL.T“ uloží tabuľku vo formáte HEIDENHAIN – stroj ju však prepíše celú, preto ju na stroj kopírujte len vedome (alebo cez NAHRADIŤ POLIA).</p>
-<p><b>Príklady:</b> menu → Programy → Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou). Chýbajúce nástroje T1–T6 a sondu T99 doplní do tabuľky nástrojov; existujúce nástroje neprepisuje.</p>
+<p><b>Príklady:</b> menu → Programy → Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou) alebo Príklad Deska_zebra.H – skutočný program zo stroja v českom dialógu (2 kusy cez posun nulového bodu 7 a podprogramy LBL, čelo 232, SL ostrov a rebrá nástrojmi T15 D30 a T3 D6). Chýbajúce nástroje T1–T6 a sondu T99 doplní do tabuľky nástrojov; existujúce nástroje neprepisuje.</p>
 <p><b>Snímacie cykly:</b> TCH PROBE 400–417 a 1400–1420 sa kreslia fialovo – čiarkovane predpolohovanie, plnou čiarou snímanie. Dotyky sú na menovitej (programovanej) geometrii, sonda začína Q320 + 2 mm pred plochou, ako polomer gule sa berie R nástroja v TOOL CALL (inak 1 mm). Materiál sa neodoberá, namerané hodnoty ani vzťažné body sa nepočítajú – overuje sa poradie a kolízne pohyby. Pri Q301=0 (4xx) je prejazd medzi bodmi priamy vo výške merania; 1412 a 1416 sú zjednodušené na rovinu XY.</p>
 <p><b>Tabuľky bodov:</b> menu → Tabuľky bodov. Body X/Y/Z, FADE = bod sa preskočí. „Vložiť SEL PATTERN“ pridá do programu <span class="mono">SEL PATTERN "NAZOV.PNT"</span> a <span class="mono">CYCL CALL PAT FMAX</span>; pred tým musí byť CYCL DEF obrábacieho cyklu. Z bodu sa pripočíta k Q203 (súradnica povrchu). Súbor .PNT stiahnite a skopírujte na stroj do rovnakého adresára ako program (alebo uveďte cestu). Stĺpec CLAMP sa uchováva, ale nesimuluje. Šírky stĺpcov zodpovedajú bežnému formátu – pri prvom použití overte jednu tabuľku na stroji.</p>
 <p><b>Obrobok (3D):</b> polotovar z BLK FORM sa zobrazuje ako teleso, z ktorého sa odoberá materiál podľa dráhy nástroja. Model je výšková mapa s <b>presnými hranami</b>: uzly pri stene sa posúvajú na skutočný obrys nástroja (valcová fréza, kužeľ A°, guľa/rádius R2), takže okraje kapsúl, dier a oblúkov sú hladké a steny zvislé, nie zúbkaté po mriežke. Farba = nástroj (legenda hore, práve režúci nástroj je zvýraznený) alebo hĺbka (prepínač Farba). Priechodné otvory sú tmavé. Podrezania a bočné nástroje sa nemodelujú. Prepínače Obrobok / Dráhy / Rýchlo / Stred skrývajú vrstvy; dvojklik = celý pohľad.</p>

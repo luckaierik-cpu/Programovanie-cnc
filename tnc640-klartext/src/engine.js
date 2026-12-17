@@ -108,6 +108,7 @@ function parse(block){
   if((m=/^STOP\b\s*(.*)$/.exec(u)))return Object.assign(N,{t:'stop'},tokPath(m[1]));
   if(/^PLANE\b/.test(u))return Object.assign(N,{t:'plane',reset:/RESET/.test(u)});
   if((m=/^TRANS DATUM\s+(AXIS|RESET)\s*(.*)$/.exec(u)))return Object.assign(N,{t:'trans',mode:m[1]},tokPath(m[2]));
+  if(/^M\d+(\s+M\d+)*\s*$/.test(u))return Object.assign(N,{t:'misc',m:u.split(/\s+/).map(x=>+x.slice(1))});
   if(/^(FUNCTION|M\d|DECLARE|SEL |SPEC FCT|FN 16|LN |CALL )/.test(u))return Object.assign(N,{t:'misc'});
   return N
 }
@@ -482,8 +483,9 @@ function simulate(blocks,toolTable,opt){
     else if(n===232||n===230){
       const x0=q(225),y0=q(226),L=q(218),Wd=q(219);const zs=n===232?levels(q(227),q(386),q(202)):[q(227)];
       const step=n===232?Math.max(0.1,q(370)*(R||1)):Wd/Math.max(1,q(240)-1);
-      add('cr',[[x,y,clr],[x0-R,y0,clr]]);
-      for(const z of zs){const p=[];let yy=y0,k=0,dir=1;while(yy<=y0+Wd+1e-6&&k<400){p.push([dir>0?x0-R:x0+L+R,yy,z],[dir>0?x0+L+R:x0-R,yy,z]);yy+=step;dir=-dir;k++}add('c',p)}
+      const sx=L<0?-1:1,sy=Wd<0?-1:1,xa=x0-sx*R,xb=x0+L+sx*R,aw=Math.abs(Wd);// záporná dĺžka strany = smer (ako na TNC)
+      add('cr',[[x,y,clr],[xa,y0,clr]]);
+      for(const z of zs){const p=[];let off=0,k=0,dir=1;while(off<=aw+1e-6&&k<400){const yy=y0+sy*off;p.push([dir>0?xa:xb,yy,z],[dir>0?xb:xa,yy,z]);off+=step;dir=-dir;k++}if(p.length)add('c',p)}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x0,y0,top+q(200)+(n===232?q(204):0)]])}
     else if(n===225){W(i,'Gravírovanie textu sa v simulácii nekreslí');return true}
     else if(n===208){const rr=Math.max(0,q(335)/2-R);const pitch=Math.abs(q(334))||1;const turns=Math.min(60,Math.ceil(Math.abs(bot-clr)/pitch));
@@ -510,9 +512,10 @@ function simulate(blocks,toolTable,opt){
       for(const z of zs){add('c',slot(x,y,Math.max(Wd,L-2*R),Math.max(0.01,Wd-2*R),rot,z))}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,clr2]])}
     else if(n===233){const L=q(218),Wd=q(219),ax=q(350);const step=Math.max(0.1,q(370)*(R||1));const zs=levels(q(227),q(386),q(202));
-      for(const z of zs){const p=[];if(ax!==2){let yy=y,k=0,dir=1;while(yy<=y+Wd+1e-6&&k<400){p.push([dir>0?x-R:x+L+R,yy,z],[dir>0?x+L+R:x-R,yy,z]);yy+=step;dir=-dir;k++}}
-        else{let xx=x,k=0,dir=1;while(xx<=x+L+1e-6&&k<400){p.push([xx,dir>0?y-R:y+Wd+R,z],[xx,dir>0?y+Wd+R:y-R,z]);xx+=step;dir=-dir;k++}}
-        add('c',p)}
+      const sx=L<0?-1:1,sy=Wd<0?-1:1,xa=x-sx*R,xb=x+L+sx*R,ya=y-sy*R,yb=y+Wd+sy*R;
+      for(const z of zs){const p=[];if(ax!==2){let o=0,k=0,dir=1;while(o<=Math.abs(Wd)+1e-6&&k<400){const yy=y+sy*o;p.push([dir>0?xa:xb,yy,z],[dir>0?xb:xa,yy,z]);o+=step;dir=-dir;k++}}
+        else{let o=0,k=0,dir=1;while(o<=Math.abs(L)+1e-6&&k<400){const xx=x+sx*o;p.push([xx,dir>0?ya:yb,z],[xx,dir>0?yb:ya,z]);o+=step;dir=-dir;k++}}
+        if(p.length)add('c',p)}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,top+q(204)]])}
     else{return false}
     // pripoj do pohybov
@@ -574,6 +577,19 @@ function simulate(blocks,toolTable,opt){
       for(const z of zs){const r=offsetChain(atZ(c.els,z),sd*(R+allow),c.closed&&sd!==0);go(loopPts(r.out));r.bad.forEach(()=>W(i,'Kontúrový ťah: nástroj je príliš veľký pre niektorý prvok'))}}
     else{
       const ovl=Math.max(0.1,(d20(2)||1)*(R||1));
+      // ostrovy: zakázaná oblasť = ostrov rozšírený o R + prídavok; dráhy kapsy sa o ňu orežú (ako na TNC)
+      const isPk=(c,k)=>c.rc==='RL'?c.ccw:c.rc==='RR'?!c.ccw:k===0;
+      const isl=[];C.forEach((c,k)=>{if(isPk(c,k)||!c.closed)return;const din=c.ccw?1:-1;const r=offsetChain(atZ(c.els,0),-din*(R+allow-1e-3),true);const pp=loopPts(r.out);if(pp.length>2)isl.push(pp)});
+      const inPoly=(x,y,P)=>{let o=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const A=P[a],B=P[b];if((A[1]>y)!==(B[1]>y)&&x<(B[0]-A[0])*(y-A[1])/(B[1]-A[1])+A[0])o=!o}return o};
+      const inIsl=(x,y)=>isl.some(P=>inPoly(x,y,P));
+      const clip=lp=>{if(!isl.length)return[lp];const out=[];let cur=[];
+        for(let a=1;a<lp.length;a++){const A=lp[a-1],B=lp[a];const ts=[0,1];
+          for(const P of isl)for(let u=0,v=P.length-1;u<P.length;v=u++){const C1=P[v],D=P[u];const rx=B[0]-A[0],ry=B[1]-A[1],sx=D[0]-C1[0],sy=D[1]-C1[1];const den=rx*sy-ry*sx;if(Math.abs(den)<1e-12)continue;
+            const t=((C1[0]-A[0])*sy-(C1[1]-A[1])*sx)/den,w=((C1[0]-A[0])*ry-(C1[1]-A[1])*rx)/den;if(t>0&&t<1&&w>=0&&w<=1)ts.push(t)}
+          ts.sort((x,y)=>x-y);
+          for(let m=1;m<ts.length;m++){const t0=ts[m-1],t1=ts[m];if(t1-t0<1e-9)continue;const L=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t];const M=L((t0+t1)/2);
+            if(inIsl(M[0],M[1])){if(cur.length>1)out.push(cur);cur=[]}else{if(!cur.length)cur.push(L(t0));cur.push(L(t1))}}}
+        if(cur.length>1)out.push(cur);return out};
       C.forEach((c,k)=>{
         const pocket=c.rc==='RL'?c.ccw:c.rc==='RR'?!c.ccw:k===0;
         const din=c.ccw?1:-1;const side=pocket?din:-din;
@@ -594,7 +610,7 @@ function simulate(blocks,toolTable,opt){
             // zvyšok vnútri poslednej slučky (kde sa už odstup nedá zmenšovať) sa vyberie riadkovaním, aby v strede nezostal ostrovček
             {const fp=scanFill(lastP,ovl,z);if(fp.length>1)loops.push(fp)}
             loops.reverse()}
-          for(const lp of loops)go(lp)}
+          for(const lp of loops){if(pocket)for(const f of clip(lp))go(f);else go(lp)}}
       })}
     add('cr',[[S.P.x,S.P.y,S.P.z],[S.P.x,S.P.y,clrZ]]);S.P.z=clrZ;return true
   }
@@ -651,7 +667,8 @@ function simulate(blocks,toolTable,opt){
     if(!S.spindle&&CY[S.cyc.n]&&S.cyc.n!==247)W(i,'Cyklus sa volá s vypnutým vretenom');
     if(S.rc!=='R0')E(i,'Cyklus sa volá s aktívnou korekciou '+S.rc+' – musí byť R0');
     S.cyc.called=true;const isSL=CY[S.cyc.n]&&CY[S.cyc.n].g==='sl';
-    if(isSL&&!allKnown()){S.known={x:true,y:true,z:true};S.P.z=Math.max(S.P.z,50)}
+    const selfPos=[230,232].includes(+S.cyc.n);// cyklus si sám nabehne na štartovací bod Q225/Q226
+    if((isSL||selfPos)&&!allKnown()){if(selfPos&&!S.known.x){S.P.x=qv(S.cyc,225)||0;S.P.y=qv(S.cyc,226)||0}S.known={x:true,y:true,z:true};if(!isFinite(S.P.z))S.P.z=50;S.P.z=Math.max(S.P.z,isSL?50:S.P.z)}
     if(!allKnown()){W(i,'Poloha nástroja pred cyklom nie je známa');return}
     const p=at||S.P;if(!runCycle(S.cyc,p.x,p.y,i))W(i,'Cyklus '+S.cyc.n+' sa v simulácii neznázorňuje')
   }
@@ -772,7 +789,7 @@ function simulate(blocks,toolTable,opt){
         if(n.n===10&&n.sub===1){m=/(I?)ROT\s*([+-]?.+)$/.exec(r);if(m)retrans(()=>{const v=val(sv(m[2]),Q);S.tr.rot=m[1]?S.tr.rot+v:v})}
         if(n.n===11&&n.sub===1){m=/SCL\s*([+-]?[\d.]+|Q\d+)/.exec(r);if(m)retrans(()=>{S.tr.scl=val(sv(m[1]),Q)||1})}
         if(n.n===26&&n.sub===1){retrans(()=>{for(const a of['X','Y','Z']){const k=new RegExp('\\b'+a+'\\s*([\\d.]+)').exec(r);S.tr['s'+a.toLowerCase()]=k?(+k[1]||1):1}});if(/CC[XYZ]/.test(r)&&!/CC[XYZ][+-]?0(\s|$)/.test(r))W(i,'Stred zmeny mierky CCX/CCY sa v simulácii neuvažuje')}
-        if(n.n===14&&n.sub===1){m=/LABEL\s*(.*)$/.exec(r);if(!m)E(i,'CYCL DEF 14.1: chýba CONTOUR LABEL');else{S.sl14=m[1].split('/').map(x=>x.trim().replace(/"/g,'')).filter(Boolean);for(const l of S.sl14)if(labels[l]===undefined)E(i,'Kontúra LBL '+l+' neexistuje')}}
+        if(n.n===14&&n.sub===1){m=/^(?:CONTOUR\s*LABEL|KONTUR\s*-?\s*LABEL|LBL\s+OBRYSU|LBL\s+KONTURY|LABEL|LBL)\s*(.*)$/.exec(r.trim());if(!m||!m[1].trim())E(i,'CYCL DEF 14.1: chýba CONTOUR LABEL');else{S.sl14=m[1].split('/').map(x=>x.trim().replace(/"/g,'')).filter(Boolean);for(const l of S.sl14)if(labels[l]===undefined)E(i,'Kontúra LBL '+l+' neexistuje')}}
         if(n.n===19&&n.sub===1)W(i,'Naklopenie roviny (cyklus 19) sa v simulácii nezobrazuje');
         if(n.n===12&&n.sub===1)W(i,'PGM CALL – volaný program sa nesimuluje');
         if(!OLD[n.n])W(i,'Cyklus '+n.n+' sa nesimuluje');
@@ -796,6 +813,7 @@ function simulate(blocks,toolTable,opt){
           const z=Math.max(S.P.z,clr);push('cr',[[S.P.x,S.P.y,S.P.z],[S.P.x,S.P.y,z],[pt.x,pt.y,z]],i);S.P={x:pt.x,y:pt.y,z};
           if(!runCycle(S.cyc,pt.x,pt.y,i,ovr)&&k===0)W(i,'Cyklus '+S.cyc.n+' sa v simulácii neznázorňuje');S.P.z=Math.max(S.P.z,clr)});
         if(mfun(n,i,false)==='end')ended=true;break}
+      case 'misc':{if(n.m&&n.m.length){mfun(n,i,true);if(mfun(n,i,false)==='end')ended=true}break}
       case 'lbl':{if(n.lbl==='0'){if(stack.length){next=stack.pop()}else{/* koniec podprogramu bez volania */}}break}
       case 'call':{
         if(n.lbl==='0')break;const tgt=labels[n.lbl];if(tgt===undefined)break;
