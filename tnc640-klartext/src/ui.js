@@ -1030,12 +1030,35 @@ function openNew(){
       const x=+$('nX').value.replace(',','.')||100,y=+$('nY').value.replace(',','.')||100,z=+$('nZ').value.replace(',','.')||40;
       const p=newProg(nm,u,['BEGIN PGM '+nm+' '+u,'BLK FORM 0.1 Z X+0 Y+0 Z'+sgn(-z),'BLK FORM 0.2 X'+sgn(x)+' Y'+sgn(y)+' Z+0','END PGM '+nm+' '+u]);touch(p);switchTo(p.id);sel=2;hideSheet();renderAll()}}}
 function switchTo(id){st.cur=id;sel=0;undoS=[];redoS=[];saveLocal();renderAll();fitView();$('list').scrollTop=0}
+function toolPaste(){sheetSimple('Vložiť nástroje',`<p class="note">Vložte obsah TOOL.T alebo riadky z Excelu / CSV vrátane hlavičky (T, NAME, R alebo D, L …).</p><textarea id="tpTxt" class="mono" style="width:100%;min-height:220px;font-size:13px" placeholder="T;NAME;D;L&#10;1;FREZA D12;12;75"></textarea>`,`<div class="btns"><button class="btn" id="tpBack">Späť</button><button class="btn pri" id="tpGo">Načítať</button></div>`);
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='tpBack'){openTools();return}if(t.id==='tpGo'){toolImport($('tpTxt').value,'')}}}
+function toolImport(txt,fname){const r=parseToolTable(txt);const L=r.tools.filter(t=>!(t.t==='0'&&!(+t.r)));
+  if(!L.length){toast(r.err||'Žiadne nástroje');return}
+  const same=(a,b)=>['name','r','r2','a','l','dr','dr2','dl'].every(k=>String(a[k]||'')===String(b[k]||''));
+  let nw=0,ch=0,eq=0;for(const t of L){const e=st.tools.find(x=>String(x.t)===t.t);if(!e)nw++;else if(same(e,t))eq++;else ch++}
+  const keep=st.tools.filter(x=>!L.some(t=>t.t===String(x.t))).length;
+  sheetSimple('Import nástrojov',`<p>${fname?'<b>'+esc(fname)+'</b>: ':''}nájdených <b>${L.length}</b> nástrojov – nové ${nw}, zmenené ${ch}, rovnaké ${eq}.</p>
+    <div class="scroll" style="max-height:40vh"><table class="tt"><thead><tr><th>T</th><th>Názov</th><th>R</th><th>R2</th><th>A°</th><th>L</th><th>DR</th></tr></thead><tbody>${L.map(t=>`<tr><td class="mono">${esc(t.t)}</td><td>${esc(t.name)}</td><td class="mono">${esc(t.r)}</td><td class="mono">${esc(t.r2||'')}</td><td class="mono">${esc(t.a||'')}</td><td class="mono">${esc(t.l||'')}</td><td class="mono">${esc(t.dr||'')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="note">„Doplniť“ prepíše nástroje s rovnakým číslom a ostatných ${keep} ponechá. „Nahradiť“ zmaže celú doterajšiu tabuľku.</p>`,
+    `<div class="btns"><button class="btn" id="tiNo">Zrušiť</button><button class="btn" id="tiRep">Nahradiť</button><button class="btn pri" id="tiMerge">Doplniť</button></div>`);
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='tiNo'){openTools();return}
+    if(t.id==='tiRep'&&t.dataset.sure!=='1'){t.dataset.sure='1';t.style.background='var(--err)';t.style.color='#fff';toast('Ťuknite znova – zmaže sa celá doterajšia tabuľka');return}
+    if(t.id==='tiRep')st.tools=L.map(x=>({...x}));
+    else if(t.id==='tiMerge'){for(const x of L){const k=st.tools.findIndex(y=>String(y.t)===x.t);if(k>=0)st.tools[k]={...x};else st.tools.push({...x})}}
+    else return;
+    st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));toolsChanged();toast('Nástroje načítané: '+L.length);openTools()}}
 function openTools(){
   const rows=()=>st.tools.map((t,i)=>`<tr><td><input data-ti="${i}" data-tk="t" value="${esc(t.t)}" inputmode="numeric" aria-label="Číslo"></td><td><input data-ti="${i}" data-tk="name" value="${esc(t.name)}" aria-label="Názov" autocapitalize="characters"></td><td><input data-ti="${i}" data-tk="r" value="${esc(t.r)}" inputmode="decimal" aria-label="Polomer"></td><td><input data-ti="${i}" data-tk="r2" value="${esc(t.r2||'')}" inputmode="decimal" aria-label="Rádius rohu R2" placeholder="0"></td><td><input data-ti="${i}" data-tk="a" value="${esc(t.a||'')}" inputmode="decimal" aria-label="Uhol hrotu" placeholder="0"></td><td><input data-ti="${i}" data-tk="l" value="${esc(t.l||'')}" inputmode="decimal" aria-label="Dĺžka"></td><td><button class="ib" data-tdel="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
   sheetSimple('Tabuľka nástrojov',`<p class="note">Simulácia berie polomer R podľa čísla v TOOL CALL. R2 je rádius rohu: 0 = valcová fréza, R2 = R guľová, medzi tým rádiusová (torická). A° = uhol hrotu zahlbovača alebo navrtávača (napr. 90): nástroj sa potom kreslí ako kužeľ, 0 = valcová alebo gulová. Zodpovedá tabuľke TOOL.T na stroji – udržiavajte ju zhodnú.</p>
    <div class="scroll"><table class="tt"><thead><tr><th style="width:13%">T</th><th>Názov</th><th style="width:15%">R</th><th style="width:12%">R2</th><th style="width:12%">A°</th><th style="width:13%">L</th><th style="width:48px"></th></tr></thead><tbody id="ttb">${rows()}</tbody></table></div>
-   <button class="btn" id="tAdd" style="margin-top:10px;width:100%">Pridať nástroj</button>`,`<div class="btns"><button class="btn pri" data-close>Hotovo</button></div>`);
+   <button class="btn" id="tAdd" style="margin-top:10px;width:100%">Pridať nástroj</button>
+   <div class="btns" style="margin-top:8px"><button class="btn" id="tImp">Importovať súbor</button><button class="btn" id="tPaste">Vložiť text</button></div>
+   <div class="btns" style="margin-top:8px"><button class="btn" id="tExp">Stiahnuť TOOL.T</button></div>
+   <p class="note" style="margin-top:8px">Import: TOOL.T zo stroja (USB / sieť), CSV z Excelu (stĺpce T, NAME, R alebo D, L, R2, DR, T-ANGLE; oddeľovač ; alebo ,) alebo text skopírovaný z tabuľky. Opotrebenie DR/DR2 z importu sa v simulácii pripočíta k R/R2.</p>`,`<div class="btns"><button class="btn pri" data-close>Hotovo</button></div>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.id==='tImp'){$('file').click();return}
+    if(t.id==='tPaste'){toolPaste();return}
+    if(t.id==='tExp'){saveFile('TOOL.T',toAscii(exportToolT(st.tools,cur().unit)));return}
     if(t.id==='tAdd'){const mx=st.tools.reduce((m,x)=>Math.max(m,+x.t||0),0);st.tools.push({t:String(mx+1),name:'',r:'5',l:''});toolsChanged();$('ttb').innerHTML=rows();return}
     if(t.dataset.tdel){st.tools.splice(+t.dataset.tdel,1);toolsChanged();$('ttb').innerHTML=rows()}}}
 function pntsChanged(){st.pntsUpd=Date.now();saveLocal();queue('pointtables');runSim();renderList();renderChk();draw()}
@@ -1070,7 +1093,7 @@ function openMenu(){
    <button data-m="progs">Programy<span>otvoriť, nový, zmazať</span></button>
    <button data-m="export">Stiahnuť ${esc(cur().name)}.H<span>pre sieťový disk TNC</span></button>
    <button data-m="copy">Kopírovať text programu<span>do schránky</span></button>
-   <button data-m="import">Importovať súbor .H / .PNT<span>program alebo tabuľka bodov</span></button>
+   <button data-m="import">Importovať súbor .H / .PNT / TOOL.T<span>program, tabuľka bodov alebo nástrojov</span></button>
    <button data-m="tools">Tabuľka nástrojov<span>${st.tools.length} nástrojov</span></button>
    <button data-m="pnts">Tabuľky bodov<span>${Object.keys(st.pnts||{}).length} tabuliek .PNT</span></button>
    <button data-m="props">Vlastnosti programu<span>názov, jednotky</span></button>
@@ -1095,6 +1118,7 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Simulácia:</b> 3D ťahom otáčate, v pohľadoch XY/XZ/YZ posúvate, dvoma prstami alebo kolieskom zoomujete. Ťuknutím na dráhu sa vyberie blok. Prehrávanie ukáže postup obrábania.</p>
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
 <p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
+<p><b>Tabuľka nástrojov – import:</b> menu → Tabuľka nástrojov → Importovať súbor (TOOL.T zo stroja, CSV z Excelu) alebo Vložiť text. Stĺpce sa rozpoznajú podľa hlavičky: T, NAME, L, R (alebo priemer D), R2, DL, DR, DR2, T-ANGLE (uhol hrotu → kužeľ). „Doplniť“ prepíše len nástroje s rovnakým číslom, „Nahradiť“ celú tabuľku. Opotrebenie DR/DR2 sa pripočíta k polomeru. „Stiahnuť TOOL.T“ uloží tabuľku vo formáte HEIDENHAIN – stroj ju však prepíše celú, preto ju na stroj kopírujte len vedome (alebo cez NAHRADIŤ POLIA).</p>
 <p><b>Príklady:</b> menu → Programy → Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou). Chýbajúce nástroje T1–T6 a sondu T99 doplní do tabuľky nástrojov; existujúce nástroje neprepisuje.</p>
 <p><b>Snímacie cykly:</b> TCH PROBE 400–417 a 1400–1420 sa kreslia fialovo – čiarkovane predpolohovanie, plnou čiarou snímanie. Dotyky sú na menovitej (programovanej) geometrii, sonda začína Q320 + 2 mm pred plochou, ako polomer gule sa berie R nástroja v TOOL CALL (inak 1 mm). Materiál sa neodoberá, namerané hodnoty ani vzťažné body sa nepočítajú – overuje sa poradie a kolízne pohyby. Pri Q301=0 (4xx) je prejazd medzi bodmi priamy vo výške merania; 1412 a 1416 sú zjednodušené na rovinu XY.</p>
 <p><b>Tabuľky bodov:</b> menu → Tabuľky bodov. Body X/Y/Z, FADE = bod sa preskočí. „Vložiť SEL PATTERN“ pridá do programu <span class="mono">SEL PATTERN "NAZOV.PNT"</span> a <span class="mono">CYCL CALL PAT FMAX</span>; pred tým musí byť CYCL DEF obrábacieho cyklu. Z bodu sa pripočíta k Q203 (súradnica povrchu). Súbor .PNT stiahnite a skopírujte na stroj do rovnakého adresára ako program (alebo uveďte cestu). Stĺpec CLAMP sa uchováva, ale nesimuluje. Šírky stĺpcov zodpovedajú bežnému formátu – pri prvom použití overte jednu tabuľku na stroji.</p>
@@ -1113,6 +1137,7 @@ function showText(txt,fn){sheetSimple(fn,`<p class="note">Sťahovanie tu nie je 
 async function doCopy(){try{await navigator.clipboard.writeText(toAscii(exportText(blocks())));toast('Program skopírovaný')}catch(e){showText(exportText(blocks()),cur().name+'.H')}}
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   const txt=await f.text();
+  if(/\.(t|csv|tch)$/i.test(f.name)||/^\s*BEGIN\s+\S+\.T\b/i.test(txt)){toolImport(txt,f.name);return}
   if(/\.pnt$/i.test(f.name)||/^\s*BEGIN\s+\S+\.PNT\b/i.test(txt)){const t=parsePNT(txt,cleanName(f.name.replace(/\.[^.]+$/,'')));if(!t.rows.length){toast('Tabuľka neobsahuje body');return}st.pnts[t.name]=t;pntsChanged();toast('Tabuľka '+t.name+'.PNT načítaná ('+t.rows.length+' bodov)');openPnts(t.name);return}
   const b=importText(txt);if(!b.length){toast('Súbor je prázdny');return}
   const n0=parse(b[0]);let nm=n0.t==='begin'?n0.name:cleanName(f.name.replace(/\.[^.]+$/,''));const unit=n0.t==='begin'?n0.unit:'MM';

@@ -698,9 +698,10 @@ function simulate(blocks,toolTable,opt){
         if(n.ax&&n.ax!=='Z')W(i,'Simulácia predpokladá os nástroja Z');
         let tt=toolTable.find(t=>String(t.t)===String(S.tool)||(t.name&&t.name===S.tool));
         const def=nodes.slice(0,i).reverse().find(x=>x.t==='tdef'&&x.tool.replace(/"/g,'')===String(S.tool));
-        let R=tt?+tt.r:(def&&def.R?+def.R:NaN);if(isNaN(R)){R=5;W(i,'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
+        const tn=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0};
+        let R=tt?parseFloat(String(tt.r).replace(',','.'))+tn(tt.dr):(def&&def.R?+def.R:NaN);if(isNaN(R)){R=5;W(i,'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
         if(n.DR)R+=val(sv(n.DR),Q)||0;S.tR=R;
-        let R2=tt?(+String(tt.r2||0).replace(',','.')||0):(def&&def.R2?+def.R2:0);if(n.DR2)R2+=val(sv(n.DR2),Q)||0;
+        let R2=tt?(tn(tt.r2)+(tn(tt.r2)>0?tn(tt.dr2):0)):(def&&def.R2?+def.R2:0);if(n.DR2)R2+=val(sv(n.DR2),Q)||0;
         if(R2<0)R2=0;if(R2>R+1e-9&&R>0){W(i,'Rádius rohu R2 ('+fnum(R2)+') je väčší ako polomer R – simulácia použije R2 = R');R2=R}S.tR2=R2;
         S.tCone=0;{const ang=tt?+String(tt.a||0).replace(',','.'):0;if(ang>0&&ang<180)S.tCone=1/Math.tan(ang*Math.PI/360)}// uhol hrotu (zahlbovač/navrtávač) -> kužeľový model
         if(n.F){const f=val(sv(n.F),Q);if(!isNaN(f))S.F=f}
@@ -894,4 +895,32 @@ const h=Z[k]-za;if(h<=1e-6)return;let db;
       continue}
     if(cv<1)z=top-cv*(top-z);if(z<Z[k]-1e-9){Z[k]=z;if(hm.own)hm.own[k]=hm.oid;if(hm.ox&&(aa||!hm.sf[k])){hm.ox[k]=0;hm.oy[k]=0;hm.sd[k]=Infinity;hm.fi[k]=Infinity;hm.sf[k]=0}hit=true}}}// kužeľ/guľa: posun hrany ostáva (skosenie okraja nevracia vrchol do mriežky)
   return hit?[i0,i1,j0,j1]:null}
-if(typeof module!=='undefined')module.exports={hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+
+/* --- tabuľka nástrojov: import TOOL.T (HEIDENHAIN), CSV / text z Excelu; export TOOL.T --- */
+const TCOL={T:'t',NR:'t',NUMBER:'t',TOOL:'t','Č':'t','ČÍSLO':'t',CISLO:'t',NAME:'name',NAZOV:'name','NÁZOV':'name',L:'l',R:'r',R2:'r2',DL:'dl',DR:'dr',DR2:'dr2','T-ANGLE':'a',TANGLE:'a',T_ANGLE:'a','A°':'a',A:'a',ANGLE_TIP:'a',D:'d',DIAMETER:'d',PRIEMER:'d'};
+function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n');let hi=-1;
+  for(let k=0;k<Math.min(lines.length,40);k++){const s=lines[k].trim();if(!s||/^BEGIN\b/i.test(s))continue;const toks=s.split(/[;\t,]|\s+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+    if(toks.some(x=>TCOL[x]==='t')&&toks.some(x=>TCOL[x]==='r'||TCOL[x]==='d')){hi=k;break}}
+  if(hi<0)return{tools:[],err:'Nenašiel sa riadok s hlavičkou (stĺpce T a R alebo D).'};
+  const H=lines[hi];const delim=/;/.test(H)?';':/\t/.test(H)?'\t':(/,/.test(H)&&!/\s{2,}/.test(H.trim()))?',':null;
+  let cols;const rows=[];
+  if(delim){cols=H.split(delim).map(x=>TCOL[x.trim().toUpperCase()]||null);
+    for(const ln of lines.slice(hi+1)){if(/^\s*\[END\]/i.test(ln))break;if(!ln.trim())continue;const c=ln.split(delim);const o={};cols.forEach((k,j)=>{if(k&&c[j]!=null)o[k]=c[j].trim().replace(/^"|"$/g,'')});rows.push(o)}}
+  else{// pevné stĺpce podľa polohy názvov v hlavičke (TOOL.T); ak riadok nesedí, delenie medzerami
+    const pos=[];H.replace(/\S+/g,(m,o)=>{pos.push([o,m.toUpperCase()]);return m});
+    for(const ln of lines.slice(hi+1)){if(/^\s*\[END\]/i.test(ln))break;if(!ln.trim()||/^\s*BEGIN\b/i.test(ln))continue;const o={};
+      for(let j=0;j<pos.length;j++){const k=TCOL[pos[j][1]];if(!k)continue;const a=j?pos[j][0]:0,b=j+1<pos.length?pos[j+1][0]:ln.length;o[k]=ln.slice(a,b).trim()}
+      if(!/^\d+(\.\d+)?$/.test(o.t||'')){const w=ln.trim().split(/\s+/);const o2={};pos.forEach((p,j)=>{const k=TCOL[p[1]];if(k&&w[j]!=null)o2[k]=w[j]});Object.assign(o,o2)}
+      rows.push(o)}}
+  const nz=v=>{if(v==null||v==='')return'';const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?String(+x.toFixed(4)):''};
+  const tools=[];for(const o of rows){const t=String(o.t||'').trim().replace(/\.0+$/,'');if(!/^\d+(\.\d+)?$/.test(t))continue;
+    let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
+    const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
+  return{tools,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
+function exportToolT(tools,unit){const W=[['T',8],['NAME',33],['L',12],['R',12],['R2',12],['DL',9],['DR',9],['DR2',9],['T-ANGLE',8]];
+  const f=v=>{const x=parseFloat(String(v==null||v===''?0:v).replace(',','.'))||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};
+  const out=['BEGIN TOOL.T '+(unit||'MM'),W.map(([n,w])=>n.padEnd(w)).join('').trimEnd()];
+  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_'),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
+    out.push(W.map(([n,w])=>String(v[n]).padEnd(w)).join('').trimEnd())}
+  out.push('[END]');return out.join('\r\n')+'\r\n'}
+if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
