@@ -859,23 +859,39 @@ function exportFile(blocks){return toAscii(exportText(blocks)).replace(/\r?\n/g,
 function hmStamp(hm,a,b,R,R2,cone){if(!(R>0)||Math.min(a[2],b[2])>=hm.top-1e-6)return null;cone=cone>0?cone:0;if(cone)R2=R;R2=Math.max(0,Math.min(R2||0,R));const rc=R-R2;
   const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L2=dx*dx+dy*dy,RR=R*R,rc2=rc*rc;
   // valcová fréza: hrana sa vyhladzuje podielom pokrytia bunky (výška uzla = top − pokrytie·(top − dno)), takže stena leží presne, nie po mriežke
-  const hh=Math.max(hm.hx,hm.hy),aa=R2===0,top=hm.top,Rx=aa?R+hh:R;
+  const hh=Math.max(hm.hx,hm.hy),aa=R2===0,top=hm.top,Rx=(aa||hm.ox)?R+hh:R;
   const i0=Math.max(0,Math.ceil((Math.min(a[0],b[0])-Rx-hm.x0)/hm.hx)),i1=Math.min(hm.nx,Math.floor((Math.max(a[0],b[0])+Rx-hm.x0)/hm.hx));
   const j0=Math.max(0,Math.ceil((Math.min(a[1],b[1])-Rx-hm.y0)/hm.hy)),j1=Math.min(hm.ny,Math.floor((Math.max(a[1],b[1])+Rx-hm.y0)/hm.hy));
   if(i0>i1||j0>j1)return null;let hit=false;const Z=hm.z,bot=hm.bot,nx1=hm.nx+1;
   // výška spodnej plochy nástroja nad hrotom vo vzdialenosti d od osi
+  // presná hrana pre kužeľ/guľu: uzol mimo záberu blízko okraja sa posunie na priesečník plášťa nástroja s jeho výškou
+  const snapOut=(k,px,py,dm,za)=>{if(!hm.ox||aa||dm<1e-9||(hm.own&&hm.own[k]===hm.oid&&hm.oid))return;// plochu, ktorú už tvaroval tento nástroj, neposúvať (inak rebrá na spojoch úsekov)
+const h=Z[k]-za;if(h<=1e-6)return;let db;
+    if(cone)db=Math.min(R,h/cone);else{if(h>=R2)db=R;else db=rc+Math.sqrt(Math.max(0,R2*R2-(R2-h)*(R2-h)))}
+    if(db<1e-6||dm<db-1e-6||dm>db+0.8*hh)return;const s=dm-db;if(hm.sd[k]<=s)return;const f=(db-dm)/dm;hm.ox[k]=px*f;hm.oy[k]=py*f;hm.sd[k]=s;hm.sf[k]=0;hit=true};
   const prof=cone?(d=>d*cone):(d=>d<=rc?0:R2-Math.sqrt(Math.max(0,R2*R2-(d-rc)*(d-rc))));// kužeľ: výška plášťa nad hrotom = d·cone
   for(let j=j0;j<=j1;j++){const ey=hm.y0+j*hm.hy-a[1];for(let i=i0;i<=i1;i++){const ex=hm.x0+i*hm.hx-a[0];let z=Infinity;
-    if(L2<1e-12){const d2=ex*ex+ey*ey;if(d2>RR&&!aa)continue;z=Math.min(a[2],b[2])+(R2>0&&d2<=RR?prof(Math.sqrt(d2)):0)}
+    if(L2<1e-12){const d2=ex*ex+ey*ey;const za0=Math.min(a[2],b[2]);if(!aa&&hm.ox){const d=Math.sqrt(d2),k0=j*nx1+i,zz=za0+(d<=R?prof(d):Infinity);if(zz>=Z[k0]-1e-9){snapOut(k0,ex,ey,d,za0);continue}}if(d2>RR&&!aa)continue;z=za0+(R2>0&&d2<=RR?prof(Math.sqrt(d2)):0)}
     else{const ed=ex*dx+ey*dy,ee=ex*ex+ey*ey;
       // plochá časť (polomer rc): najnižší bod intervalu, kde je bod pod plochým čelom
       if(rc>0){const dis=ed*ed-L2*(ee-rc2);if(dis>=0){const sq=Math.sqrt(dis);let t0=(ed-sq)/L2,t1=(ed+sq)/L2;if(t1>=0&&t0<=1){t0=Math.max(0,t0);t1=Math.min(1,t1);z=a[2]+dz*(dz>0?t0:t1)}}}
       if(R2>0){// zaoblená časť: najbližší bod osi dráhy
         let t=ed/L2;t=t<0?0:t>1?1:t;const px=ex-t*dx,py=ey-t*dy,d2=px*px+py*py;if(d2<=RR){const zz=a[2]+dz*t+prof(Math.sqrt(d2));if(zz<z)z=zz}}
+      if(!aa&&hm.ox){let t=ed/L2;t=t<0?0:t>1?1:t;const px=ex-t*dx,py=ey-t*dy,k0=j*nx1+i;if(z>=Z[k0]-1e-9){snapOut(k0,px,py,Math.sqrt(px*px+py*py),a[2]+dz*t);continue}}
       if(z===Infinity&&!aa)continue}
     let cv=1;
     if(aa){let t=L2<1e-12?0:(ex*dx+ey*dy)/L2;t=t<0?0:t>1?1:t;const px=ex-t*dx,py=ey-t*dy,dm=Math.sqrt(px*px+py*py);
       if(dm>R+0.5*hh)continue;cv=(R-dm)/hh+0.5;if(cv>=1)cv=1;else if(cv<0.02)continue;if(z===Infinity)z=a[2]+dz*t}
-    if(z<bot)z=bot;if(cv<1)z=top-cv*(top-z);const k=j*nx1+i;if(z<Z[k]-1e-9){Z[k]=z;if(hm.own)hm.own[k]=hm.oid;hit=true}}}
+    if(z<bot)z=bot;const k=j*nx1+i;
+    if(hm.ox&&aa){// presná hrana: uzol pri stene sa posunie na skutočný obrys (vzdialenosť R od osi), výška ostáva – stena nesleduje mriežku
+      let t=L2<1e-12?0:(ex*dx+ey*dy)/L2;t=t<0?0:t>1?1:t;const px=ex-t*dx,py=ey-t*dy,dm=Math.sqrt(px*px+py*py);
+      if(dm<R-0.6*hh){if(z<Z[k]-1e-3)hm.fi[k]=-Infinity;if(z<Z[k]-1e-9){Z[k]=z;if(hm.own)hm.own[k]=hm.oid;hit=true}if(z>Z[k]+1e-3)continue;
+        // spodný okraj steny: uzol dna do 1,6 bunky od okraja sa posunie tesne k stene, takže stena je zvislá a hrana farby ide po obryse
+        const ins=R-dm;if(hm.sd[k]!==Infinity||ins>hm.fi[k]){hm.sd[k]=Infinity;hm.sf[k]=0;if(ins>hm.fi[k])hm.fi[k]=ins;
+          if(hm.fi[k]===ins&&ins<1.6*hh&&dm>1e-9){const f=(R-0.12*hh-dm)/dm;hm.ox[k]=px*f;hm.oy[k]=py*f}else if(hm.fi[k]>=1.6*hh){hm.ox[k]=0;hm.oy[k]=0}hit=true}}
+      else if(dm<R+0.8*hh&&dm>1e-9&&z<Z[k]-1e-3){const s=dm-R;// rozhoduje najbližšia dráha (najmenšie dm−R): pri zjednotení rezov je to skutočný okraj
+        if(!(hm.sd[k]<=s)){const f=(R-dm)/dm;hm.ox[k]=px*f;hm.oy[k]=py*f;hm.sd[k]=s;hm.sf[k]=1;if(hm.own&&!hm.own[k])hm.own[k]=hm.oid;hit=true}}
+      continue}
+    if(cv<1)z=top-cv*(top-z);if(z<Z[k]-1e-9){Z[k]=z;if(hm.own)hm.own[k]=hm.oid;if(hm.ox&&(aa||!hm.sf[k])){hm.ox[k]=0;hm.oy[k]=0;hm.sd[k]=Infinity;hm.fi[k]=Infinity;hm.sf[k]=0}hit=true}}}// kužeľ/guľa: posun hrany ostáva (skosenie okraja nevracia vrchol do mriežky)
   return hit?[i0,i1,j0,j1]:null}
 if(typeof module!=='undefined')module.exports={hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};

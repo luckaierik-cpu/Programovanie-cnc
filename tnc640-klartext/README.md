@@ -8,9 +8,9 @@ Webová aplikácia na písanie NC programov v dialógovom jazyku Klartext pre ri
 - Vkladanie blokov cez softklávesy a formuláre: dráhy (L, C, CR, CT, LP, CP, RND, CHF), APPR/DEP, TOOL CALL, cykly (vŕtanie, závity, kapsy, SL kontúry vrátane 3D ťahu 276, vzory 220/221, PATTERN DEF, kód DataMatrix 224, transformácie, snímanie 4xx a 14xx), LBL, Q-parametre
 - Parametre cyklov podľa príručky HEIDENHAIN TNC 640, softvér 34059x-17 (10/2022)
 - Kontrola programu (chyby a upozornenia)
-- 3D simulácia: obrobok s úberom materiálu, farba podľa hĺbky, valcové, guľové a rádiusové frézy (R2), korekcia polomeru RL/RR
+- 3D simulácia s presnými hranami (okraje stien podľa skutočného obrysu nástroja, nie po mriežke), farby podľa nástroja, tmavé priechodné otvory; obrobok s úberom materiálu, farba podľa hĺbky, valcové, guľové a rádiusové frézy (R2), korekcia polomeru RL/RR
 - Simulácia snímacích cyklov 400–417 a 1400–1420 (schematické dráhy sondy: predpolohovanie, bezpečná vzdialenosť Q320, dotyky na menovitej geometrii; bez výpočtu výsledkov)
-- Vzorový program DOSKA.H (menu → Programy → Príklad) – doplní aj chýbajúce nástroje vrátane sondy T99
+- Vzorové programy BOGIE_PODEST23.H a DOSKA.H (menu → Programy → Príklad) – doplní aj chýbajúce nástroje vrátane sondy T99
 - Tabuľky bodov (.PNT): editor, import/export, FADE, `SEL PATTERN` + `CYCL CALL PAT` v simulácii
 - Import a export súborov `.H` (ASCII, CRLF), ktoré sa dajú preniesť na stroj cez sieť
 
@@ -24,3 +24,6 @@ Programy sa ukladajú v prehliadači (localStorage), na každom zariadení zvlá
 Zdrojové súbory sú v `src/`, knižnica three.js r128 (MIT) v `lib/`. Po úprave spustite `./build.sh`, ktorý zostaví `index.html`.
 
 Simulácia slúži len ako orientačná kontrola a nenahrádza simuláciu priamo na stroji.
+
+## Programy
+Zdrojové NC programy príkladov sú v priečinku [programy/](programy/) (BOGIE_PODEST23.H, DOSKA.H) – dajú sa priamo skopírovať na stroj.
