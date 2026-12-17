@@ -1,0 +1,6 @@
+BEGIN KOLIKY.PNT MM
+NR        X               Y               Z               FADE  CLAMP
+0         +125            +70             +0
+1         +125            +100            +0
+2         +125            +130            +0
+[END]

@@ -6,7 +6,437 @@ const LS='tnc640:v1';
 /* nástroje programu BOGIE_PODEST (valcové frézy/vrtáky; T13 zahlbovač sa v simulácii berie ako plochá fréza R12) */
 const SEED_TOOLS=[{t:'22',name:'END_D20',r:'10',l:'100'},{t:'9',name:'CENTER_D16',r:'8',l:'60'},{t:'10',name:'DRILL_D17_5',r:'8.75',l:'120'},{t:'12',name:'TAP_M20',r:'10',l:'60'},{t:'13',name:'CSINK_D24_90',r:'12',a:'90',l:'60'}];
 const SAMPLE_TOOLS=[{t:'1',name:'FREZA D12',r:'6',l:'75'},{t:'2',name:'FREZA D8',r:'4',l:'60'},{t:'3',name:'VRTAK 8.5',r:'4.25',l:'90'},{t:'4',name:'NAVRTAVAK 90',r:'5',a:'90',l:'70'},{t:'5',name:'ZAVITNIK M10',r:'5',l:'80'},{t:'6',name:'GULOVA FREZA D10',r:'5',r2:'5',l:'70'},{t:'99',name:'SONDA TS',r:'2',l:'100'}];
-const EXAMPLES={BOGIE_PODEST23:{d:'podest 1150×530: kapsy 251/252, C-vybrania SL 14/20/22/24, prstence, vŕtanie, skosenie, závity M20',txt:`0 BEGIN PGM BOGIE_PODEST23 MM
+const EXAMPLES={KOMPLEX:{d:'komplexný diel – všetky funkcie: snímanie 1410, čelo 233, kontúra s APPR/DEP, RND, CHF, CR, CT a LBL REP, SL kapsa s ostrovom, FK kapsa s posunom 7, kapsy 251/252 s TRANS DATUM a rotáciou 10, hviezda drážok 253 v slučke FN 12, polárna drážka guľovou frézou, navŕtanie, vŕtanie, závity, kolíky (PATTERN DEF, tabuľka bodov, 220, M89), DataMatrix 224',tools:[{t:'99',name:'SONDA TS',r:'2',l:'100'},{t:'50',name:'FREZA D50',r:'25',l:'80'},{t:'51',name:'FREZA D20',r:'10',l:'90'},{t:'52',name:'FREZA D10',r:'5',l:'75'},{t:'53',name:'FREZA D6',r:'3',l:'60'},{t:'54',name:'GULOVA FREZA D6',r:'3',r2:'3',l:'60'},{t:'55',name:'NAVRTAVAK D10 90',r:'5',a:'90',l:'70'},{t:'56',name:'VRTAK D6.8',r:'3.4',a:'118',l:'90'},{t:'57',name:'ZAVITNIK M8',r:'4',l:'80'},{t:'58',name:'VRTAK D5.8',r:'2.9',a:'118',l:'90'},{t:'59',name:'VYSTRUZNIK D6 H7',r:'3',l:'90'}],pnts:{KOLIKY:"BEGIN KOLIKY.PNT MM\nNR        X               Y               Z               FADE  CLAMP\n0         +125            +70             +0\n1         +125            +100            +0\n2         +125            +130            +0\n[END]\n"},txt:`0 BEGIN PGM KOMPLEX MM
+1 ; KOMPLEXNY PROGRAM - vsetky funkcie aplikacie TNC 640 Klartext
+2 ; diel 240x144, polotovar 250x160x41 (horna plocha Z+1 sa zafrezuje)
+3 ; nulovy bod: lavy predny horny roh polotovaru, Z0 = hotova horna plocha
+4 ; material hlinik - otacky a posuvy su orientacne, overit podla naradia
+5 BLK FORM 0.1 Z X+0 Y+0 Z-40
+6 BLK FORM 0.2 X+250 Y+160 Z+1
+7 ; --- parametre programu (vlastne Q od Q20, Q1-Q19 pouzivaju SL cykly) ---
+8 FN 0: Q20 = +0 ; uhol drazky v hviezde
+9 FN 0: Q21 = +45 ; krok uhla
+10 FN 0: Q22 = -8 ; dno FK kapsy (povrch pre diery M89)
+11 * - 1. SNIMANIE PREDNEJ HRANY (len meranie, bez zmeny presetu)
+12 TOOL CALL 99 Z
+13 L Z+100 R0 FMAX
+14 TCH PROBE 1410 PROBING ON EDGE ~
+    Q1100=+30     ;1ST POINT REF AXIS ~
+    Q1101=+0      ;1ST POINT MINOR AXIS ~
+    Q1102=-5      ;1ST POINT TOOL AXIS ~
+    Q1103=+220    ;2ND POINT REF AXIS ~
+    Q1104=+0      ;2ND POINT MINOR AXIS ~
+    Q1105=-5      ;2ND POINT TOOL AXIS ~
+    Q372=+2       ;PROBING DIRECTION ~
+    Q320=+10      ;SET-UP CLEARANCE ~
+    Q260=+50      ;CLEARANCE HEIGHT ~
+    Q1125=+2      ;CLEAR. HEIGHT MODE ~
+    Q309=+0       ;ERROR REACTION ~
+    Q1126=+0      ;ALIGN ROTARY AXIS ~
+    Q1120=+0      ;TRANSER POSITION ~
+    Q1121=+0      ;CONFIRM ROTATION
+15 * - 2. CELNE FREZOVANIE T50 D50
+16 TOOL CALL 50 Z S2500 F1200
+17 M13
+18 L Z+100 R0 FMAX
+19 CYCL DEF 233 FACE MILLING ~
+    Q215=+0       ;MACHINING OPERATION ~
+    Q389=+2       ;MILLING STRATEGY ~
+    Q350=+1       ;MILLING DIRECTION ~
+    Q218=+250     ;FIRST SIDE LENGTH ~
+    Q219=+160     ;2ND SIDE LENGTH ~
+    Q227=+1       ;STARTNG PNT 3RD AXIS ~
+    Q386=+0       ;END POINT 3RD AXIS ~
+    Q369=+0       ;ALLOWANCE FOR FLOOR ~
+    Q202=+1       ;MAX. PLUNGING DEPTH ~
+    Q370=+1.4     ;TOOL PATH OVERLAP ~
+    Q207= AUTO    ;FEED RATE MILLING ~
+    Q385= AUTO    ;FINISHING FEED RATE ~
+    Q253=+2000    ;F PRE-POSITIONING ~
+    Q357=+2       ;CLEARANCE TO SIDE ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q347=+0       ;1ST LIMIT ~
+    Q348=+0       ;2ND LIMIT ~
+    Q349=+0       ;3RD LIMIT ~
+    Q220=+0       ;CORNER RADIUS ~
+    Q368=+0       ;ALLOWANCE FOR SIDE ~
+    Q338=+0       ;INFEED FOR FINISHING ~
+    Q367=+0       ;SURFACE POSITION
+20 L X+0 Y+0 R0 FMAX
+21 CYCL CALL
+22 L Z+100 R0 FMAX M9
+23 * - 3. VONKAJSIA KONTURA T51 D20 (4 vrstvy cez LBL REP)
+24 TOOL CALL 51 Z S6000 F1500
+25 M13
+26 L X-20 Y+120 Z+50 R0 FMAX
+27 L Z+0 R0 FMAX
+28 LBL 1
+29 L IZ-5 R0 FMAX
+30 APPR LCT X+8 Y+100 R5 RL F AUTO
+31 L Y+152
+32 RND R10
+33 L X+100
+34 CR X+160 Y+152 R+50 DR+
+35 L X+242
+36 CHF 10
+37 L Y+8
+38 RND R10
+39 L X+28
+40 CT X+8 Y+28
+41 L Y+100
+42 DEP LCT X-20 Y+120 R5
+43 LBL 0
+44 CALL LBL 1 REP3
+45 L Z+50 R0 FMAX
+46 * - 4. KAPSA S OSTROVOM SL 14/20/22 HRUBOVANIE T51
+47 CYCL DEF 14.0 CONTOUR GEOMETRY
+48 CYCL DEF 14.1 CONTOUR LABEL10 /11
+49 CYCL DEF 20 CONTOUR DATA ~
+    Q1=-12        ;MILLING DEPTH ~
+    Q2=+1         ;TOOL PATH OVERLAP ~
+    Q3=+0.3       ;ALLOWANCE FOR SIDE ~
+    Q4=+0.2       ;ALLOWANCE FOR FLOOR ~
+    Q5=+0         ;SURFACE COORDINATE ~
+    Q6=+2         ;SET-UP CLEARANCE ~
+    Q7=+50        ;CLEARANCE HEIGHT ~
+    Q8=+0         ;ROUNDING RADIUS ~
+    Q9=+1         ;ROTATIONAL DIRECTION
+50 CYCL DEF 22 ROUGH-OUT ~
+    Q10=+4        ;PLUNGING DEPTH ~
+    Q11=+300      ;FEED RATE FOR PLNGNG ~
+    Q12= AUTO     ;FEED RATE F. ROUGHNG ~
+    Q18=+0        ;COARSE ROUGHING TOOL ~
+    Q19=+300      ;FEED RATE FOR RECIP. ~
+    Q208=+99999   ;RETRACTION FEED RATE ~
+    Q401=+100     ;FEED RATE FACTOR ~
+    Q404=+0       ;FINE ROUGH STRATEGY
+51 L X+62 Y+75 R0 FMAX M99
+52 L Z+100 R0 FMAX M9
+53 * - 5. DOKONCENIE KAPSY SL 23/24, FK KAPSA, KAPSY 252 A 251 T52 D10
+54 TOOL CALL 52 Z S9000 F1000
+55 M13
+56 CYCL DEF 23 FLOOR FINISHING ~
+    Q11=+200      ;FEED RATE FOR PLNGNG ~
+    Q12= AUTO     ;FEED RATE F. ROUGHNG ~
+    Q208=+99999   ;RETRACTION FEED RATE
+57 L X+62 Y+75 R0 FMAX M99
+58 CYCL DEF 24 SIDE FINISHING ~
+    Q9=+1         ;ROTATIONAL DIRECTION ~
+    Q10=+6        ;PLUNGING DEPTH ~
+    Q11=+200      ;FEED RATE FOR PLNGNG ~
+    Q12= AUTO     ;FEED RATE F. ROUGHNG ~
+    Q14=+0        ;ALLOWANCE FOR SIDE ~
+    Q438=+51      ;ROUGH-OUT TOOL
+59 M99
+60 ; FK kontura (LBL 20) posunuta cyklom 7
+61 CYCL DEF 7.0 DATUM SHIFT
+62 CYCL DEF 7.1 X+145
+63 CYCL DEF 7.2 Y+55
+64 CYCL DEF 14.0 CONTOUR GEOMETRY
+65 CYCL DEF 14.1 CONTOUR LABEL20
+66 CYCL DEF 20 CONTOUR DATA ~
+    Q1=-8         ;MILLING DEPTH ~
+    Q2=+1         ;TOOL PATH OVERLAP ~
+    Q3=+0         ;ALLOWANCE FOR SIDE ~
+    Q4=+0         ;ALLOWANCE FOR FLOOR ~
+    Q5=+0         ;SURFACE COORDINATE ~
+    Q6=+2         ;SET-UP CLEARANCE ~
+    Q7=+50        ;CLEARANCE HEIGHT ~
+    Q8=+0         ;ROUNDING RADIUS ~
+    Q9=+1         ;ROTATIONAL DIRECTION
+67 CYCL DEF 22 ROUGH-OUT ~
+    Q10=+4        ;PLUNGING DEPTH ~
+    Q11=+200      ;FEED RATE FOR PLNGNG ~
+    Q12= AUTO     ;FEED RATE F. ROUGHNG ~
+    Q18=+0        ;COARSE ROUGHING TOOL ~
+    Q19=+200      ;FEED RATE FOR RECIP. ~
+    Q208=+99999   ;RETRACTION FEED RATE ~
+    Q401=+100     ;FEED RATE FACTOR ~
+    Q404=+0       ;FINE ROUGH STRATEGY
+68 L X+48 Y+45 R0 FMAX M99
+69 CYCL DEF 24 SIDE FINISHING ~
+    Q9=+1         ;ROTATIONAL DIRECTION ~
+    Q10=+8        ;PLUNGING DEPTH ~
+    Q11=+200      ;FEED RATE FOR PLNGNG ~
+    Q12= AUTO     ;FEED RATE F. ROUGHNG ~
+    Q14=+0        ;ALLOWANCE FOR SIDE ~
+    Q438=-1       ;ROUGH-OUT TOOL
+70 M99
+71 ; kruhova kapsa v dne FK kapsy (povrch Q203 = dno FK)
+72 CYCL DEF 252 CIRCULAR POCKET ~
+    Q215=+0       ;MACHINING OPERATION ~
+    Q223=+24      ;CIRCLE DIAMETER ~
+    Q368=+0       ;ALLOWANCE FOR SIDE ~
+    Q207= AUTO    ;FEED RATE MILLING ~
+    Q351=+1       ;CLIMB OR UP-CUT ~
+    Q201=-7       ;DEPTH ~
+    Q202=+3.5     ;PLUNGING DEPTH ~
+    Q369=+0       ;ALLOWANCE FOR FLOOR ~
+    Q206=+200     ;FEED RATE FOR PLNGNG ~
+    Q338=+0       ;INFEED FOR FINISHING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=-8       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q370=+1       ;TOOL PATH OVERLAP ~
+    Q366=+1       ;PLUNGE ~
+    Q385= AUTO    ;FINISHING FEED RATE ~
+    Q439=+0       ;FEED RATE REFERENCE
+73 L X+48 Y+45 R0 FMAX M99
+74 CYCL DEF 7.0 DATUM SHIFT
+75 CYCL DEF 7.1 X+0
+76 CYCL DEF 7.2 Y+0
+77 ; natocena pravouhla kapsa: TRANS DATUM + rotacia 10
+78 TRANS DATUM AXIS X+155 Y+33
+79 CYCL DEF 10.0 ROTATION
+80 CYCL DEF 10.1 ROT+15
+81 CYCL DEF 251 RECTANGULAR POCKET ~
+    Q215=+0       ;MACHINING OPERATION ~
+    Q218=+40      ;FIRST SIDE LENGTH ~
+    Q219=+20      ;2ND SIDE LENGTH ~
+    Q220=+5       ;CORNER RADIUS ~
+    Q368=+0       ;ALLOWANCE FOR SIDE ~
+    Q224=+0       ;ANGLE OF ROTATION ~
+    Q367=+0       ;POCKET POSITION ~
+    Q207= AUTO    ;FEED RATE MILLING ~
+    Q351=+1       ;CLIMB OR UP-CUT ~
+    Q201=-6       ;DEPTH ~
+    Q202=+3       ;PLUNGING DEPTH ~
+    Q369=+0       ;ALLOWANCE FOR FLOOR ~
+    Q206=+200     ;FEED RATE FOR PLNGNG ~
+    Q338=+0       ;INFEED FOR FINISHING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q370=+1       ;TOOL PATH OVERLAP ~
+    Q366=+1       ;PLUNGE ~
+    Q385= AUTO    ;FINISHING FEED RATE ~
+    Q439=+0       ;FEED RATE REFERENCE
+82 L X+0 Y+0 R0 FMAX M99
+83 CYCL DEF 10.0 ROTATION
+84 CYCL DEF 10.1 ROT+0
+85 TRANS DATUM RESET
+86 L Z+100 R0 FMAX M9
+87 * - 6. HVIEZDA 4 DRAZOK NA OSTROVE T53 D6 (Q374 meneny v slucke FN 12)
+88 TOOL CALL 53 Z S12000 F800
+89 M13
+90 CYCL DEF 253 SLOT MILLING ~
+    Q215=+0       ;MACHINING OPERATION ~
+    Q218=+30      ;SLOT LENGTH ~
+    Q219=+8       ;SLOT WIDTH ~
+    Q368=+0       ;ALLOWANCE FOR SIDE ~
+    Q374=+0       ;ANGLE OF ROTATION ~
+    Q367=+0       ;SLOT POSITION ~
+    Q207= AUTO    ;FEED RATE MILLING ~
+    Q351=+1       ;CLIMB OR UP-CUT ~
+    Q201=-3       ;DEPTH ~
+    Q202=+1.5     ;PLUNGING DEPTH ~
+    Q369=+0       ;ALLOWANCE FOR FLOOR ~
+    Q206=+150     ;FEED RATE FOR PLNGNG ~
+    Q338=+0       ;INFEED FOR FINISHING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q366=+2       ;PLUNGE ~
+    Q385= AUTO    ;FINISHING FEED RATE ~
+    Q439=+0       ;FEED RATE REFERENCE
+91 LBL 3
+92 FN 0: Q374 = +Q20
+93 CYCL CALL POS X+62 Y+75 Z+0 FMAX
+94 Q20 = Q20 + Q21
+95 FN 12: IF +Q20 LT +180 GOTO LBL 3
+96 L Z+100 R0 FMAX M9
+97 * - 7. POLARNA DRAZKA GULOVOU FREZOU T54 R3
+98 TOOL CALL 54 Z S10000 F600
+99 M13
+100 CC X+119 Y+38
+101 LP PR+10 PA+90 R0 FMAX
+102 L Z+2 R0 FMAX
+103 L Z-1.5 R0 F150
+104 CP IPA-270 DR- R0 F AUTO
+105 L Z+50 R0 FMAX M9
+106 * - 8. NAVRTANIE T55 (PATTERN DEF, SEL PATTERN, 220, M89) A DATAMATRIX 224
+107 TOOL CALL 55 Z S5000 F300
+108 M13
+109 CYCL DEF 240 CENTERING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q343=+1       ;SELECT DIA./DEPTH ~
+    Q201=-2       ;DEPTH ~
+    Q344=-9       ;DIAMETER ~
+    Q206= AUTO    ;FEED RATE FOR PLNGNG ~
+    Q211=+0.1     ;DWELL TIME AT DEPTH ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q342=+0       ;ROUGHING DIAMETER ~
+    Q253=+2000    ;F PRE-POSITIONING
+110 CALL LBL 50
+111 SEL PATTERN "KOLIKY.PNT"
+112 CYCL CALL PAT FMAX
+113 CYCL DEF 220 POLAR PATTERN ~
+    Q216=+62      ;CENTER IN 1ST AXIS ~
+    Q217=+75      ;CENTER IN 2ND AXIS ~
+    Q244=+64      ;PITCH CIRCLE DIAMETR ~
+    Q245=+30      ;STARTING ANGLE ~
+    Q246=+360     ;STOPPING ANGLE ~
+    Q247=+60      ;STEPPING ANGLE ~
+    Q241=+6       ;NR OF REPETITIONS ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=-12      ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q301=+1       ;MOVE TO CLEARANCE ~
+    Q365=+0       ;TYPE OF TRAVERSE
+114 FN 0: Q203 = +Q22
+115 L X+165 Y+85 R0 FMAX M89
+116 L X+195 Y+130 R0 FMAX
+117 L X+220 Y+75 R0 FMAX M99
+118 ; DataMatrix kod vyrobneho cisla
+119 CYCL DEF 240 CENTERING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q343=+0       ;SELECT DIA./DEPTH ~
+    Q201=-0.3     ;DEPTH ~
+    Q344=-1       ;DIAMETER ~
+    Q206= AUTO    ;FEED RATE FOR PLNGNG ~
+    Q211=+0       ;DWELL TIME AT DEPTH ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q342=+0       ;ROUGHING DIAMETER ~
+    Q253=+2000    ;F PRE-POSITIONING
+120 CYCL DEF 224 DATAMATRIX CODE PATTERN ~
+    Q225=+205     ;STARTNG PNT 1ST AXIS ~
+    Q226=+29      ;STARTNG PNT 2ND AXIS ~
+    QS501="KOMPLEX-01";TEXT ~
+    Q458=+2       ;SIZE SELECTION ~
+    Q459=+10      ;SIZE ~
+    Q224=+0       ;ANGLE OF ROTATION ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE
+121 L Z+100 R0 FMAX M9
+122 * - 9. VRTANIE D6.8 T56 (zavity M8, kruznica 220, diery M89)
+123 TOOL CALL 56 Z S4500 F500
+124 M13
+125 CYCL DEF 200 DRILLING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q201=-18      ;DEPTH ~
+    Q206= AUTO    ;FEED RATE FOR PLNGNG ~
+    Q202=+6       ;PLUNGING DEPTH ~
+    Q210=+0       ;DWELL TIME AT TOP ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q211=+0       ;DWELL TIME AT DEPTH ~
+    Q395=+0       ;DEPTH REFERENCE
+126 CALL LBL 50
+127 CYCL DEF 220 POLAR PATTERN ~
+    Q216=+62      ;CENTER IN 1ST AXIS ~
+    Q217=+75      ;CENTER IN 2ND AXIS ~
+    Q244=+64      ;PITCH CIRCLE DIAMETR ~
+    Q245=+30      ;STARTING ANGLE ~
+    Q246=+360     ;STOPPING ANGLE ~
+    Q247=+60      ;STEPPING ANGLE ~
+    Q241=+6       ;NR OF REPETITIONS ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q203=-12      ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q301=+1       ;MOVE TO CLEARANCE ~
+    Q365=+0       ;TYPE OF TRAVERSE
+128 FN 0: Q203 = +Q22
+129 L X+165 Y+85 R0 FMAX M89
+130 L X+195 Y+130 R0 FMAX
+131 L X+220 Y+75 R0 FMAX M99
+132 L Z+100 R0 FMAX M9
+133 * - 10. ZAVITY M8 T57
+134 TOOL CALL 57 Z S600
+135 M13
+136 CYCL DEF 207 RIGID TAPPING ~
+    Q200=+4       ;SET-UP CLEARANCE ~
+    Q201=-14      ;DEPTH OF THREAD ~
+    Q239=+1.25    ;THREAD PITCH ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE
+137 CALL LBL 50
+138 L Z+100 R0 FMAX M9
+139 * - 11. KOLIKY D6 H7: VRTANIE 205 T58 A VYSTRUZOVANIE 201 T59 (tabulka bodov)
+140 TOOL CALL 58 Z S5000 F500
+141 M13
+142 CYCL DEF 205 UNIVERSAL PECKING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q201=-20      ;DEPTH ~
+    Q206= AUTO    ;FEED RATE FOR PLNGNG ~
+    Q202=+5       ;PLUNGING DEPTH ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE ~
+    Q212=+0.5     ;DECREMENT ~
+    Q205=+2       ;MIN. PLUNGING DEPTH ~
+    Q258=+0.2     ;UPPER ADV STOP DIST ~
+    Q259=+0.2     ;LOWER ADV STOP DIST ~
+    Q257=+0       ;DEPTH FOR CHIP BRKNG ~
+    Q256=+0.2     ;DIST FOR CHIP BRKNG ~
+    Q211=+0       ;DWELL TIME AT DEPTH ~
+    Q379=+0       ;STARTING POINT ~
+    Q253=+2000    ;F PRE-POSITIONING ~
+    Q208=+99999   ;RETRACTION FEED RATE ~
+    Q395=+0       ;DEPTH REFERENCE ~
+    Q373=+0       ;FEED AFTER REMOVAL
+143 SEL PATTERN "KOLIKY.PNT"
+144 CYCL CALL PAT FMAX
+145 L Z+100 R0 FMAX M9
+146 TOOL CALL 59 Z S800 F150
+147 M13
+148 CYCL DEF 201 REAMING ~
+    Q200=+2       ;SET-UP CLEARANCE ~
+    Q201=-18      ;DEPTH ~
+    Q206= AUTO    ;FEED RATE FOR PLNGNG ~
+    Q211=+0.2     ;DWELL TIME AT DEPTH ~
+    Q208=+500     ;RETRACTION FEED RATE ~
+    Q203=+0       ;SURFACE COORDINATE ~
+    Q204=+50      ;2ND SET-UP CLEARANCE
+149 SEL PATTERN "KOLIKY.PNT"
+150 CYCL CALL PAT FMAX
+151 L Z+50 R0 FMAX M9
+152 * - KONIEC
+153 L Z+0 R0 FMAX M91
+154 L X+0 Y+0 R0 FMAX M91
+155 M30
+156 ; podprogram: 4 diery M8 (PATTERN DEF)
+157 LBL 50
+158 PATTERN DEF ~
+  POS1 (X+190 Y+20 Z+0) ~
+  POS2 (X+230 Y+20 Z+0) ~
+  POS3 (X+230 Y+48 Z+0) ~
+  POS4 (X+190 Y+48 Z+0)
+159 CYCL CALL PAT FMAX
+160 LBL 0
+161 ; kontura kapsy (v smere hodinovych ruciciek + RR = kapsa)
+162 LBL 10
+163 L X+20 Y+75 RR
+164 L Y+118
+165 RND R12
+166 L X+105
+167 RND R12
+168 L Y+20
+169 RND R12
+170 L X+20
+171 RND R12
+172 L Y+75
+173 LBL 0
+174 ; ostrov D40 (v smere hodinovych ruciciek + RL = ostrov)
+175 LBL 11
+176 CC X+62 Y+75
+177 L X+42 Y+75 RL
+178 C X+42 Y+75 DR-
+179 LBL 0
+180 ; FK kontura kapsy (volne programovanie, posuv nuloveho bodu X+145 Y+55)
+181 LBL 20
+182 L X+2 Y+30 RR
+183 FC DR- R18 CLSD+ CCX+20 CCY+30
+184 FLT
+185 FCT DR- R15 CCX+50 CCY+75
+186 FLT
+187 FCT DR- R15 CCX+75 CCY+20
+188 FLT
+189 FCT DR- R18 CLSD- CCX+20 CCY+30
+190 LBL 0
+191 END PGM KOMPLEX MM`},BOGIE_PODEST23:{d:'podest 1150×530: kapsy 251/252, C-vybrania SL 14/20/22/24, prstence, vŕtanie, skosenie, závity M20',txt:`0 BEGIN PGM BOGIE_PODEST23 MM
 1 BLK FORM 0.1 Z X-575 Y-525 Z-43
 2 BLK FORM 0.2 X+575 Y+5 Z+2
 3 ; REV 23: C-VYBRANIA CEZ SL CYKLY 14/20/22/24 (KOREKCIA PODLA TABULKY NASTROJOV)
@@ -1171,7 +1601,7 @@ function renderChk(){
 /* ================= softklávesy ================= */
 const CC_=['CYCL CALL','volanie cyklu','ccall'];
 const GROUPS=[
- {n:'Dráhy',k:[['L','priamka','L'],['CC','stred kruhu','CC'],['C','kruh okolo CC','C'],['CR','kruh s R','CR'],['CT','tangenc. kruh','CT'],['RND','zaoblenie','RND'],['CHF','skosenie','CHF'],['APPR','nábeh','APPR'],['DEP','odjazd','DEP'],['LP','polárna priamka','LP'],['CP','polárny kruh','CP']]},
+ {n:'Dráhy',k:[['L','priamka','L'],['CC','stred kruhu','CC'],['C','kruh okolo CC','C'],['CR','kruh s R','CR'],['CT','tangenc. kruh','CT'],['RND','zaoblenie','RND'],['CHF','skosenie','CHF'],['APPR','nábeh','APPR'],['DEP','odjazd','DEP'],['LP','polárna priamka','LP'],['CP','polárny kruh','CP'],['FK','voľná kontúra','FK']]},
  {n:'Nástroj',k:[['TOOL CALL','vyvolanie','tcall'],['TOOL DEF','definícia','tdef'],['BLK FORM','polotovar','blk'],['STOP','zastavenie','stop'],['M30','koniec + odjazd','gEnd'],['Nástroje','tabuľka','tools']]},
  {n:'Vŕtanie',k:[[200,'vŕtanie'],[201,'vystružovanie'],[202,'vyvrtávanie'],[203,'univerz. vŕtanie'],[204,'zahlbovanie zospodu'],[205,'hlboké vŕtanie'],[208,'vyvŕtavanie frézou'],[240,'centrovanie'],[241,'delový vrták'],CC_,['CALL POS','volanie na pozícii','ccallpos']]},
  {n:'Závity',k:[[206,'závit s hlavou'],[207,'závit GS'],[209,'závit s lámaním'],[262,'frézovanie závitu'],[263,'závit + zahĺbenie'],[264,'vŕtanie + závit'],[265,'helix. vŕtanie + závit'],[267,'vonkajší závit'],CC_]},
@@ -1273,6 +1703,30 @@ function okForm(){const r=build();if(!r||!r.length){toast('Vyplňte formulár');
 
 /* -- konkrétne formuláre -- */
 function pathSpec(kw){const P=PATHF[kw];return{t:P.t,help:P.help,f:P.f,b:v=>{if(kw==='CHF'){const l=String(v.LEN||'').trim();return l?['CHF '+l.replace(/^\+/,'')]:null}return[pathStr(kw,v,P.o)]}}}
+/* FK – voľné programovanie kontúr */
+const FKH={FL:'Priamka – zadajte len známe údaje (koncový bod, uhol AN, dĺžku LEN, rovnobežku PDX/PDY/D). Chýbajúce údaje dopočíta simulácia z ďalších prvkov.',
+ FLT:'Priamka, ktorá plynulo (tangenciálne) nadväzuje na predchádzajúci prvok.',FC:'Kruhový oblúk – zadajte smer DR, polomer R, stred CCX/CCY alebo koncový bod, ak sú známe.',
+ FCT:'Kruhový oblúk, ktorý tangenciálne nadväzuje na predchádzajúci prvok.',FPOL:'Pól pre FK (pre polárne údaje PR/PA a CCPR/CCPA).',FSELECT:'Výber z viacerých možných riešení FK (číslo podľa grafiky na stroji, poradie v simulácii je odvodené z príručky).'};
+const fkSpec={t:'FK – voľné programovanie kontúr',
+  f:v=>{const kw=v.kw||'FL',arc=kw==='FC'||kw==='FCT';const seg=SEG('kw','Prvok',[['FL','FL'],['FLT','FLT'],['FC','FC'],['FCT','FCT'],['FPOL','FPOL'],['FSELECT','FSELECT']],{h:FKH[kw]});
+    if(kw==='FSELECT')return[seg,N('SEL','Riešenie č.',{q:1})];if(kw==='FPOL')return[seg,Cf('X'),Cf('Y')];
+    const ex=T('EXTRA','Ďalšie údaje',{h:'napr. CLSD+ / CLSD−, IAN+30, PAR10 DP20, CCPR+20 CCPA+45, P1X… P1Y…, RX/RAN sa v simulácii neuvažujú'});
+    return arc?[seg,Cf('X'),Cf('Y'),DRs,N('RAD','Polomer R',{sign:1}),Cf('CCX','Stred CCX'),Cf('CCY','Stred CCY'),ex,RC,FD,MM]
+      :[seg,Cf('X'),Cf('Y'),N('AN','Uhol AN'),N('LEN','Dĺžka LEN',{sign:1}),Cf('PDX','Bod rovnobežky PDX'),Cf('PDY','Bod rovnobežky PDY'),N('D','Vzdialenosť D',{sign:1}),ex,RC,FD,MM]},
+  b:v=>{const kw=v.kw||'FL';if(kw==='FSELECT')return['FSELECT '+Math.max(1,parseInt(v.SEL)||1)];
+    const t=[kw];const num=x=>x!==undefined&&x!==null&&String(x).trim()!=='';const ct=k=>{const s=coordTok(k,v[k]);if(s)t.push(s)};ct('X');ct('Y');if(kw==='FPOL')return[t.join(' ')];
+    if(kw==='FC'||kw==='FCT'){if(v.DR)t.push('DR'+v.DR);if(num(v.RAD))t.push('R'+String(v.RAD).trim().replace(/^[+-]/,''));ct('CCX');ct('CCY')}
+    else{if(num(v.AN))t.push('AN'+sv(v.AN));if(num(v.LEN))t.push('LEN'+String(v.LEN).trim().replace(/^[+-]/,''));ct('PDX');ct('PDY');if(num(v.D))t.push('D'+String(v.D).trim().replace(/^[+-]/,''))}
+    if(num(v.EXTRA))t.push(String(v.EXTRA).trim().toUpperCase().replace(/−/g,'-'));if(v.R)t.push(v.R);if(v.F)t.push('F'+v.F);
+    if(v.M)for(const m of String(v.M).split(/[\s,]+/).filter(Boolean))t.push('M'+m.replace(/^M/i,''));return[t.join(' ')]}};
+function fkVals(n){const v={kw:n.kw};if(n.kw==='FSELECT'){v.SEL=String(n.sel);return v}
+  if(n.kw==='FPOL'){for(const a of['X','Y'])if(n.c&&n.c[a])v[a]={v:n.c[a].v.replace(/^\+/,''),inc:n.c[a].inc};return v}
+  const w=Object.assign({},n.w||{});for(const a of['X','Y','CCX','CCY','PDX','PDY']){if(w[a]!==undefined){v[a]={v:w[a].replace(/^\+/,''),inc:false};delete w[a]}else if(w['I'+a]!==undefined){v[a]={v:w['I'+a].replace(/^\+/,''),inc:true};delete w['I'+a]}}
+  const arc=n.kw==='FC'||n.kw==='FCT';
+  if(!arc){for(const [k,f] of [['AN','AN'],['LEN','LEN'],['D','D']])if(w[k]!==undefined){v[f]=w[k].replace(/^\+/,'');delete w[k]}}
+  else if(w.R!==undefined){v.RAD=w.R.replace(/^\+/,'');delete w.R}
+  if(n.dr)v.DR=n.dr;v.EXTRA=Object.keys(w).map(k=>/^CLSD[+-]$/.test(k)?k:k+w[k]).join(' ');
+  if(n.rc)v.R=n.rc;if(n.f)v.F=n.f;if(n.m&&n.m.length)v.M=n.m.join(' ');return v}
 function apprSpec(kw){return{t:kw==='APPR'?'APPR – nábeh na kontúru':'DEP – odjazd z kontúry',
   help:kw==='APPR'?'Nábeh na prvý bod kontúry s korekciou RL/RR. Nasledujúci blok má byť prvý prvok kontúry.':'Odjazd z posledného bodu kontúry. Korekcia sa zruší (R0).',
   f:v=>[SEG('mode','Spôsob',Object.keys(AMODES[kw]).map(k=>[k,k]),{h:AHELP[v.mode]||''}),...AMODES[kw][v.mode].map(k=>AF[k])],
@@ -1416,6 +1870,7 @@ function keyAction(k){
   if(k==='pnts'){openPnts();return}
   if(PATHF[k]){openForm(pathSpec(k),Object.assign({},PATHF[k].d?JSON.parse(JSON.stringify(PATHF[k].d)):{}));return}
   if(k==='APPR'||k==='DEP'){openForm(apprSpec(k),{mode:'LCT',R:'RL'});return}
+  if(k==='FK'){openForm(fkSpec,{kw:'FL'});return}
   if(k.startsWith('cyc')){const nr=+k.slice(3);if(CY[nr])openForm(cycSpec(nr),cycDefaults(nr));else openForm(oldSpec(nr),nr===11?{SCL:'1'}:{});return}
   const map={tcall:[toolSpec(),{ax:'Z'}],tdef:[tdefSpec,{}],blk:[blkSpec,{ax:'Z',X1:{v:'0'},Y1:{v:'0'},Z1:{v:'-40'},X2:{v:'100'},Y2:{v:'100'},Z2:{v:'0'}}],stop:[stopSpec,{}],
     ccall:[ccallSpec,{}],ccallpos:[ccallPosSpec,{F:'MAX'}],selpat:[selpatSpec,{file:Object.keys(st.pnts||{})[0]?Object.keys(st.pnts)[0]+'.PNT':''}],patdef:[patdefSpec,{ty:'CIRC',X:'50',Y:'50',D:'60',START:'0',STEP:'30',NUM:'6',Z:'0',DX:'10',DY:'10',NUMX:'3',NUMY:'2',ROT:'0',ROTX:'0',ROTY:'0',cnt:'2',X1:'10',Y1:'10',X2:'30',Y2:'10'}],ccallpat:[ccallPatSpec,{F:'MAX'}],trans:[transSpec,{mode:'AXIS'}],plane:[planeSpec,{mode:'SPATIAL',pos:'TURN'}],lbl:[lblSpec,{L:String(nextLbl())}],call:[callSpec,{}],
@@ -1430,6 +1885,7 @@ function editBlock(i){
   if(n.t==='end'){toast('END PGM sa upravuje automaticky podľa BEGIN PGM');return}
   if(n.t==='path'&&PATHF[n.kw]&&!n.extra.length&&!hasOther(n)){openForm(pathSpec(n.kw),tokPathVals(n),one);return}
   if(n.t==='appr'&&AMODES[n.kw][n.mode]&&!n.extra.length){const v=tokPathVals(n);v.mode=n.mode;openForm(apprSpec(n.kw),v,one);return}
+  if(n.t==='fk'&&!(n.extra||[]).length&&!(n.unsup||[]).length){openForm(fkSpec,fkVals(n),one);return}
   if(n.t==='tcall'&&!n.extra.length&&!n.DR2){openForm(toolSpec(),tcallVals(n),one);return}
   if(n.t==='tdef'){openForm(tdefSpec,{T:n.tool,L:n.L,R:n.R,R2:n.R2},one);return}
   if(n.t==='blk1'||n.t==='blk2'){const a=n.t==='blk1'?i:i-1;const n1=parse(b[a]||''),n2=parse(b[a+1]||'');if(n1.t==='blk1'&&n2.t==='blk2'){openForm(blkSpec,blkVals(n1,n2),{a,n:2});return}}
@@ -1472,9 +1928,10 @@ function loadExample(n){const x=EXAMPLES[n];let nm=n,k=1;while(Object.values(st.
   let repl=[];if(diff.length&&confirm('Príklad '+n+' používa nástroje, ktoré už máte s iným polomerom:\n'+diff.map(t=>{const e=st.tools.find(z=>String(z.t)===t.t);return 'T'+t.t+': váš '+(e.name||'')+' R'+e.r+' → príklad '+(t.name||'')+' R'+t.r}).join('\n')+'\n\nOK = nahradiť nástrojmi z príkladu\nZrušiť = ponechať vaše (simulácia použije vaše polomery)')){
     for(const t of diff){const k=st.tools.findIndex(z=>String(z.t)===t.t);st.tools[k]={...t};repl.push('T'+t.t)}}
   const kept=diff.filter(t=>!repl.includes('T'+t.t)).map(t=>'T'+t.t);
+  const pAdd=[];if(x.pnts){st.pnts=st.pnts||{};for(const [nmP,txtP] of Object.entries(x.pnts)){if(!st.pnts[nmP]){const tb=parsePNT(txtP,nmP);if(tb){st.pnts[nmP]=tb;pAdd.push(nmP+'.PNT')}}}}
   st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));
   const p=newProg(nm,'MM',b,{sample:true});touch(p);switchTo(p.id);hideSheet();if(added.length||repl.length)toolsChanged();
-  toast('Príklad '+nm+' načítaný'+(added.length?' · pridané nástroje '+added.join(', '):'')+(repl.length?' · nahradené '+repl.join(', '):'')+(kept.length?' · '+kept.join(', ')+' máte s iným polomerom – simulácia použije váš':''))}
+  if(pAdd.length)pntsChanged();toast('Príklad '+nm+' načítaný'+(added.length?' · pridané nástroje '+added.join(', '):'')+(pAdd.length?' · pridaná tabuľka '+pAdd.join(', '):'')+(repl.length?' · nahradené '+repl.join(', '):'')+(kept.length?' · '+kept.join(', ')+' máte s iným polomerom – simulácia použije váš':''))}
 function openProgs(){
   const ps=Object.values(st.progs).filter(p=>!p.deleted).sort((a,b)=>b.updated-a.updated);
   const d=t=>new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -1596,13 +2053,13 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
 <p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
 <p><b>Tabuľka nástrojov – import:</b> menu → Tabuľka nástrojov → Importovať súbor (TOOL.T zo stroja, CSV z Excelu) alebo Vložiť text. Stĺpce sa rozpoznajú podľa hlavičky: T, NAME, L, R (alebo priemer D), R2, DL, DR, DR2, T-ANGLE (uhol hrotu → kužeľ). „Doplniť“ prepíše len nástroje s rovnakým číslom, „Nahradiť“ celú tabuľku. Opotrebenie DR/DR2 sa pripočíta k polomeru. „Stiahnuť TOOL.T“ uloží tabuľku vo formáte HEIDENHAIN – stroj ju však prepíše celú, preto ju na stroj kopírujte len vedome (alebo cez NAHRADIŤ POLIA).</p>
-<p><b>Príklady:</b> menu → Programy → Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou) Príklad FK_2.H – program zo stroja s voľným programovaním kontúr FK (FL, FC, FSELECT) alebo Príklad 4b.H – program zo stroja (vrstvy cez CALL LBL REP, kríž drážok cez FN 0: Q374, vŕtanie s M89 a zmenou Q203) alebo Príklad Deska_zebra.H – skutočný program zo stroja v českom dialógu (2 kusy cez posun nulového bodu 7 a podprogramy LBL, čelo 232, SL ostrov a rebrá nástrojmi T15 D30 a T3 D6). Chýbajúce nástroje doplní do tabuľky nástrojov; ak už máte nástroj s rovnakým číslom, ale iným polomerom, opýta sa, či ho nahradiť.</p>
+<p><b>Príklady:</b> menu → Programy → Príklad KOMPLEX.H – jeden diel, v ktorom sú všetky funkcie aplikácie (snímanie, čelo, kontúra s APPR/DEP a LBL REP, SL kapsa s ostrovom, FK kapsa, kapsy, drážky v slučke FN 12, polárne súradnice, guľová fréza, vŕtanie, závity, kolíky z tabuľky bodov KOLIKY.PNT, DataMatrix; tabuľku bodov a nástroje T50–T59 doplní) alebo Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou) Príklad FK_2.H – program zo stroja s voľným programovaním kontúr FK (FL, FC, FSELECT) alebo Príklad 4b.H – program zo stroja (vrstvy cez CALL LBL REP, kríž drážok cez FN 0: Q374, vŕtanie s M89 a zmenou Q203) alebo Príklad Deska_zebra.H – skutočný program zo stroja v českom dialógu (2 kusy cez posun nulového bodu 7 a podprogramy LBL, čelo 232, SL ostrov a rebrá nástrojmi T15 D30 a T3 D6). Chýbajúce nástroje doplní do tabuľky nástrojov; ak už máte nástroj s rovnakým číslom, ale iným polomerom, opýta sa, či ho nahradiť.</p>
 <p><b>Snímacie cykly:</b> TCH PROBE 400–417 a 1400–1420 sa kreslia fialovo – čiarkovane predpolohovanie, plnou čiarou snímanie. Dotyky sú na menovitej (programovanej) geometrii, sonda začína Q320 + 2 mm pred plochou, ako polomer gule sa berie R nástroja v TOOL CALL (inak 1 mm). Materiál sa neodoberá, namerané hodnoty ani vzťažné body sa nepočítajú – overuje sa poradie a kolízne pohyby. Pri Q301=0 (4xx) je prejazd medzi bodmi priamy vo výške merania; 1412 a 1416 sú zjednodušené na rovinu XY.</p>
 <p><b>Tabuľky bodov:</b> menu → Tabuľky bodov. Body X/Y/Z, FADE = bod sa preskočí. „Vložiť SEL PATTERN“ pridá do programu <span class="mono">SEL PATTERN "NAZOV.PNT"</span> a <span class="mono">CYCL CALL PAT FMAX</span>; pred tým musí byť CYCL DEF obrábacieho cyklu. Z bodu sa pripočíta k Q203 (súradnica povrchu). Súbor .PNT stiahnite a skopírujte na stroj do rovnakého adresára ako program (alebo uveďte cestu). Stĺpec CLAMP sa uchováva, ale nesimuluje. Šírky stĺpcov zodpovedajú bežnému formátu – pri prvom použití overte jednu tabuľku na stroji.</p>
 <p><b>Obrobok (3D):</b> polotovar z BLK FORM sa zobrazuje ako teleso, z ktorého sa odoberá materiál podľa dráhy nástroja. Model je výšková mapa s <b>presnými hranami</b>: uzly pri stene sa posúvajú na skutočný obrys nástroja (valcová fréza, kužeľ A°, guľa/rádius R2), takže okraje kapsúl, dier a oblúkov sú hladké a steny zvislé, nie zúbkaté po mriežke. Farba = nástroj (legenda hore, práve režúci nástroj je zvýraznený) alebo hĺbka (prepínač Farba). Priechodné otvory sú tmavé. Podrezania a bočné nástroje sa nemodelujú. Prepínače Obrobok / Dráhy / Rýchlo / Stred skrývajú vrstvy; dvojklik = celý pohľad.</p>
 <p><b>Kontrola:</b> chyby syntaxe, chýbajúce parametre, rýchloposuv do materiálu, cyklus s aktívnou korekciou, nedefinované LBL a pod. Ťuknutím skočíte na blok.</p>
 <p><b>Korekcia RL/RR:</b> s prepínačom <kbd>Stred nástroja</kbd> sa kreslí dráha stredu nástroja (ekvidištanta) – vonkajšie rohy s prechodovým oblúkom, vnútorné rohy v priesečníku. Bodkovane je naprogramovaná kontúra. Porušenie kontúry (nástroj väčší ako prvok) sa hlási v Kontrole.</p>
-<p><b>Obmedzenia simulácie:</b> RND/CHF sa presne kreslia len medzi priamkami; PLANE, cyklus 19 a gravírovanie sa graficky nezobrazujú; FK kontúry (FL/FC/FSELECT) sa počítajú a kreslia – ak FSELECT chýba a riešení je viac, použije sa 1. riešenie a Kontrola na to upozorní, preto tvar overte v grafike; FK vnútri kontúr SL (LBL pre cyklus 14) nie je overené; cykly (najmä SL a závitové) sa kreslia zjednodušene. Snímacie cykly sa len kontrolujú.</p>
+<p><b>Obmedzenia simulácie:</b> RND/CHF sa presne kreslia len medzi priamkami; PLANE, cyklus 19 a gravírovanie sa graficky nezobrazujú; FK kontúry (Dráhy → FK: FL, FLT, FC, FCT, FPOL, FSELECT) sa počítajú a kreslia aj v SL kontúrach – ak FSELECT chýba a riešení je viac, použije sa 1. riešenie a Kontrola na to upozorní, preto tvar overte v grafike; cykly (najmä SL a závitové) sa kreslia zjednodušene. Snímacie cykly sa len kontrolujú.</p>
 <p><b>Klávesnica (PC):</b> <kbd>↑</kbd><kbd>↓</kbd> výber, <kbd>Enter</kbd> upraviť, <kbd>Del</kbd> zmazať, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</p></div>`,`<div class="btns"><button class="btn pri" data-close>Rozumiem</button></div>`)}
 async function saveFile(fn,txt){
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return}}catch(e){}

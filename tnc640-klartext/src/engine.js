@@ -184,15 +184,17 @@ function exportPNT(t){const f=v=>{v=String(v==null?'':v).trim().replace(',','.')
   t.rows.forEach((r,k)=>out.push((pad(k,10)+pad(f(r.x),16)+pad(f(r.y),16)+pad(f(r.z),16)+pad(/^Y/i.test(r.fade||'')?'Y':'',6)+f(r.clamp)).replace(/\s+$/,'')));
   out.push('[END]');return toAscii(out.join('\r\n')+'\r\n')}
 function importText(txt){
-  const out=[];let cont=false,inCyc=false;
+  const out=[];let cont=false,inCyc=false,usedTilde=false;
   for(let raw of txt.replace(/\r/g,'').split('\n')){
     if(!raw.trim())continue;
     let l=raw.trim();
     const isQ=/^QS?\d+\s*=/i.test(l)&&!/^\d+\s/.test(raw.trim());
-    if(cont||(inCyc&&isQ&&!/^\d+\s/.test(l))){out[out.length-1]+='\n'+l.replace(/\s*~\s*$/,'');cont=/~\s*$/.test(l);continue}
+    // parameter bez ~ sa pripojí k cyklu len ak cyklus nepoužíva ~ a číslo Q patrí tomuto cyklu (inak je to samostatné priradenie Q)
+    const qn=isQ?/^QS?(\d+)/i.exec(l)[1]:null;const own=inCyc&&isQ&&(!CY[inCyc]||CY[inCyc].q.map(String).includes(qn)||CY[inCyc].q.map(String).includes('S'+qn));
+    if(cont||(own&&!usedTilde)){out[out.length-1]+='\n'+l.replace(/\s*~\s*$/,'');const was=cont;cont=/~\s*$/.test(l);if(was&&!cont)inCyc=false;continue}
     l=l.replace(/^N?\d+\s+/,'');
     cont=/~\s*$/.test(l);l=l.replace(/\s*~\s*$/,'');
-    inCyc=/^(CYCL DEF|TCH PROBE)\s+\d+(\s|$)/.test(l)&&!/^CYCL DEF\s+\d+\.\d/.test(l);
+    const cm=/^(?:CYCL DEF|TCH PROBE)\s+(\d+)(\s|$)/.exec(l);inCyc=cm&&!/^CYCL DEF\s+\d+\.\d/.test(l)?+cm[1]:false;usedTilde=cont;
     out.push(l)
   }
   return out
@@ -501,9 +503,11 @@ function simulate(blocks,toolTable,opt){
     const S0=[S.P.x,S.P.y],t0=S.lastDir?[S.lastDir[0],S.lastDir[1]]:null;
     const st=S.stock?Math.hypot(S.stock.max[0]-S.stock.min[0],S.stock.max[1]-S.stock.min[1]):100;
     const r6=v=>Math.round(v*1e6)/1e6;
-    const key=JSON.stringify([els.map(e=>[e.kw,e.n,e.dr,e.sel||0,e.pole]),S0.map(r6),t0&&t0.map(r6),Math.round(st)]);
-    let res=FKCACHE.get(key);
-    if(!res){const refs={};for(const k in fkSeg)refs[k]=fkSeg[k];res=fkSolve(els,S0,t0,st,j=>refs[j]||null);FKCACHE.set(key,res);if(FKCACHE.size>300)FKCACHE.delete(FKCACHE.keys().next().value)}
+    // kľúč s relatívnymi číslami blokov – po vložení/zmazaní riadku nad kontúrou sa výsledok len posunie
+    const j0=els[0].j;const key=JSON.stringify([els.map(e=>[e.j-j0,e.kw,e.n,e.dr,e.sel||0,e.pole]),S0.map(r6),t0&&t0.map(r6),Math.round(st)]);
+    let res,hit=FKCACHE.get(key);
+    if(hit){const d=j0-hit.j0;res=d?{segs:hit.res.segs.map(g=>Object.assign({},g,{j:g.j+d})),msgs:hit.res.msgs.map(m=>Object.assign({},m,{j:m.j+d,m:m.m.replace(/\(blok (\d+)(?:–(\d+))?\)/,(x,a,b)=>'(blok '+(+a+d)+(b?'–'+(+b+d):'')+')')}))}:hit.res}
+    else{const refs={};for(const k in fkSeg)refs[k]=fkSeg[k];res=fkSolve(els,S0,t0,st,j=>refs[j]||null);if(!els.some(e=>e.n&&e.n.PAR!==undefined)){/* PAR odkazuje na absolútne číslo bloku – necachovať */FKCACHE.set(key,{res,j0});if(FKCACHE.size>300)FKCACHE.delete(FKCACHE.keys().next().value)}}
     for(const m of res.msgs)(m.l==='e'?E:W)(m.j,m.m);
     for(const g of res.segs){const src=nodes[g.j];fkSeg[g.j]=g;
       const c={X:{inc:false,v:fkNum(g.E[0])},Y:{inc:false,v:fkNum(g.E[1])}};
@@ -727,6 +731,7 @@ function simulate(blocks,toolTable,opt){
     const pos='L '+['X','Y'].map(ax=>fn.c[ax]?(fn.c[ax].inc?'I':'')+ax+fn.c[ax].v:'').filter(Boolean).join(' ')+' Z'+(fn.c.Z&&!fn.c.Z.inc?fn.c.Z.v:'+0')+' R0 F1000';
     const sub=['BEGIN PGM SLC MM',pos,...bl.filter(j=>j!==first).map(j=>blocks[j].replace(/\bR[LR]\b/g,'R0')),'END PGM SLC MM'];
     let r;try{r=simulate(sub,toolTable,{Q,sub:1})}catch(e){return null}
+    for(const m of r.msgs){const t='Kontúra LBL '+lbl+': '+m.m.replace(/\s*\(blok[^)]*\)/g,'');if(m.l==='e')E(i,t);else if(/^FK/.test(m.m))W(i,t)}
     const els=r.moves.filter(m=>m.i>=2&&m.k!=='r').map(m=>({pts:m.pts.map(p=>[p[0],p[1],0]),zz:m.pts.map(p=>p[2]),arc:m.arc}));
     if(!els.length){E(i,'Kontúra LBL '+lbl+' je prázdna');return null}
     let A=0;for(const e of els)for(let k=1;k<e.pts.length;k++){const p=e.pts[k-1],q2=e.pts[k];A+=p[0]*q2[1]-q2[0]*p[1]}
