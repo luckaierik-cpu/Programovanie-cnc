@@ -2,7 +2,7 @@
 
 Webová aplikácia na písanie NC programov v dialógovom jazyku Klartext pre riadenie HEIDENHAIN TNC 640, prispôsobená aj na mobil.
 
-**Otvoriť:** https://luckaierik-cpu.github.io/tnc640-klartext/
+**Otvoriť:** https://luckaierik-cpu.github.io/programovanie-cnc/tnc640-klartext/
 
 ## Funkcie
 - Vkladanie blokov cez softklávesy a formuláre: dráhy (L, C, CR, CT, LP, CP, RND, CHF), APPR/DEP, TOOL CALL, cykly (vŕtanie, závity, kapsy, SL kontúry vrátane 3D ťahu 276, vzory 220/221, PATTERN DEF, kód DataMatrix 224, transformácie, snímanie 4xx a 14xx), LBL, Q-parametre
