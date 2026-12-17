@@ -242,7 +242,7 @@ h3{font:600 14px/1.2 "Space Grotesk",Inter,sans-serif;margin:12px 10px 6px;color
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.txt,.nc" hidden>
 <script>
-const APP_VER='2026-12-17 14:48';
+const APP_VER='2026-12-17 16:00';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -2271,7 +2271,8 @@ function P(p){const a=V.yaw*Math.PI/180,b=V.pitch*Math.PI/180;const x=p[0]-V.cx,
 function bounds(){const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];const add=p=>{for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k])}};
   if(sim&&sim.stock){add(sim.stock.min);add(sim.stock.max)}
   if(sim){const top=sim.stock?sim.stock.max[2]:Infinity;const sp=Math.max(10,sim.stock?(sim.stock.max[0]-sim.stock.min[0])*0.25:30);
-    for(const mv of sim.moves){if(sim.stock&&!showR&&(mv.k==='r'||mv.k==='cr'))continue;for(const p of mv.dpts)add(mv.k==='r'||mv.k==='cr'?[p[0],p[1],Math.min(p[2],top+sp)]:p)}}
+    const only=sim.stock&&showS&&!showP&&!showR;
+    if(!only)for(const mv of sim.moves){if(sim.stock&&!showR&&(mv.k==='r'||mv.k==='cr'))continue;for(const p of mv.dpts)add([p[0],p[1],Math.min(p[2],top+sp)])}}
   if(!isFinite(mn[0])){add([0,0,0]);add([100,100,-20])}return[mn,mx]}
 function autoYaw(){// na výšku orientovanom plátne otočiť dlhý obrobok tak, aby využil výšku
   if(V.name!=='iso'||V.manual||!sim||!sim.stock)return;const a=sim.stock,Lx=a.max[0]-a.min[0],Ly=a.max[1]-a.min[1];
@@ -2279,7 +2280,9 @@ function autoYaw(){// na výšku orientovanom plátne otočiť dlhý obrobok tak
 function fitView(){if(!W)return;autoYaw();const[mn,mx]=bounds();
   V.cx=(mn[0]+mx[0])/2;V.cy=(mn[1]+mx[1])/2;V.cz=(mn[2]+mx[2])/2;V.ox=0;V.oy=0;V.sc=1;
   let sx0=Infinity,sx1=-Infinity,sy0=Infinity,sy1=-Infinity;for(const x of[mn[0],mx[0]])for(const y of[mn[1],mx[1]])for(const z of[mn[2],mx[2]]){const p=P([x,y,z]);sx0=Math.min(sx0,p[0]);sx1=Math.max(sx1,p[0]);sy0=Math.min(sy0,p[1]);sy1=Math.max(sy1,p[1])}
-  const mxm=Math.max(22,W*0.035),mym=Math.max(34,H*0.06);V.sc=Math.min((W-2*mxm)/Math.max(1e-6,sx1-sx0),(H-2*mym-30)/Math.max(1e-6,sy1-sy0));if(!isFinite(V.sc)||V.sc<=0)V.sc=1;V.oy=8;draw()}
+  const mxm=Math.max(22,W*0.035),mym=Math.max(34,H*0.06),lt=legendH();V.sc=Math.min((W-2*mxm)/Math.max(1e-6,sx1-sx0),(H-2*mym-30-lt)/Math.max(1e-6,sy1-sy0));if(!isFinite(V.sc)||V.sc<=0)V.sc=1;
+  V.ox=0;V.oy=0;{let a0=Infinity,a1=-Infinity,b0=Infinity,b1=-Infinity;for(const x of[mn[0],mx[0]])for(const y of[mn[1],mx[1]])for(const z of[mn[2],mx[2]]){const q=P([x,y,z]);a0=Math.min(a0,q[0]);a1=Math.max(a1,q[0]);b0=Math.min(b0,q[1]);b1=Math.max(b1,q[1])}
+    V.ox=W/2-(a0+a1)/2;V.oy=(H+lt)/2-(b0+b1)/2}draw()}
 function setView(n){V.name=n;V.manual=false;[V.yaw,V.pitch]=VIEWS[n];document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===n));fitView()}
 function css(n){return getComputedStyle($('cv')).getPropertyValue(n).trim()}
 function isDark(){return true} // 3D plátno má vždy tmavé pozadie (obrobok sa na ňom lepšie odlíši)
@@ -2291,7 +2294,8 @@ function draw(){if(drawReq)return;drawReq=requestAnimationFrame(()=>{drawReq=0;p
 /* --- WebGL scéna (three.js, ak je k dispozícii) --- */
 const G={r:null,ok:false};
 // paleta hĺbky: od povrchu (svetlá) po dno (tmavá)
-const TOOLC=[[0.12,0.88,0.95],[1,0.58,0.1],[0.22,0.8,0.36],[0.72,0.3,0.96],[0.92,0.2,0.22],[0.96,0.85,0.2],[1,0.45,0.72],[0.3,0.52,1]];
+// tlmenejšie farby nástrojov – prvý (zvyčajne najväčšia plocha) pokojný oceľovo-modrý
+const TOOLC=[[0.42,0.68,0.86],[0.97,0.6,0.26],[0.4,0.76,0.48],[0.7,0.52,0.92],[0.9,0.38,0.4],[0.93,0.79,0.32],[0.93,0.52,0.74],[0.4,0.82,0.82]];
 const DEPTH=[[0xff,0xe0,0x8a],[0xf0,0x93,0x4a],[0xb0,0x44,0x6c],[0x4d,0x27,0x74]];
 function depthRGB(t,o,k){t=Math.max(0,Math.min(1,t))*(DEPTH.length-1);const i=Math.min(DEPTH.length-2,Math.floor(t)),f=t-i;const a=DEPTH[i],b=DEPTH[i+1];
   o[k]=(a[0]+(b[0]-a[0])*f)/255;o[k+1]=(a[1]+(b[1]-a[1])*f)/255;o[k+2]=(a[2]+(b[2]-a[2])*f)/255}
@@ -2340,7 +2344,8 @@ function buildScene(){const T=window.THREE;G.sim=sim;
   const base=mob?360:480,cap=mob?600:800;const N=Math.round(Math.max(base,Math.min(cap,isFinite(rmin)?Math.max(Lx,Ly)/(rmin/1.3):base)));const h=Math.max(Lx,Ly)/N;
   const nx=Math.max(2,Math.round(Lx/h)),ny=Math.max(2,Math.round(Ly/h));
   const hm={nx,ny,x0:s.min[0],y0:s.min[1],hx:Lx/nx,hy:Ly/ny,top:s.max[2],bot:s.min[2],z:new Float32Array((nx+1)*(ny+1)).fill(s.max[2]),own:new Uint8Array((nx+1)*(ny+1)),oid:0,mi:0,lim:-1,d:null};
-  G.toolIdx={};G.toolList=[];for(const t of sim.tools){const k=String(t.id);if(G.toolIdx[k]===undefined){G.toolList.push(t);G.toolIdx[k]=G.toolList.length}}
+  const cut=new Set();for(const mv of sim.moves)if(mv.R>0&&!mv.probe&&mv.k!=='r'&&mv.k!=='cr'&&mv.dpts.some(p=>p[2]<s.max[2]-1e-6))cut.add(String(mv.tool));
+  G.toolIdx={};G.toolList=[];for(const t of sim.tools){const k=String(t.id);if(cut.has(k)&&G.toolIdx[k]===undefined){G.toolList.push(t);G.toolIdx[k]=G.toolList.length}}
   const nv=(nx+1)*(ny+1);const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3);
   hm.stockC=[0.70,0.71,0.77];hm.ao=true;const cs=Math.min(hm.hx,hm.hy);hm.r1=Math.max(1,Math.round(6/cs));hm.r2=Math.max(hm.r1+1,Math.round(15/cs));
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const k=j*(nx+1)+i;pos[k*3]=hm.x0+i*hm.hx;pos[k*3+1]=hm.y0+j*hm.hy;pos[k*3+2]=hm.top;nor[k*3+2]=1;col[k*3]=hm.stockC[0];col[k*3+1]=hm.stockC[1];col[k*3+2]=hm.stockC[2]}
@@ -2458,8 +2463,8 @@ function paint(){
     if(prog<1){const tp=P(p);ctx.fillStyle=col.acc;ctx.strokeStyle=col.bg;ctx.lineWidth=2;ctx.beginPath();ctx.arc(tp[0],tp[1],4,0,7);ctx.fill();ctx.stroke();
       $('now').textContent='N'+tip.mv.i+'  '+(blocks()[tip.mv.i]||'').split('\n')[0]+'   X'+fnum(p[0])+' Y'+fnum(p[1])+' Z'+fnum(p[2]);hiRun(tip.mv.i)}else{$('now').textContent='';hiRun(-1)}}
   else{$('now').textContent=sim.moves.length?'':'Žiadne dráhy na zobrazenie – pridajte TOOL CALL a pohyby.';}
-  triad(col);if(solid){if(colTool)toolLegend(col);else depthBar(col)}
   {const lg=document.querySelector('.cv .lg');if(lg)lg.hidden=!(showP||showR||!solid)}
+  triad(col);if(solid){if(colTool)toolLegend(col,tip);else depthBar(col)}
 }
 function pill(t,x,y,col,al){ctx.font='600 11px "JetBrains Mono",monospace';const w=ctx.measureText(t).width+10;ctx.textBaseline='middle';
   ctx.fillStyle=col.bg;ctx.globalAlpha=.88;ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-9,w,18,5):ctx.rect(x-w/2,y-9,w,18);ctx.fill();ctx.globalAlpha=1;
@@ -2485,10 +2490,14 @@ function triad(col){const ox=W-38,oy=H-(($('now').textContent)?64:38);const a=V.
     if(o.z<0.15){ctx.fillStyle=o.c;ctx.beginPath();ctx.arc(ox,oy,3.5,0,7);ctx.fill();ctx.fillText(o.n,ox+9,oy-8);return}
     ctx.strokeStyle=o.c;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(ox+o.d[0]*L,oy+o.d[1]*L);ctx.stroke();ctx.fillStyle=o.c;ctx.fillText(o.n,ox+o.d[0]*(L+8),oy+o.d[1]*(L+8))});
   ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.lineCap='butt'}
-function toolLegend(col){const L=G.toolList;if(!L||!L.length||H<300)return;const row=17,pw=Math.min(W-16,Math.max(...L.map(t=>('T'+t.id+(t.name?'  '+t.name:'')).length))*7.2+44),ph=L.length*row+30;
-  const x=8,y=H-ph-($('now').textContent?44:10);ctx.fillStyle=col.bg;ctx.globalAlpha=.82;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,pw,ph,8):ctx.rect(x,y,pw,ph);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=col.line;ctx.lineWidth=1;ctx.stroke();
-  ctx.font='600 10px "JetBrains Mono",monospace';ctx.fillStyle=col.mut;ctx.textBaseline='middle';ctx.fillText('NÁSTROJE',x+10,y+13);ctx.font='600 11px "JetBrains Mono",monospace';
-  L.forEach((t,k)=>{const tc=TOOLC[k%TOOLC.length];const yy=y+30+k*row-2;ctx.fillStyle='rgb('+tc.map(v=>Math.round(v*255)).join(',')+')';ctx.beginPath();ctx.arc(x+16,yy,5,0,7);ctx.fill();ctx.fillStyle=col.ink;ctx.fillText('T'+t.id+(t.name?'  '+t.name:''),x+28,yy+.5)});ctx.textBaseline='alphabetic'}
+function legendItems(){const L=G.toolList||[];if(!L.length||!(showS&&colTool&&G.hm))return[];ctx.font='600 11px "JetBrains Mono",monospace';
+  const wide=W>=520;return L.map((t,k)=>{const nm=(t.name||'').trim();const tx='T'+t.id+(nm&&(wide||L.length<=3)?' '+nm:(t.R?' Ø'+fnum(2*t.R).replace(/^\+/,''):''));return{tx,id:String(t.id),w:ctx.measureText(tx).width+26,c:TOOLC[k%TOOLC.length]}})}
+function legendRows(){const it=legendItems();if(!it.length)return{it,rows:[]};const rows=[[]];let x=8;for(const o of it){if(x+o.w>W-8&&rows[rows.length-1].length){rows.push([]);x=8}o.x=x;x+=o.w+6;rows[rows.length-1].push(o)}return{it,rows}}
+function legTop(){const lg=document.querySelector('.cv .lg');return lg&&!lg.hidden?lg.offsetHeight+2:0}
+function legendH(){try{const r=legendRows().rows.length;return r?r*24+8+legTop():0}catch(e){return 0}}
+function toolLegend(col,tip){const{rows}=legendRows();if(!rows.length)return;ctx.font='600 11px "JetBrains Mono",monospace';ctx.textBaseline='middle';
+  const act=(tip&&prog<1&&tip.mv)?String(tip.mv.tool):null;const t0=legTop();rows.forEach((r,ri)=>{const y=10+t0+ri*24;for(const o of r){const on=act!==null&&o.id===act;ctx.fillStyle=col.bg;ctx.globalAlpha=.8;ctx.beginPath();ctx.roundRect?ctx.roundRect(o.x,y,o.w,20,10):ctx.rect(o.x,y,o.w,20);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=on?col.acc:col.line;ctx.lineWidth=on?2:1;ctx.stroke();
+    ctx.fillStyle='rgb('+o.c.map(v=>Math.round(v*255)).join(',')+')';ctx.beginPath();ctx.arc(o.x+11,y+10,5,0,7);ctx.fill();ctx.fillStyle=col.ink;ctx.fillText(o.tx,o.x+20,y+10.5)}});ctx.textBaseline='alphabetic'}
 function depthBar(col){const hm=G.hm;const x=W-22,y0=46,h=Math.min(110,H*0.3);if(H<260)return;
   const g=ctx.createLinearGradient(0,y0,0,y0+h);DEPTH.forEach((c,k)=>g.addColorStop(k/(DEPTH.length-1),'rgb('+c.join(',')+')'));
   ctx.fillStyle=g;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y0,10,h,4):ctx.rect(x,y0,10,h);ctx.fill();ctx.strokeStyle=col.line;ctx.lineWidth=1;ctx.stroke();
@@ -2519,7 +2528,7 @@ $('fit').onclick=fitView;
 function clrLabel(){$('clr').textContent='Farba: '+(colTool?'nástroj':'hĺbka')}clrLabel();
 $('clr').onclick=()=>{colTool=!colTool;try{localStorage.setItem('tnc640:colTool',colTool?'1':'0')}catch(e){}clrLabel();if(G.hm)hmFull();draw()};
 function tgl(id,k,get,set){const b=$(id);b.setAttribute('aria-pressed',get());b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',get());try{localStorage.setItem('tnc640:'+k,get()?'1':'0')}catch(e){}draw()}}
-tgl('ctr','showC',()=>showC,v=>showC=v);tgl('tgS','showS',()=>showS,v=>showS=v);tgl('tgP','showP2',()=>showP,v=>showP=v);tgl('tgR','showR',()=>showR,v=>{showR=v;fitView()});
+tgl('ctr','showC',()=>showC,v=>showC=v);tgl('tgS','showS',()=>showS,v=>{showS=v;fitView()});tgl('tgP','showP2',()=>showP,v=>{showP=v;{const lg=document.querySelector('.cv .lg');if(lg)lg.hidden=!(showP||showR||!(G.hm&&showS))}fitView()});tgl('tgR','showR',()=>showR,v=>{showR=v;fitView()});
 $('prog').addEventListener('input',e=>{prog=+e.target.value/1000;stopPlay();draw()});
 let lastT=0;
 function stepPlay(t){if(!playing)return;const dt=lastT?(t-lastT)/1000:0;lastT=t;prog=Math.min(1,prog+dt/(+$('spd').value));$('prog').value=Math.round(prog*1000);draw();if(prog>=1){stopPlay();return}requestAnimationFrame(stepPlay)}
