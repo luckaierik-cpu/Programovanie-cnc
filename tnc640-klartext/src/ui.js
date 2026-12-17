@@ -1102,7 +1102,7 @@ function openMenu(){
    <button data-m="help">Pomoc<span>ako na to · verzia ${typeof APP_VER!=='undefined'?APP_VER:'?'}</span></button>
   </div><p class="note">Neoficiálna pomôcka na prípravu programov. Pred spustením na stroji program vždy overte v grafike a testovacom behu riadiaceho systému.</p>`);
   sheetCb=e=>{const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m;
-    if(m==='progs')openProgs();if(m==='export')doExport();if(m==='copy')doCopy();if(m==='import')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
+    if(m==='progs')openProgs();if(m==='export'){hideSheet();doExport()}if(m==='copy'){hideSheet();doCopy()}if(m==='import')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
 function openNet(){sheetSimple('Prenos na stroj po sieti',`<div class="help">
 <p><b>Čo aplikácia robí:</b> súbor <kbd>${esc(cur().name)}.H</kbd> pripraví presne pre TNC – čísla blokov, parametre cyklov s <kbd>~</kbd>, kódovanie ASCII bez diakritiky a konce riadkov CR+LF.</p>
 <p><b>Čo nevie:</b> poslať súbor priamo do stroja. Prehliadač nemá prístup do vašej siete a TNC neprijíma súbory cez web. Súbor treba uložiť do zdieľaného priečinka, ktorý má TNC pripojený ako sieťovú jednotku.</p>
