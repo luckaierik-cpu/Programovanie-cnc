@@ -783,13 +783,16 @@ function simulate(blocks,toolTable,opt){
       const isl=[];C.forEach((c,k)=>{if(isPk(c,k)||!c.closed)return;const din=c.ccw?1:-1;const r=offsetChain(atZ(c.els,0),-din*(R+allow-1e-3),true);const pp=loopPts(r.out);if(pp.length>2)isl.push(pp)});
       const inPoly=(x,y,P)=>{let o=false;for(let a=0,b=P.length-1;a<P.length;b=a++){const A=P[a],B=P[b];if((A[1]>y)!==(B[1]>y)&&x<(B[0]-A[0])*(y-A[1])/(B[1]-A[1])+A[0])o=!o}return o};
       const inIsl=(x,y)=>isl.some(P=>inPoly(x,y,P));
-      const clip=lp=>{if(!isl.length)return[lp];const out=[];let cur=[];
+      // povolená oblasť kapsy = kapsa zmenšená o R + prídavok; obchádzka okolo ostrova blízko steny sa o ňu oreže (fréza tam nevojde)
+      const pkA=[];C.forEach((c,k)=>{if(!isPk(c,k)||!c.closed)return;const din=c.ccw?1:-1;const r=offsetChain(atZ(c.els,0),din*(R+allow-1e-3),true);const pp=loopPts(r.out);if(pp.length>2&&!r.bad.length)pkA.push(pp)});
+      const inPk=(x,y)=>!pkA.length||pkA.some(P=>inPoly(x,y,P));
+      const clip=(lp,isle)=>{const polys=isle?isl.concat(pkA):isl;if(!polys.length)return[lp];const keep=isle?(x,y)=>inPk(x,y)&&!inIsl(x,y):(x,y)=>!inIsl(x,y);const out=[];let cur=[];
         for(let a=1;a<lp.length;a++){const A=lp[a-1],B=lp[a];const ts=[0,1];
-          for(const P of isl)for(let u=0,v=P.length-1;u<P.length;v=u++){const C1=P[v],D=P[u];const rx=B[0]-A[0],ry=B[1]-A[1],sx=D[0]-C1[0],sy=D[1]-C1[1];const den=rx*sy-ry*sx;if(Math.abs(den)<1e-12)continue;
+          for(const P of polys)for(let u=0,v=P.length-1;u<P.length;v=u++){const C1=P[v],D=P[u];const rx=B[0]-A[0],ry=B[1]-A[1],sx=D[0]-C1[0],sy=D[1]-C1[1];const den=rx*sy-ry*sx;if(Math.abs(den)<1e-12)continue;
             const t=((C1[0]-A[0])*sy-(C1[1]-A[1])*sx)/den,w=((C1[0]-A[0])*ry-(C1[1]-A[1])*rx)/den;if(t>0&&t<1&&w>=0&&w<=1)ts.push(t)}
           ts.sort((x,y)=>x-y);
           for(let m=1;m<ts.length;m++){const t0=ts[m-1],t1=ts[m];if(t1-t0<1e-9)continue;const L=t=>[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t];const M=L((t0+t1)/2);
-            if(inIsl(M[0],M[1])){if(cur.length>1)out.push(cur);cur=[]}else{if(!cur.length)cur.push(L(t0));cur.push(L(t1))}}}
+            if(!keep(M[0],M[1])){if(cur.length>1)out.push(cur);cur=[]}else{if(!cur.length)cur.push(L(t0));cur.push(L(t1))}}}
         if(cur.length>1)out.push(cur);return out};
       C.forEach((c,k)=>{
         const pocket=c.rc==='RL'?c.ccw:c.rc==='RR'?!c.ccw:k===0;
@@ -811,7 +814,7 @@ function simulate(blocks,toolTable,opt){
             // zvyšok vnútri poslednej slučky (kde sa už odstup nedá zmenšovať) sa vyberie riadkovaním, aby v strede nezostal ostrovček
             {const fp=scanFill(lastP,ovl,z);if(fp.length>1)loops.push(fp)}
             loops.reverse()}
-          for(const lp of loops){if(pocket)for(const f of clip(lp))go(f);else go(lp)}}
+          for(const lp of loops)for(const f of clip(lp,!pocket))go(f)}
       })}
     add('cr',[[S.P.x,S.P.y,S.P.z],[S.P.x,S.P.y,clrZ]]);S.P.z=clrZ;return true
   }
