@@ -245,7 +245,7 @@ h3{font:600 14px/1.2 "Space Grotesk",Inter,sans-serif;margin:12px 10px 6px;color
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.json,.JSON,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-20 15:23';
+const APP_VER='1.0 · 2026-12-20 18:05';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -983,6 +983,8 @@ function simulate(blocks,toolTable,opt){
   opt=opt||{};
   const nodes=blocks.map(parse);
   const msgs=[];const W=(i,m)=>msgs.push({i,l:'w',m}),E=(i,m)=>msgs.push({i,l:'e',m});
+  // chyba závislá od polomeru nástroja: ak nástroj nie je v tabuľke, polomer je len predpoklad (R5) → len upozornenie
+  const ER=(i,m)=>S.tRguess?W(i,m+' – polomer R'+fnum(S.tR)+' je len predpoklad, nástroj '+S.tool+' nie je v tabuľke nástrojov; doplňte ho'):E(i,m);
   const moves=[];const Q=Object.assign({},opt.Q||{});const tools=[];
   const S={P:{x:0,y:0,z:0},known:{x:false,y:false,z:false},F:0,fmaxOnce:false,rc:'R0',cc:null,lastDir:null,
     tool:null,tR:0,tR2:0,spindle:false,cyc:null,m89:false,pend:null,stock:null,tr:{dx:0,dy:0,dz:0,mx:1,my:1,mz:1,rot:0,scl:1,sx:1,sy:1,sz:1},sl14:null,sl20:null,plane:false,unit:'MM'};
@@ -1208,7 +1210,7 @@ function simulate(blocks,toolTable,opt){
       add('c',[[x,y,clr],[x,y,b]]);add('cr',[[x,y,b],[x,y,clr2]])}}
     else if(g==='thread'){
       const ext=n===267;const D=q(335);const rr=ext?D/2+R:D/2-R;const pitch=Math.abs(q(239))||1;
-      if(rr<=0){E(i,'Nástroj je väčší ako menovitý priemer závitu Q335');return false}
+      if(rr<=0){ER(i,'Nástroj je väčší ako menovitý priemer závitu Q335');return false}
       if(n===264||n===265){const hd=n===264?top+q(356):bot;add('c',[[x,y,clr],[x,y,hd]]);add('cr',[[x,y,hd],[x,y,clr]])}
       if(n===263){add('c',[[x,y,clr],[x,y,top+q(356)]]);add('cr',[[x,y,top+q(356)],[x,y,clr]])}
       const turns=Math.min(200,Math.abs(bot-top)/pitch);const sx=ext?x+rr+2*R:x;
@@ -1216,7 +1218,7 @@ function simulate(blocks,toolTable,opt){
       const h=arcSweep(x,y,rr,0,(q(239)>=0?1:-1)*q(351)*turns*2*Math.PI,bot,top);h.unshift([sx,y,bot]);add('c',h);
       const e=h[h.length-1];add('cr',[e,[sx,y,e[2]],[x,y,clr2]])}
     else if(n===254){
-      const rc=q(375)/2,cx=q(216),cy=q(217),w=q(219)/2-R-q(368);if(w<0){E(i,'Šírka drážky Q219 je menšia ako priemer nástroja');return false}
+      const rc=q(375)/2,cx=q(216),cy=q(217),w=q(219)/2-R-q(368);if(w<0){ER(i,'Šírka drážky Q219 je menšia ako priemer nástroja');return false}
       const zs=levels(top,bot,q(202));const reps=Math.max(1,Math.round(q(377)));const a0=q(376),len=q(248),stp=q(378);
       for(let r=0;r<reps;r++){const a=(a0+r*stp)*Math.PI/180,sw=len*Math.PI/180;
         const s0=[cx+rc*Math.cos(a),cy+rc*Math.sin(a)];add('cr',[[S.P.x,S.P.y,clr],[s0[0],s0[1],clr]]);
@@ -1244,7 +1246,7 @@ function simulate(blocks,toolTable,opt){
       if(n===251&&pos>0){const hl=L/2,hw=Wd/2;const o=[[0,0],[hl,hw],[-hl,hw],[-hl,-hw],[hl,-hw]][pos]||[0,0];const ra=rot*Math.PI/180;cx=x+o[0]*Math.cos(ra)-o[1]*Math.sin(ra);cy=y+o[0]*Math.sin(ra)+o[1]*Math.cos(ra)}
       const step=Math.max(0.1,q(370)*(R||1));const zs=levels(top,bot,q(202));const rc=q(220);
       for(const z of zs){const loops=[];
-        if(n===251){const off=R+q(368);let a=L/2-off,b=Wd/2-off;if(a<=0||b<=0){E(i,'Nástroj je väčší ako kapsa');break}
+        if(n===251){const off=R+q(368);let a=L/2-off,b=Wd/2-off;if(a<=0||b<=0){ER(i,'Nástroj je väčší ako kapsa');break}
           let k=0;while(a>0&&b>0&&k<60){loops.push(rrect(cx,cy,2*a,2*b,Math.max(0,rc-(L/2-a)),rot,z));a-=step;b-=step;k++}loops.reverse()}
         else{const off=R+q(368);const maxA=Math.max(q(424),L)/2+R;let a=L/2+off,b=Wd/2+off,k=0;const base=[];while(a<=maxA+1e-6&&k<60){base.push(rrect(cx,cy,2*a,2*b,rc+(a-L/2),rot,z));a+=step;b+=step;k++}if(!base.length)base.push(rrect(cx,cy,L+2*off,Wd+2*off,rc+off,rot,z));loops.push(...base.reverse())}
         for(const lp of loops)add('c',lp)}
@@ -1252,12 +1254,12 @@ function simulate(blocks,toolTable,opt){
     else if(n===252||n===257){
       const zs=levels(top,bot,q(202));const step=Math.max(0.1,q(370)*(R||1));
       for(const z of zs){const rs=[];
-        if(n===252){let r=q(223)/2-R-q(368);if(r<=0){E(i,'Nástroj je väčší ako kapsa');break}let k=0;while(r>0&&k<80){rs.push(r);r-=step;k++}rs.reverse()}
+        if(n===252){let r=q(223)/2-R-q(368);if(r<=0){ER(i,'Nástroj je väčší ako kapsa');break}let k=0;while(r>0&&k<80){rs.push(r);r-=step;k++}rs.reverse()}
         else{let r=Math.max(q(222),q(223))/2+R;const rmin=q(223)/2+R+q(368);let k=0;while(r>rmin&&k<80){rs.push(r);r-=step;k++}rs.push(rmin)}
         for(const r of rs)add('c',circ(x,y,r,z))}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,clr2]])}
     else if(n===253){const L=q(218),Wd=q(219),rot=q(374);const zs=levels(top,bot,q(202));
-      if(Wd<2*R-1e-6)E(i,'Šírka drážky Q219 je menšia ako priemer nástroja');else if(Wd<2*R+1e-6)W(i,'Šírka drážky = priemer nástroja: TNC vykoná len hrubovanie (frézovanie pozdĺžneho otvoru)');
+      if(Wd<2*R-1e-6)ER(i,'Šírka drážky Q219 je menšia ako priemer nástroja');else if(Wd<2*R+1e-6)W(i,'Šírka drážky = priemer nástroja: TNC vykoná len hrubovanie (frézovanie pozdĺžneho otvoru)');
       for(const z of zs){add('c',slot(x,y,Math.max(Wd,L-2*R),Math.max(0.01,Wd-2*R),rot,z))}
       add('cr',[seq[seq.length-1].p.slice(-1)[0],[x,y,clr2]])}
     else if(n===233){const L=q(218),Wd=q(219),ax=q(350);const step=Math.max(0.1,q(370)*(R||1));const zs=levels(q(227),q(386),q(202));
@@ -1352,7 +1354,7 @@ function simulate(blocks,toolTable,opt){
         for(const z of zs){
           const base=R+allow;const loops=[];
           const r0=offsetChain(atZ(c.els,z),side*base,true);const p0=loopPts(r0.out);
-          if(r0.bad.length){E(i,'Nástroj je príliš veľký pre kontúru LBL '+S.sl14[k]);break}
+          if(r0.bad.length){ER(i,'Nástroj je príliš veľký pre kontúru LBL '+S.sl14[k]);break}
           loops.push(p0);
           if(pocket&&n===22||pocket&&n===23){let dd=base+ovl,A0=Math.abs(area(p0)),sg=Math.sign(area(p0)),lastD=base;
             const tryD=d=>{const r1=offsetChain(atZ(c.els,z),side*d,true);if(r1.bad.length)return null;const p1=loopPts(r1.out);const a1=area(p1);
@@ -1472,7 +1474,7 @@ function simulate(blocks,toolTable,opt){
         let tt=toolTable.find(t=>String(t.t)===String(S.tool)||(t.name&&t.name===S.tool));
         const def=nodes.slice(0,i).reverse().find(x=>x.t==='tdef'&&x.tool.replace(/"/g,'')===String(S.tool));
         const tn=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0};
-        let R=tt?parseFloat(String(tt.r).replace(',','.'))+tn(tt.dr):(def&&def.R?+def.R:NaN);if(isNaN(R)){R=5;W(i,'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
+        let R=tt?parseFloat(String(tt.r).replace(',','.'))+tn(tt.dr):(def&&def.R?+def.R:NaN);S.tRguess=false;if(isNaN(R)){R=5;S.tRguess=true;W(i,'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
         if(n.DR)R+=val(sv(n.DR),Q)||0;S.tR=R;
         let R2=tt?(tn(tt.r2)+(tn(tt.r2)>0?tn(tt.dr2):0)):(def&&def.R2?+def.R2:0);if(n.DR2)R2+=val(sv(n.DR2),Q)||0;
         if(R2<0)R2=0;if(R2>R+1e-9&&R>0){W(i,'Rádius rohu R2 ('+fnum(R2)+') je väčší ako polomer R – simulácia použije R2 = R');R2=R}S.tR2=R2;

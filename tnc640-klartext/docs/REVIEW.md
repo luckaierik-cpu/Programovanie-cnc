@@ -36,7 +36,7 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 | D4 | `src/engine.js` | Pohyb pod dno polotovaru sa nehlási (Z−60 pri polotovare do Z−40): stôl alebo zverák. | Upozorniť, ak nástroj ide o viac ako ~2 mm pod dno BLK FORM. | S | OTVORENÉ |
 | D5 | `src/ui.js:1973` | Zmazanie programu sa nedá vrátiť; potvrdenie druhým ťuknutím nemá časový limit. | Späť na ~10 s, zrušenie potvrdenia po 3 s. | S | OTVORENÉ |
 | D6 | `src/head.html:83` | Textový režim má písmo 14 px, iPhone pri ťuknutí priblíži stránku. | 16 px. | S | OTVORENÉ |
-| D7 | repozitár | Testy neboli v repozitári, žiadne CI. | `tests/` + golden testy + GitHub Action. | M | ČIASTOČNE – `tests/run.js` (Node, bez závislostí) a testy pribúdajú s opravami; golden testy a CI zatiaľ nie |
+| D7 | repozitár | Testy neboli v repozitári, žiadne CI. | `tests/` + golden testy + GitHub Action. | M | ČIASTOČNE – `tests/run.js` (Node, bez závislostí) a testy pribúdajú s opravami; golden test Deska,zebra (provizórny) `78f1f30`, `npm test`; CI zatiaľ nie |
 | D8 | iOS | Safari a aplikácia na ploche majú pravdepodobne oddelené úložisko: programy z jedného v druhom „chýbajú“ (~70 %, overiť na zariadení). | Vysvetliť v Pomocníkovi; rieši aj záloha z K3. | S | OTVORENÉ |
 
 ## DROBNÉ
@@ -64,6 +64,51 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 | V6 | Prijme TNC pri načítaní súboru súradnicu bez znamienka (`X10`)? | OVERIŤ |
 | V7 | Klávesnica na iPhone: zakrýva formulár alebo textový režim? (len na zariadení) | OVERIŤ |
 
+## Skutočný program zo stroja – Deska,zebra (20. 12. 2026)
+`tests/golden/Deska_zebra.H` – TNC 640, české dialógy, program bežal na stroji a vyrobil dielec. **Provizórny:** prepis z PDF (prevod z RTF), originál .H dodá používateľ. Obsah je skontrolovaný proti textu PDF (199 riadkov, 0 rozdielov). Medzery sú doplnené podľa zvyklosti TNC: komentár Q na stĺpci 11, ako v `programy/4b.H` a `FK_2.H`.
+
+**Golden test** (`tests/golden-deska-zebra.test.js`, `npm test`): načítanie → vygenerovanie dá obsahovo identický program. Zhodujú sa:
+- bloky 0–140 a 58 riadkov Q,
+- 6× AUTO a 58× `~`,
+- komentáre `;` a `*` (český text) a LBL,
+- názov `Deska,zebra`.
+
+Druhé kolo je bajtovo zhodné s prvým. Medzerami sa líši 58 riadkov Q (G3), nič iné.
+
+**Podpora konštrukcií programu:**
+| Konštrukcia | Stav |
+|---|---|
+| SL 14.0/14.1 (`LBL OBRYSU1 /2`, `/3 /4 /5 /6`), 20, 22 | podporované, simulované: kapsa LBL 1 s ostrovom LBL 2; drážky LBL 3–6 |
+| SL 24 (stará sada bez Q438), 23 | simulované; Q438 chýba → upozornenie (pozri G5) |
+| 232 čelné frézovanie (Q207/Q385 AUTO) | podporované, oba kusy X −15…565 |
+| 7 NULOVY BOD (7.0–7.3) | podporované; posun X+300 pre 2. kus sa uplatní |
+| LBL 50/51/52, CALL LBL, LBL 0 | podporované; operácie v LBL prebehnú na oboch kusoch |
+| RND R5 v kontúrach SL | podporované |
+| M13, M5 M9 | rozpoznané (vreteno + chladenie) |
+| M91 | rozpoznané; pohyb v súradniciach stroja sa nesimuluje (G4) |
+| M2 | koniec programu; podprogramy kontúr za ním sa nevykonajú |
+| `*` členenie, `;` komentáre | podporované, zachované |
+| Názov s čiarkou | podporovaný (`BEGIN PGM (\S+)`), export `Deska,zebra.H` |
+
+**Kontrola** (podľa zásad v `CLAUDE.md`):
+- S nástrojmi T15 R15 a T3 R3: 0 chýb. Upozornenia:
+  - Q438 v cykle 24 (G5),
+  - M91 sa nesimuluje (G4),
+  - odjazd Z+200 pred M91 (G2).
+- Bez tabuľky nástrojov: pred opravou G1 4 chyby, po oprave 0 chýb.
+- Rovnaký nástroj T15 na hrubovanie aj dokončenie sa nehlási.
+- SL hrubovanie T3 s prídavkom bez dokončenia sa nehlási. Nové informačné hlásenie sa nepridalo: zásada pripúšťa najviac vypínateľnú informáciu, nie povinnosť.
+- Rýchloposuv do materiálu (K1): žiadne hlásenie.
+
+| # | Priorita | Kde | Čo | Oprava | Stav |
+|---|---|---|---|---|---|
+| G1 | DÔLEŽITÉ | `src/engine.js` (SL 14/20/22, 251, 252, drážky, závity) | Nástroj, ktorý nie je v tabuľke, simulácia počíta s R5. „Nástroj je príliš veľký…“ bola potom CHYBA, hoci vychádza len z predpokladu. Deska,zebra bez tabuľky: 4 chyby pri drážkach šírky 10 mm (T3 je D6). | Chyby závislé od polomeru sú pri predpokladanom polomere upozornením s vysvetlením („polomer R5 je len predpoklad, nástroj 3 nie je v tabuľke; doplňte ho“). Pri nástroji z tabuľky ostáva chyba. | OPRAVENÉ |
+| G2 | DÔLEŽITÉ | `src/engine.js` | Odjazd vysoko v súradniciach obrobku (`L Z+200 R0 FMAX`) tesne pred pohybom M91 sa nehlási. Pri vysoko položenom nulovom bode hrozí softvérový koncový spínač Z+. | UPOZORNENIE (nie chyba), zásada z praxe. | OTVORENÉ |
+| G3 | DROBNÉ | `src/engine.js` `padQ` | Export zarovnáva komentár Q na 14 znakov, stroj na 11 (`programy/4b.H`, `FK_2.H`). Obsah je rovnaký, súbor však nie je bajtovo zhodný so súborom zo stroja. | `padEnd(11)` + aspoň 1 medzera; potom môže golden test overovať bajtovú zhodu. Čaká na schválenie. | OTVORENÉ |
+| G4 | DROBNÉ | `src/engine.js` | Pohyby M91/M92 sa nesimulujú: súradnice stroja nie sú známe; upozornenie „simulácia tento pohyb vynechá“. | Ponechať. Prípadne len informácia namiesto upozornenia. | OTVORENÉ |
+| G5 | DÔLEŽITÉ (súvisí s D2) | `src/engine.js:471` | Cyklus 24 má starú sadu parametrov bez Q438 a na stroji bežal. Ak sa pri oprave D2 zmenia chýbajúce parametre na chybu, tento program by neprešiel. | Pri D2: neskôr pridané parametre (Q438 v 24 a pod.) ostávajú upozornením; Deska,zebra je regresný test. | OTVORENÉ |
+| G6 | DROBNÉ | `src/ui.js:1781` | Úprava cyklu vo formulári (OK) prepíše názov cyklu a komentáre Q z češtiny do angličtiny a doplní chýbajúce parametre (napr. Q438 do 24). Hodnoty sa nemenia. Na staršom stroji môže byť nový parameter neznámy. Neisté, či TNC pri otvorení prepisuje komentáre podľa jazyka dialógu. | Zachovať pôvodné komentáre a nedopĺňať parametre bez opýtania. | OTVORENÉ |
+
 ## Návrh golden testov (D7)
 - Sada: 6 programov z `programy/`, TEST_VSETKO, DESKA_ZEBRA_3S a okrajové prípady (ručne písané varianty z P1, každý cyklus s minimom aj maximom parametrov, INCH, LF/CRLF/tabulátory, český dialóg, nebezpečné hodnoty z K1/D3/D4).
 - Pre každý program musí platiť:
@@ -84,3 +129,4 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 | K4 | `f9e8eb6` | Nový `src/store.js` (`saveState`/`loadState`, testovateľné bez prehliadača, zaradený do `build.sh`). Zápis vracia výsledok: pri plnom úložisku alebo zakázanom ukladaní sa v hlavičke zobrazí červené **⚠ NEULOŽENÉ**, objaví sa upozornenie (najviac raz za 30 s) a v zozname programov červený rámik s tlačidlom „Stiahnuť <program>.H“; keď ukladanie znova funguje, aplikácia to oznámi. Navyše: poškodené dáta v úložisku sa pred prepísaním odložia pod kľúč `tnc640:v1:poskodene:<čas>` (predtým by ich prvé uloženie prepísalo). | `node tests/run.js k4` → 8 OK. Na overenie v aplikácii treba zaplniť úložisko – ručne to nejde ľahko; overil som v Playwright (iPhone 13) simuláciou QuotaExceededError: stav ⚠ NEULOŽENÉ, upozornenie, rámik, stiahnutie .H, po uvoľnení návrat do normálu; poškodený JSON → upozornenie a odložená kópia. |
 | K3 | `e1bb4bf` | `store.js`: `makeBackup`/`parseBackup`/`mergeBackup`/`backupDue`. **Menu → Záloha všetkého** stiahne `TNC640_zaloha_RRRR-MM-DD.json` (všetky programy, nástroje, tabuľky bodov). **Obnoviť zo zálohy** (aj cez Importovať, súbor .json) len dopĺňa: rovnaký program sa preskočí, iný obsah s rovnakým názvom → kópia `NAZOV_Z` (BEGIN/END PGM premenované), opakovaná obnova nič nezduplikuje, nedotknutá ukážka sa nahradí; existujúce nástroje a tabuľky ostanú (počet ponechaných sa oznámi). Pripomienka: raz denne pri štarte, ak je posledná záloha staršia ako 7 dní a programy sa odvtedy zmenili; v zozname programov rámik „Posledná záloha…“ s tlačidlami a upozornením pre Safari na iPhone (pridať na plochu). Pri štarte sa žiada trvalé úložisko (`navigator.storage.persist()`). README – časť Ukladanie. | `node tests/run.js k3` → 10 OK. V aplikácii: Programy → Záloha všetkého → súbor .json; potom napr. zmazať program → Menu → Obnoviť zo zálohy → vybrať súbor → program je späť, hlásenie „Obnovené: …“; druhá obnova: „0 nových, … už bolo“. Overené aj v Playwright (iPhone 13): záloha → vymazanie úložiska → obnova. |
 | K5 | `88a43d9` | `store.js`: `mergeStates`/`saveMerged`. Pred každým zápisom sa stav zlúči s tým, čo je v úložisku (ak ho medzitým zapísala iná karta): program z inej karty sa prevezme, pri úprave toho istého programu vyhrá novšia, program zmazaný v tejto karte sa nevráti, zmazanie v inej karte sa prejaví (záznam o zmazaní 30 dní; úprava po zmazaní program zachová), novšia tabuľka nástrojov/bodov sa prevezme. `ui.js`: udalosť `storage` – otvorená karta sa zlúči hneď, keď iná karta uloží, a oznámi to; pri zmene aktuálneho programu zvonka sa vyprázdni Späť/Znova. Ak sa nič nezmenilo, zápis ide bez zlúčenia (porovnanie s posledným vlastným zápisom). | `node tests/run.js k5` → 9 OK (vrátane testu, ktorý popisuje pôvodnú chybu). V aplikácii: otvoriť aplikáciu v dvoch kartách, v prvej načítať príklad, v druhej upraviť iný program → v zozname programov druhej karty sú oba; zmazanie v jednej karte sa nevráti po úprave v druhej. Overené v Playwright s dvoma kartami. |
+| G1 | (tento commit) | `engine.js`: nová pomôcka `ER` – chyby závislé od polomeru nástroja sú pri predpokladanom R5 (nástroj nie je v tabuľke) upozornením s vysvetlením. Týka sa: SL kontúra (14/20/22/23), kapsa 251/252, drážka 253/254, závit. Nástroj z tabuľky, ktorý sa nezmestí, je naďalej chyba. | `node tests/run.js predpokladany` → 6 OK. V aplikácii: Deska,zebra s prázdnou tabuľkou nástrojov → Kontrola bez chýb, 4 upozornenia „…polomer R5 je len predpoklad…“. Pridať T3 s R5 → chyba „Nástroj je príliš veľký pre kontúru LBL 3“. |
