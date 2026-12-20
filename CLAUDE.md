@@ -5,8 +5,17 @@
 - GitHub Pages: https://luckaierik-cpu.github.io/Programovanie-cnc/ (názov repozitára s veľkým **P** – adresa rozlišuje veľkosť písmen).
 
 ## tnc640-klartext/ – editor a 3D simulácia HEIDENHAIN TNC 640 Klartext
-- Zdrojáky sú v `tnc640-klartext/src/` (head.html, cycles.js, engine.js, ui.js). `index.html` sa **negeneruje ručne** – po úprave spustiť `sh tnc640-klartext/build.sh`.
+- Zdrojáky sú v `tnc640-klartext/src/` (head.html, cycles.js, engine.js, store.js, ui.js). `index.html` sa **negeneruje ručne** – po úprave spustiť `sh tnc640-klartext/build.sh`. Testy: `npm test` v `tnc640-klartext/` (bez závislostí); revízia a stav nálezov v `tnc640-klartext/docs/REVIEW.md`.
 - `lib/three.min.js` (r128) je lokálna kópia pre offline režim; `sw.js` je service worker – pri zmene zoznamu precache súborov zvýšiť `VER`.
 - Programy používateľa sú v localStorage prehliadača (kľúč `tnc640…`, doména luckaierik-cpu.github.io) – nemeniť formát bez migrácie.
 - Pôvodný repozitár `tnc640-klartext` je už len presmerovanie na tento priečinok – nerobiť v ňom zmeny aplikácie.
 - Používateľ píše po slovensky; texty v aplikácii sú po slovensky, komentáre Q parametrov v NC programe po anglicky (ako na stroji).
+
+### Zásady pre kontrolu NC programov (simulácia a „Kontrola“)
+Kontrola pomáha programátorovi, nenahrádza jeho rozhodnutia. Rozhodnutia programátora nie sú chyby:
+- **Rovnaké číslo nástroja na hrubovanie aj dokončovanie je ZÁMER** – nehlásiť.
+- **SL hrubovanie s prídavkom bez dokončovania je ZÁMER** – nie je to chyba; najviac informácia, ktorú si používateľ môže v nastaveniach vypnúť.
+- **Odjazd vysoko v súradniciach obrobku (napr. `L Z+200 R0 FMAX`) pred pohybom M91** – hlásiť ako UPOZORNENIE (riziko koncového spínača), nie ako chybu.
+- **Skutočný program zo stroja musí kontrolou prejsť bez CHÝB.** `tests/golden/Deska_zebra.H` (reálne bežal a vyrobil dielec) nesmie mať žiadnu chybu. Ak ju kontrola nájde, chyba je v kontrole, nie v programe – opraviť kontrolu (a pridať test).
+- CHYBA len vtedy, keď je program istotne zlý. Hlásenie, ktoré stojí na predpoklade (napr. polomer R5 pre nástroj, ktorý nie je v tabuľke), je najviac UPOZORNENIE s vysvetlením predpokladu.
+- Pri oprave kontroly: najprv test, ktorý problém reprodukuje, potom oprava; `npm test` (v `tnc640-klartext/`) musí prejsť.
