@@ -964,7 +964,12 @@ function simulate(blocks,toolTable,opt){
           S.pend={t:n.kw,v,i,mv:lastMv,F};break}
         if(n.kw==='CC'){const t=target(n,i);if(!n.c.X&&!n.c.Y){S.cc=[S.P.x,S.P.y]}else S.cc=[t.x,t.y];break}
         let kind=feedOf(n,i);let mv=null;
-        if(n.kw==='L'&&(n.m.includes(91)||n.m.includes(92))){W(i,'M'+(n.m.includes(91)?91:92)+': súradnice stroja – simulácia tento pohyb vynechá');break}
+        if(n.kw==='L'&&(n.m.includes(91)||n.m.includes(92))){const mk='M'+(n.m.includes(91)?91:92);W(i,mk+': súradnice stroja – simulácia tento pohyb vynechá');
+          // zásada z praxe: vysoký odjazd v súradniciach obrobku tesne pred M91/M92 = upozornenie (hranica 100 mm nad polotovarom je predpoklad)
+          const lm=moves[moves.length-1],ln=lm&&nodes[lm.i];
+          if(lm&&lm.k==='r'&&ln&&ln.t==='path'&&ln.kw==='L'&&ln.c.Z&&!ln.c.X&&!ln.c.Y&&S.stock&&lm.pts[lm.pts.length-1][2]>=S.stock.max[2]+100)
+            onceMsg(W,lm.i,'m91odjazd','Odjazd Z'+sgn(lm.pts[lm.pts.length-1][2])+' v súradniciach obrobku tesne pred pohybom '+mk+' (blok '+i+'): pri vysoko položenom nulovom bode hrozí softvérový koncový spínač Z+ (stroj zastaví s chybou). Bezpečnejší odjazd je v súradniciach stroja, napr. L Z… R0 FMAX '+mk+' (hodnota podľa stroja).');
+          break}
         if(n.kw==='L'){const t=target(n,i);if(n.c.A||n.c.B||n.c.C)W(i,'Rotačné osi A/B/C sa v simulácii nezobrazujú');
           mv=lineTo(t,i,kind==='r'?'r':'f')}
         else if(n.kw==='LP'){if(!S.cc){E(i,'LP bez pólu CC');break}
