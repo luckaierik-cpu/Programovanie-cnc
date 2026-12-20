@@ -1,0 +1,81 @@
+# Revízia aplikácie TNC 640 Klartext
+
+Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa tu doplní stav a commit.
+
+**Stav:** `OTVORENÉ` · `ČIASTOČNE` · `OPRAVENÉ` · `ODLOŽENÉ` · `OVERIŤ` (čaká na odpoveď podľa praxe a manuálu, kód sa nemení)
+
+## Zhrnutie
+- Generovaný Klartext je v poriadku: syntax, poradie a znamienka predvolených hodnôt Q parametrov, oblúky CR/C aj export .H (CRLF, ASCII). Všetkých 8 príkladov sa pri svojich nástrojoch simuluje bez chýb.
+- Najväčšie riziko je v kontrole programu a v dátach:
+  - kontrola nehlási rýchloposuv do materiálu vnútri cyklov,
+  - export TOOL.T môže poškodiť tabuľku nástrojov na stroji,
+  - programy sa dajú stratiť: sú len v prehliadači, ukladanie zlyháva potichu, viac kariet sa prepisuje navzájom.
+- ISO režim aplikácia nemá; zatiaľ sa nerobí.
+- BOGIE_PODEST21.H v repozitári nie je, je tu BOGIE_PODEST23.H.
+
+## Build a testy (v čase revízie)
+- `sh build.sh` prechádza. Jediný rozdiel medzi buildmi je čas v `APP_VER`.
+- V repozitári neboli žiadne testy. Pomocné skripty z vývoja (audit, DataMatrix, FK, tabuľky) prešli, ale neboli uložené v repozitári.
+- Pokrytie sa nemeria. `engine.js` je pokrytý scenármi, `ui.js` len základnými testami v prehliadači, ukladanie dát vôbec.
+
+## KRITICKÉ
+| # | Kde | Čo je zle | Prečo to vadí | Oprava | Náročnosť | Stav |
+|---|---|---|---|---|---|---|
+| K1 | `src/engine.js:534` | Kontrola „FMAX pod povrch“ sleduje len pohyby `L`, nie rýchloposuvy vnútri cyklov. Pri Q200 = −2 alebo pri Q203 nižšie ako vrch polotovaru ide simulácia FMAX do materiálu bez hlásenia. | Zlé Q203 je typická príčina kolízie pri cykloch. | Kontrolovať aj rýchloposuvy cyklov; Q200 ≤ 0 = chyba; Q203 nesúhlasí s vrchom BLK FORM = upozornenie. | S–M | OTVORENÉ |
+| K2 | `src/engine.js:1146`, `src/ui.js:2019` | Export TOOL.T: prázdna dĺžka L sa zapíše ako `+0`; názov dlhší ako 32 znakov posunie pevné stĺpce (L sa stratí); chýbajú ostatné stĺpce stroja; žiadne varovanie. | Prepísanie TOOL.T na stroji týmto súborom = L 0 → kolízia v Z. Pravdepodobnosť nízka, dopad vysoký. | Varovanie pri exporte; názov max. 32 znakov; round-trip na skutočnej TOOL.T zo stroja (zachovať stĺpce, kódovanie, koncovky). | S + M | OTVORENÉ |
+| K3 | `src/ui.js:1479–1480` | Jediné úložisko je localStorage. Safari na iPhone maže dáta stránky, ktorá sa 7 dní používania Safari neotvorila (netýka sa aplikácie na ploche). Aplikácia nežiada trvalé úložisko a nemá zálohu všetkého naraz. | Strata všetkých programov naraz (istota pravidla ~85 %). | Záloha všetkého do jedného súboru a obnova; `navigator.storage.persist()`; pripomienka zálohy. | M | OTVORENÉ |
+| K4 | `src/ui.js:1480` | Prázdny `catch` pri ukladaní: pri plnom úložisku (~5 MB) alebo v súkromnom režime sa zmeny neuložia a aplikácia mlčí. | Po obnovení stránky sú zmeny preč. | Hlásenie a červený stav „NEULOŽENÉ“, ponuka zálohy. | S | OTVORENÉ |
+| K5 | `src/ui.js:1479–1480` | Každá karta drží celý stav v pamäti a pri uložení prepíše celý kľúč; zmeny z iných kariet nesleduje. | Program vytvorený v jednej karte zmizne, keď druhá karta uloží. | Pred uložením zlúčiť programy podľa času zmeny, sledovať udalosť `storage`. | M | OTVORENÉ |
+
+## DÔLEŽITÉ
+| # | Kde | Čo / prečo | Oprava | Náročnosť | Stav |
+|---|---|---|---|---|---|
+| D1 | celá aplikácia | ISO režim neexistuje: ISO program sa načíta ako samé „Neznámy blok“. | Samostatná funkcia. | L | ODLOŽENÉ (zatiaľ nechcené) |
+| D2 | `src/engine.js:471` | Chýbajúce parametre cyklu sú len upozornenie s textom „pridané v novších verziách“, aj pri základných Q206/Q203/Q204. Simulácia doplní predvolené hodnoty a grafika vyzerá v poriadku. | Zoznam skutočne nových parametrov pre každý cyklus, ostatné chýbajúce = chyba. | M | OTVORENÉ |
+| D3 | `src/engine.js:651` | Kladná hĺbka Q201 je len upozornenie s nepresným textom („obrába smerom nahor“). | Hlásiť ako chybu s presným textom (znenie pozri V5). | S | OTVORENÉ |
+| D4 | `src/engine.js` | Pohyb pod dno polotovaru sa nehlási (Z−60 pri polotovare do Z−40): stôl alebo zverák. | Upozorniť, ak nástroj ide o viac ako ~2 mm pod dno BLK FORM. | S | OTVORENÉ |
+| D5 | `src/ui.js:1973` | Zmazanie programu sa nedá vrátiť; potvrdenie druhým ťuknutím nemá časový limit. | Späť na ~10 s, zrušenie potvrdenia po 3 s. | S | OTVORENÉ |
+| D6 | `src/head.html:83` | Textový režim má písmo 14 px, iPhone pri ťuknutí priblíži stránku. | 16 px. | S | OTVORENÉ |
+| D7 | repozitár | Testy neboli v repozitári, žiadne CI. | `tests/` + golden testy + GitHub Action. | M | ČIASTOČNE – testy sa pridávajú s opravami (`tests/run.js`) |
+| D8 | iOS | Safari a aplikácia na ploche majú pravdepodobne oddelené úložisko: programy z jedného v druhom „chýbajú“ (~70 %, overiť na zariadení). | Vysvetliť v Pomocníkovi; rieši aj záloha z K3. | S | OTVORENÉ |
+
+## DROBNÉ
+| # | Kde | Čo | Náročnosť | Stav |
+|---|---|---|---|---|
+| P1 | `src/engine.js:40–69` | `X10` bez znamienka, `X +10`, desatinná čiarka a malé písmená v TOOL CALL sú chyba „Nerozpoznané slovo“ (bezpečné, nič sa nevykoná potichu). Pozri V6. | S | OTVORENÉ |
+| P2 | `src/ui.js:2097` | Import číta súbor len ako UTF-8: české znaky v komentároch zo stroja sa zmenia na „?“. | S | OTVORENÉ |
+| P3 | `src/head.html:243` | Import len po jednom súbore. | S | OTVORENÉ |
+| P4 | `src/head.html` | 24 dotykových prvkov má 36–43 px (odporúčanie 44 px). | S | OTVORENÉ |
+| P5 | `src/engine.js:39`, `src/ui.js:1649`, `src/engine.js:1152` | Nepoužité `AX`, `RC0`; `hmStamp` dvakrát v exporte modulu. | S | OTVORENÉ |
+| P6 | `build.sh` | Čas v `APP_VER` mení `index.html` pri každom builde. | S | OTVORENÉ |
+| P7 | `src/ui.js`, `programy/` | Príklady sú uložené dvakrát; DESKA_ZEBRA_3S a TEST_VSETKO chýbajú v `programy/`. | M | OTVORENÉ |
+| P8 | `src/*.js` | Husté dlhé riadky sťažujú revíziu a porovnávanie zmien. | L | OTVORENÉ |
+| P9 | `lib/`, `src/head.html` | three.js r128 (2021) – zneužiteľné miesto nevidno, kreslí len vlastné dáta; Google Fonts sa načítavajú pri každom spustení (súkromie). | S | OTVORENÉ |
+| P10 | `sw.js` | `icons/icon-180.png` sa neukladá na offline použitie. | S | OTVORENÉ |
+
+## OVERIŤ (odpovie používateľ podľa praxe a manuálu – kód sa nemení)
+| # | Otázka | Stav |
+|---|---|---|
+| V1 | Poradie a obsah Q parametrov: 205 (Q373 na konci), 208 (Q370), 240 (Q342, Q253), 224 (Q458/Q459), 225, 1412/1416 (QS400) podľa 34059x-17. | OVERIŤ |
+| V2 | APPR/DEP: aplikácia zapisuje polomer `R+5`, príklady v príručke majú `R5`. Prijme TNC oba zápisy? (pôvodne P11) | OVERIŤ |
+| V3 | Je na TNC 640 povolená priama zmena korekcie RL → RR bez R0? Aplikácia ju nehlási. | OVERIŤ |
+| V4 | Ako sa TNC správa pri zápornom Q200 (bezpečná vzdialenosť)? Berie znamienko, absolútnu hodnotu, alebo hlási chybu? (K1 ho hlási ako chybu podľa pravidla „bezpečná vzdialenosť musí byť kladná“) | OVERIŤ |
+| V5 | Presné správanie pri kladnej hĺbke Q201 (parameter stroja displayDepthErr): chyba, alebo FMAX na bezpečnú vzdialenosť pod povrch? | OVERIŤ |
+| V6 | Prijme TNC pri načítaní súboru súradnicu bez znamienka (`X10`)? | OVERIŤ |
+| V7 | Klávesnica na iPhone: zakrýva formulár alebo textový režim? (len na zariadení) | OVERIŤ |
+
+## Návrh golden testov (D7)
+- Sada: 6 programov z `programy/`, TEST_VSETKO, DESKA_ZEBRA_3S a okrajové prípady (ručne písané varianty z P1, každý cyklus s minimom aj maximom parametrov, INCH, LF/CRLF/tabulátory, český dialóg, nebezpečné hodnoty z K1/D3/D4).
+- Pre každý program musí platiť:
+  1. načítanie → export → načítanie dá rovnaké bloky,
+  2. druhý export je bajtovo zhodný s prvým,
+  3. export je bajtovo zhodný s referenčným súborom v `tests/golden/`,
+  4. CRLF, ASCII, každý blok má známy typ a neobsahuje nerozpoznané slová,
+  5. pri nástrojoch príkladu 0 chýb a zoznam upozornení zhodný s uloženým,
+  6. odtlačok simulácie (počet pohybov, rozmery dráhy, najnižšie Z, čas) v tolerancii,
+  7. pri nebezpečných prípadoch sa objaví očakávaná chyba.
+- Referenčný súbor je súbor po prvom exporte: súbory zo stroja majú komentáre Q zarovnané inak, rozdiel je len v medzerách.
+
+## Priebeh opráv
+| Nález | Commit | Čo sa zmenilo | Ako overiť |
+|---|---|---|---|
