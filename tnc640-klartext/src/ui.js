@@ -1968,12 +1968,15 @@ function openProgs(){
   const ps=Object.values(st.progs).filter(p=>!p.deleted).sort((a,b)=>b.updated-a.updated);
   const d=t=>new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
   const warn=saveErr?`<div class="warnbox"><b>⚠ Zmeny sa neukladajú</b> – ${esc(SAVE_MSG[saveErr.err])}. Po zatvorení alebo obnovení stránky sa stratia. Stiahnite si program a zmažte staré programy, ktoré už nepotrebujete.<div class="btns" style="margin-top:8px"><button class="btn pri" id="pSaveH">Stiahnuť ${esc(cur().name)}.H</button></div></div>`:'';
-  sheetSimple('Programy',warn+`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
+  const due=!saveErr&&backupDue(st);const bk=`<div class="${due?'warnbox':'infobox'}">${due?'<b>Odporúčam zálohu</b> – ':''}Posledná záloha: ${esc(lastBackupTxt())}. Programy sú len v tomto prehliadači${storeInfo()}.<div class="btns" style="margin-top:8px"><button class="btn${due?' pri':''}" id="pBak">Záloha všetkého</button><button class="btn" id="pRes">Obnoviť zo zálohy</button></div></div>`;
+  sheetSimple('Programy',warn+(dbReady?'':bk)+`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
   <div class="menu" style="margin-bottom:10px">${Object.entries(EXAMPLES).map(([n,x])=>`<button data-ex="${n}">Príklad ${n}.H<span>${esc(x.d)} · doplní chýbajúce nástroje</span></button>`).join('')}</div>
   <ul class="plist">${ps.map(p=>`<li class="${p.id===st.cur?'cur':''}"><button class="op" data-open="${p.id}"><b>${esc(p.name)}.H</b><span>${p.blocks.length} blokov · ${esc(p.unit)} · ${d(p.updated)}${p.sample&&!p.dirty?' · ukážka':''}</span></button><button class="ib" data-dupp="${p.id}" title="Duplikovať" aria-label="Duplikovať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button><button class="ib" data-delp="${p.id}" title="Zmazať" aria-label="Zmazať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>`).join('')}</ul>
   <p class="note">${dbReady?'Programy sa ukladajú do vášho účtu a sú dostupné na všetkých zariadeniach.':'Programy sa ukladajú v tomto prehliadači.'}</p>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
     if(t.id==='pSaveH'){doExport();return}
+    if(t.id==='pBak'){doBackup().then(()=>{if($('pBak'))openProgs()});return}
+    if(t.id==='pRes'){$('file').click();return}
     if(t.id==='pNew'){openNew();return}
     if(t.id==='pImp'){$('file').click();return}
     if(t.dataset.ex){loadExample(t.dataset.ex);return}
@@ -2073,6 +2076,8 @@ function openMenu(){
    <button data-m="export">Stiahnuť ${esc(cur().name)}.H<span>pre sieťový disk TNC</span></button>
    <button data-m="copy">Kopírovať text programu<span>do schránky</span></button>
    <button data-m="import">Importovať súbor .H / .PNT / TOOL.T<span>program, tabuľka bodov alebo nástrojov</span></button>
+   <button data-m="backup">Záloha všetkého<span>programy, nástroje a tabuľky bodov v jednom súbore · ${esc(lastBackupTxt())}</span></button>
+   <button data-m="restore">Obnoviť zo zálohy<span>doplní chýbajúce, nič neprepíše</span></button>
    <button data-m="tools">Tabuľka nástrojov<span>${st.tools.length} nástrojov</span></button>
    <button data-m="pnts">Tabuľky bodov<span>${Object.keys(st.pnts||{}).length} tabuliek .PNT</span></button>
    <button data-m="props">Vlastnosti programu<span>názov, jednotky</span></button>
@@ -2080,7 +2085,7 @@ function openMenu(){
    <button data-m="help">Pomoc<span>ako na to · verzia ${typeof APP_VER!=='undefined'?APP_VER:'?'}</span></button>
   </div><p class="note">Neoficiálna pomôcka na prípravu programov. Pred spustením na stroji program vždy overte v grafike a testovacom behu riadiaceho systému.</p>`);
   sheetCb=e=>{const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m;
-    if(m==='progs')openProgs();if(m==='export'){hideSheet();doExport()}if(m==='copy'){hideSheet();doCopy()}if(m==='import')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
+    if(m==='progs')openProgs();if(m==='export'){hideSheet();doExport()}if(m==='copy'){hideSheet();doCopy()}if(m==='import')$('file').click();if(m==='backup'){hideSheet();doBackup()}if(m==='restore')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
 function openNet(){sheetSimple('Prenos na stroj po sieti',`<div class="help">
 <p><b>Čo aplikácia robí:</b> súbor <kbd>${esc(cur().name)}.H</kbd> pripraví presne pre TNC – čísla blokov, parametre cyklov s <kbd>~</kbd>, kódovanie ASCII bez diakritiky a konce riadkov CR+LF.</p>
 <p><b>Čo nevie:</b> poslať súbor priamo do stroja. Prehliadač nemá prístup do vašej siete a TNC neprijíma súbory cez web. Súbor treba uložiť do zdieľaného priečinka, ktorý má TNC pripojený ako sieťovú jednotku.</p>
@@ -2110,12 +2115,26 @@ async function saveFile(fn,txt){
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return}}catch(e){}
   if(!window.claude){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Súbor '+fn+' stiahnutý');return}catch(e){}}
   showText(txt,fn)}
+/* K3: záloha všetkého a obnova */
+function lastBackupTxt(){if(!st.lastBackup)return 'zatiaľ žiadna';const d=Math.floor((Date.now()-st.lastBackup)/864e5);return d<1?'dnes':d===1?'včera':'pred '+d+' dňami'}
+let persisted=null;
+function storeInfo(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const standalone=window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
+  if(ios&&!standalone)return ' – Safari maže dáta stránok, ktoré neotvoríte 7 dní; pridajte si aplikáciu na plochu (Zdieľať → Pridať na plochu) a zálohujte';
+  return persisted===true?' (prehliadač ich nemá mazať)':persisted===false?' – prehliadač ich môže pri nedostatku miesta vymazať':''}
+async function doBackup(){const d=new Date();const pad=n=>String(n).padStart(2,'0');const fn='TNC640_zaloha_'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  const n=Object.values(st.progs).filter(p=>!p.deleted).length;await saveFile(fn,makeBackup(st,typeof APP_VER!=='undefined'?APP_VER:''));st.lastBackup=Date.now();saveLocal();toast('Záloha '+fn+': '+n+' programov, '+st.tools.length+' nástrojov, '+Object.keys(st.pnts||{}).length+' tabuliek bodov')}
+function doRestore(txt){const b=parseBackup(txt);if(!b.ok){toast(b.err);return}
+  const r=mergeBackup(st,b.data);for(const p of Object.values(st.progs))if(p.dirty&&!p.synced)queue(p.id);if(r.toolsAdded)queue('tooltable');if(r.pntsAdded)queue('pointtables');saveLocal();runSim();renderAll();
+  const parts=[r.added+' nových programov'];if(r.copies)parts.push(r.copies+' ako kópia (iný obsah, rovnaký názov)');if(r.same)parts.push(r.same+' už bolo');if(r.toolsAdded)parts.push(r.toolsAdded+' nástrojov');if(r.pntsAdded)parts.push(r.pntsAdded+' tabuliek bodov');
+  const kept=(r.toolConflicts?r.toolConflicts+' nástrojov':'')+(r.toolConflicts&&r.pntConflicts?' a ':'')+(r.pntConflicts?r.pntConflicts+' tabuliek bodov':'');
+  openProgs();toast('Obnovené: '+parts.join(', ')+(kept?'. Ponechané súčasné hodnoty: '+kept:''))}
 async function doExport(){saveFile(cur().name+'.H',exportFile(blocks()))}
 function showText(txt,fn){sheetSimple(fn,`<p class="note">Sťahovanie tu nie je dostupné – skopírujte text a uložte ho ako ${esc(fn)}.</p><textarea class="ta mono" id="expT" readonly style="min-height:50vh;width:100%">${esc(txt)}</textarea>`,`<div class="btns"><button class="btn" data-close>Zavrieť</button><button class="btn pri" id="cpy">Kopírovať</button></div>`);
   sheetCb=e=>{if(e.target.id==='cpy')doCopy()}}
 async function doCopy(){try{await navigator.clipboard.writeText(toAscii(exportText(blocks())));toast('Program skopírovaný')}catch(e){showText(exportText(blocks()),cur().name+'.H')}}
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   const txt=await f.text();
+  if(/\.json$/i.test(f.name)||/^\s*\{[\s\S]*"format"\s*:\s*"tnc640-zaloha"/.test(txt.slice(0,200))){doRestore(txt);return}
   if(/\.(t|csv|tch)$/i.test(f.name)||/^\s*BEGIN\s+\S+\.T\b/i.test(txt)){toolImport(txt,f.name);return}
   if(/\.pnt$/i.test(f.name)||/^\s*BEGIN\s+\S+\.PNT\b/i.test(txt)){const t=parsePNT(txt,cleanName(f.name.replace(/\.[^.]+$/,'')));if(!t.rows.length){toast('Tabuľka neobsahuje body');return}st.pnts[t.name]=t;pntsChanged();toast('Tabuľka '+t.name+'.PNT načítaná ('+t.rows.length+' bodov)');openPnts(t.name);return}
   const b=importText(txt);if(!b.length){toast('Súbor je prázdny');return}
@@ -2477,6 +2496,8 @@ new MutationObserver(draw).observe(document.documentElement,{attributes:true,att
 /* ================= štart ================= */
 renderKeys();renderAll();status();loadThree();
 if(loadCorrupt)setTimeout(()=>toast('⚠ Uložené dáta boli poškodené – pôvodný obsah som odložil'+(loadCorrupt.saved?' (kľúč '+loadCorrupt.saved+')':'')+', aplikácia začína odznova'),600);
+try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>p||!navigator.storage.persist?p:navigator.storage.persist()).then(p=>{persisted=!!p}).catch(()=>{})}catch(e){}
+if(!dbReady&&backupDue(st)){const day=new Date().toDateString();if(st.backupNag!==day){st.backupNag=day;saveLocal();setTimeout(()=>{if(!saveErr&&!loadCorrupt)toast('Posledná záloha: '+lastBackupTxt()+' – Menu → Záloha všetkého')},1500)}}
 if(saveErr)setTimeout(()=>toast('⚠ Zmeny sa NEULOŽILI: '+SAVE_MSG[saveErr.err]+'. Ťuknite na názov programu.'),900);
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot(()=>({cur:st.cur,sel,tab,mode}));const go=d=>{if(d&&d.cur&&st.progs[d.cur]){st.cur=d.cur;sel=Math.min(d.sel||0,cur().blocks.length-1);renderAll();if(d.tab)setTab(d.tab)}};hot.ready?hot.ready(go):go(hot.data)}

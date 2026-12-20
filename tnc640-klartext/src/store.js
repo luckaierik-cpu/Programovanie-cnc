@@ -13,4 +13,37 @@ function loadState(storage,key){
   if(raw==null)return{state:null,corrupt:false};
   try{const j=JSON.parse(raw);if(j&&typeof j==='object')return{state:j,corrupt:false};throw new Error('neplatný obsah')}
   catch(e){let saved=null;try{saved=key+':poskodene:'+Date.now();storage.setItem(saved,raw)}catch(e2){saved=null}return{state:null,corrupt:true,saved}}}
-if(typeof module!=='undefined')Object.assign(module.exports,{saveState,loadState,storeErr});
+/* ---------- K3: záloha všetkého do jedného súboru a obnova (nič sa neprepisuje) ---------- */
+const BACKUP_FMT='tnc640-zaloha';
+function makeBackup(st,appVer){const progs=Object.values(st.progs||{}).filter(p=>!p.deleted).sort((a,b)=>String(a.name).localeCompare(String(b.name)))
+    .map(p=>({id:p.id,name:p.name,unit:p.unit,blocks:p.blocks.slice(),updated:p.updated}));
+  return JSON.stringify({format:BACKUP_FMT,ver:1,created:new Date().toISOString(),app:appVer||'',progs,tools:st.tools||[],pnts:st.pnts||{}},null,1)}
+function parseBackup(txt){let d;try{d=JSON.parse(String(txt).replace(/^\uFEFF/,''))}catch(e){return{ok:false,err:'Súbor nie je záloha aplikácie (nie je to JSON).'}}
+  if(!d||d.format!==BACKUP_FMT||!Array.isArray(d.progs))return{ok:false,err:'Súbor nie je záloha tejto aplikácie.'};
+  for(const p of d.progs)if(!p||typeof p.name!=='string'||!Array.isArray(p.blocks)||p.blocks.some(b=>typeof b!=='string'))return{ok:false,err:'Záloha je poškodená (chybný program).'};
+  return{ok:true,data:d}}
+function renameBlocks(blocks,name,unit){const b=blocks.slice();if(/^BEGIN PGM\b/i.test(b[0]||''))b[0]='BEGIN PGM '+name+' '+unit;const l=b.length-1;if(l>0&&/^END PGM\b/i.test(b[l]||''))b[l]='END PGM '+name+' '+unit;return b}
+function mergeBackup(st,d){const r={added:0,same:0,copies:0,toolsAdded:0,toolConflicts:0,pntsAdded:0,pntConflicts:0,names:[]};const now=Date.now();
+  const live=()=>Object.values(st.progs).filter(p=>!p.deleted);
+  const newId=()=>'p'+now.toString(36)+Math.random().toString(36).slice(2,7);
+  for(const bp of d.progs){const unit=bp.unit==='INCH'?'INCH':'MM';const ex=live().find(p=>p.name===bp.name);const bj=JSON.stringify(bp.blocks);
+    if(ex&&JSON.stringify(ex.blocks)===bj){r.same++;continue}
+    // rovnaký obsah už existuje ako kópia z predchádzajúcej obnovy
+    if(live().some(p=>p.unit===unit&&JSON.stringify(renameBlocks(bp.blocks,p.name,unit))===JSON.stringify(p.blocks))){r.same++;continue}
+    // nedotknutá ukážka nie sú dáta používateľa – nahradí sa programom zo zálohy
+    if(ex&&ex.sample&&!ex.dirty){ex.blocks=bp.blocks.slice();ex.unit=unit;ex.updated=now;ex.dirty=true;delete ex.sample;r.added++;r.names.push(ex.name);continue}
+    let name=bp.name,blocks=bp.blocks.slice();
+    if(ex){let k=1;const base=String(bp.name).slice(0,28);do{name=base+'_Z'+(k>1?k:'');k++}while(live().some(p=>p.name===name));blocks=renameBlocks(blocks,name,unit);r.copies++}else r.added++;
+    let id=bp.id&&!st.progs[bp.id]?bp.id:newId();while(st.progs[id])id=newId();
+    st.progs[id]={id,name,unit,blocks,updated:now,dirty:true};r.names.push(name)}
+  const tools=Array.isArray(d.tools)?d.tools:[];let tc=false;if(!st.tools)st.tools=[];
+  for(const t of tools){if(!t||t.t==null)continue;const e=st.tools.find(x=>String(x.t)===String(t.t));
+    if(!e){st.tools.push(Object.assign({},t));r.toolsAdded++;tc=true}else if(JSON.stringify(e)!==JSON.stringify(t))r.toolConflicts++}
+  if(tc){st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));st.toolsUpd=now}
+  const pn=d.pnts&&typeof d.pnts==='object'?d.pnts:{};let pc=false;if(!st.pnts)st.pnts={};
+  for(const k in pn){if(!st.pnts[k]){st.pnts[k]=JSON.parse(JSON.stringify(pn[k]));r.pntsAdded++;pc=true}else if(JSON.stringify(st.pnts[k].rows)!==JSON.stringify(pn[k].rows))r.pntConflicts++}
+  if(pc)st.pntsUpd=now;return r}
+/* pripomenúť zálohu: vlastné programy sa zmenili po poslednej zálohe a tá je staršia ako 7 dní (alebo žiadna) */
+function backupDue(st,now){now=now||Date.now();const own=Object.values(st.progs||{}).filter(p=>!p.deleted&&!(p.sample&&!p.dirty));if(!own.length)return false;
+  const last=st.lastBackup||0;const changed=own.some(p=>(p.updated||0)>last);return changed&&now-last>7*864e5}
+if(typeof module!=='undefined')Object.assign(module.exports,{saveState,loadState,storeErr,makeBackup,parseBackup,mergeBackup,backupDue,renameBlocks});

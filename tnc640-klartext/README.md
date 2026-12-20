@@ -39,7 +39,10 @@ Pri načítaní príkladu sa doplnia chýbajúce nástroje a tabuľky bodov; ak 
 Po prvom otvorení sa aplikácia aj s 3D knižnicou uloží do zariadenia a funguje bez internetu. Android (Chrome): menu ⋮ → **Inštalovať aplikáciu**. iPhone (Safari): Zdieľať → **Pridať na plochu**. Keď je signál, nová verzia sa stiahne automaticky (verzia je v menu → Pomoc).
 
 ## Ukladanie
-Programy, nástroje a tabuľky bodov sa ukladajú v prehliadači (localStorage), na každom zariadení zvlášť. Dôležité programy si zálohujte exportom do `.H`.
+Programy, nástroje a tabuľky bodov sa ukladajú v prehliadači (localStorage), na každom zariadení zvlášť. Prehliadač ich môže vymazať – Safari na iPhone maže dáta stránok, ktoré 7 dní neotvoríte (aplikácie pridanej na plochu sa to netýka).
+- **Menu → Záloha všetkého** uloží všetky programy, nástroje a tabuľky bodov do jedného súboru `TNC640_zaloha_RRRR-MM-DD.json`. Aplikácia pripomenie zálohu, ak je posledná staršia ako 7 dní a programy sa odvtedy zmenili.
+- **Menu → Obnoviť zo zálohy** (alebo Importovať) doplní chýbajúce programy, nástroje a tabuľky; nič neprepíše – program s rovnakým názvom a iným obsahom sa uloží ako kópia `NAZOV_Z`.
+- Keď sa zmeny nedajú uložiť (plné úložisko, súkromný režim), v hlavičke svieti červené **⚠ NEULOŽENÉ**.
 
 ## Obmedzenia
 - Simulácia je orientačná kontrola a **nenahrádza testovaciu grafiku na stroji**; programy pred prvým obrábaním vyskúšajte v režime Test programu.
