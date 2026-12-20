@@ -242,7 +242,7 @@ h3{font:600 14px/1.2 "Space Grotesk",Inter,sans-serif;margin:12px 10px 6px;color
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-20 15:12';
+const APP_VER='1.0 · 2026-12-20 15:14';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -1691,13 +1691,15 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
+/* K2: riziká exportu TOOL.T (varovanie v aplikácii, kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
+function toolTRisks(tools){const noL=[],longName=[];for(const t of tools){const l=parseFloat(String(t.l==null?'':t.l).replace(',','.'));if(!(l>0))noL.push(String(t.t));if(String(t.name||'').trim().length>32)longName.push(String(t.t))}return{noL,longName}}
 function exportToolT(tools,unit){const W=[['T',8],['NAME',33],['L',12],['R',12],['R2',12],['DL',9],['DR',9],['DR2',9],['T-ANGLE',8]];
   const f=v=>{const x=parseFloat(String(v==null||v===''?0:v).replace(',','.'))||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};
   const out=['BEGIN TOOL.T '+(unit||'MM'),W.map(([n,w])=>n.padEnd(w)).join('').trimEnd()];
-  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_'),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
+  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_').slice(0,32),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
     out.push(W.map(([n,w])=>String(v[n]).padEnd(w)).join('').trimEnd())}
   out.push('[END]');return out.join('\r\n')+'\r\n'}
-if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,toolTRisks,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -3716,9 +3718,20 @@ function openTools(){
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
     if(t.id==='tImp'){$('file').click();return}
     if(t.id==='tPaste'){toolPaste();return}
-    if(t.id==='tExp'){saveFile('TOOL.T',toAscii(exportToolT(st.tools,cur().unit)));return}
+    if(t.id==='tExp'){toolExportWarn(openTools);return}
     if(t.id==='tAdd'){const mx=st.tools.reduce((m,x)=>Math.max(m,+x.t||0),0);st.tools.push({t:String(mx+1),name:'',r:'5',l:''});toolsChanged();$('ttb').innerHTML=rows();return}
     if(t.dataset.tdel){st.tools.splice(+t.dataset.tdel,1);toolsChanged();$('ttb').innerHTML=rows()}}}
+/* K2: výrazné varovanie pred stiahnutím TOOL.T (kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
+function toolExportWarn(back){const r=toolTRisks(st.tools);const li=x=>'<li style="margin:4px 0">'+x+'</li>';
+  sheetSimple('Stiahnuť TOOL.T',`<div style="border:2px solid var(--err);border-radius:10px;padding:10px 12px"><p style="margin:0 0 6px;color:var(--err);font-weight:700;font-size:16px">⚠ Týmto súborom NEPREPISUJTE tabuľku TOOL.T na stroji</p><ul style="margin:0;padding-left:18px">`+
+   li('Súbor má len 9 stĺpcov (T, NAME, L, R, R2, DL, DR, DR2, T-ANGLE). Tabuľka na stroji má ďalšie stĺpce (napr. životnosť, blokovanie, LCUTS, uhly, PLC) – prepísaním by sa ich hodnoty stratili.')+
+   li('Formát exportu ešte nie je overený na skutočnej TOOL.T zo stroja.')+
+   (r.noL.length?li('<b>Nástroje bez dĺžky L: T'+r.noL.map(esc).join(', T')+'</b> – v súbore budú mať L = +0. Na stroji by to znamenalo kolíziu v osi Z.'):'')+
+   (r.longName.length?li('Názov dlhší ako 32 znakov sa oreže: T'+r.longName.map(esc).join(', T')+'.'):'')+
+   `</ul></div><p class="note" style="margin-top:10px">Súbor použite len na porovnanie alebo na ručné prepísanie hodnôt na stroji.</p>`,
+   `<div class="btns"><button class="btn" id="txBack">Späť</button><button class="btn dng" id="txGo">Stiahnuť napriek tomu</button></div>`);
+  sheetCb=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='txBack'){back();return}
+    if(b.id==='txGo'){hideSheet();saveFile('TOOL.T',toAscii(exportToolT(st.tools,cur().unit)))}}}
 function pntsChanged(){st.pntsUpd=Date.now();saveLocal();queue('pointtables');runSim();renderList();renderChk();draw()}
 function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
   if(!name){sheetSimple('Tabuľky bodov',`<p class="note">Body pre CYCL CALL PAT po bloku SEL PATTERN. Názov tabuľky sa páruje s názvom súboru v SEL PATTERN (napr. "TNC:\\nc_prog\\DIERY.PNT" → DIERY). Na stroj ju preneste ako súbor .PNT.</p>

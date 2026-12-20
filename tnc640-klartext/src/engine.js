@@ -1163,10 +1163,12 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
+/* K2: riziká exportu TOOL.T (varovanie v aplikácii, kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
+function toolTRisks(tools){const noL=[],longName=[];for(const t of tools){const l=parseFloat(String(t.l==null?'':t.l).replace(',','.'));if(!(l>0))noL.push(String(t.t));if(String(t.name||'').trim().length>32)longName.push(String(t.t))}return{noL,longName}}
 function exportToolT(tools,unit){const W=[['T',8],['NAME',33],['L',12],['R',12],['R2',12],['DL',9],['DR',9],['DR2',9],['T-ANGLE',8]];
   const f=v=>{const x=parseFloat(String(v==null||v===''?0:v).replace(',','.'))||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};
   const out=['BEGIN TOOL.T '+(unit||'MM'),W.map(([n,w])=>n.padEnd(w)).join('').trimEnd()];
-  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_'),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
+  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_').slice(0,32),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
     out.push(W.map(([n,w])=>String(v[n]).padEnd(w)).join('').trimEnd())}
   out.push('[END]');return out.join('\r\n')+'\r\n'}
-if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,toolTRisks,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};

@@ -2016,9 +2016,20 @@ function openTools(){
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
     if(t.id==='tImp'){$('file').click();return}
     if(t.id==='tPaste'){toolPaste();return}
-    if(t.id==='tExp'){saveFile('TOOL.T',toAscii(exportToolT(st.tools,cur().unit)));return}
+    if(t.id==='tExp'){toolExportWarn(openTools);return}
     if(t.id==='tAdd'){const mx=st.tools.reduce((m,x)=>Math.max(m,+x.t||0),0);st.tools.push({t:String(mx+1),name:'',r:'5',l:''});toolsChanged();$('ttb').innerHTML=rows();return}
     if(t.dataset.tdel){st.tools.splice(+t.dataset.tdel,1);toolsChanged();$('ttb').innerHTML=rows()}}}
+/* K2: výrazné varovanie pred stiahnutím TOOL.T (kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
+function toolExportWarn(back){const r=toolTRisks(st.tools);const li=x=>'<li style="margin:4px 0">'+x+'</li>';
+  sheetSimple('Stiahnuť TOOL.T',`<div style="border:2px solid var(--err);border-radius:10px;padding:10px 12px"><p style="margin:0 0 6px;color:var(--err);font-weight:700;font-size:16px">⚠ Týmto súborom NEPREPISUJTE tabuľku TOOL.T na stroji</p><ul style="margin:0;padding-left:18px">`+
+   li('Súbor má len 9 stĺpcov (T, NAME, L, R, R2, DL, DR, DR2, T-ANGLE). Tabuľka na stroji má ďalšie stĺpce (napr. životnosť, blokovanie, LCUTS, uhly, PLC) – prepísaním by sa ich hodnoty stratili.')+
+   li('Formát exportu ešte nie je overený na skutočnej TOOL.T zo stroja.')+
+   (r.noL.length?li('<b>Nástroje bez dĺžky L: T'+r.noL.map(esc).join(', T')+'</b> – v súbore budú mať L = +0. Na stroji by to znamenalo kolíziu v osi Z.'):'')+
+   (r.longName.length?li('Názov dlhší ako 32 znakov sa oreže: T'+r.longName.map(esc).join(', T')+'.'):'')+
+   `</ul></div><p class="note" style="margin-top:10px">Súbor použite len na porovnanie alebo na ručné prepísanie hodnôt na stroji.</p>`,
+   `<div class="btns"><button class="btn" id="txBack">Späť</button><button class="btn dng" id="txGo">Stiahnuť napriek tomu</button></div>`);
+  sheetCb=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='txBack'){back();return}
+    if(b.id==='txGo'){hideSheet();saveFile('TOOL.T',toAscii(exportToolT(st.tools,cur().unit)))}}}
 function pntsChanged(){st.pntsUpd=Date.now();saveLocal();queue('pointtables');runSim();renderList();renderChk();draw()}
 function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
   if(!name){sheetSimple('Tabuľky bodov',`<p class="note">Body pre CYCL CALL PAT po bloku SEL PATTERN. Názov tabuľky sa páruje s názvom súboru v SEL PATTERN (napr. "TNC:\\nc_prog\\DIERY.PNT" → DIERY). Na stroj ju preneste ako súbor .PNT.</p>
