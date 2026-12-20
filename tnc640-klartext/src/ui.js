@@ -1479,9 +1479,18 @@ const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* K4: ukladanie nesmie zlyhať potichu – stav NEULOŽENÉ v hlavičke, upozornenie a ponuka stiahnutia */
 let LSo=null;try{LSo=window.localStorage}catch(e){}
 let saveErr=null,saveErrT=0,loadCorrupt=null;
+/* K5: zlúčenie so zmenami z inej karty (pri vlastnom zápise aj pri udalosti storage) */
+function applyExternal(ns){const p0=st.progs[st.cur];const b0=p0?JSON.stringify(p0.blocks):'';st=ns;
+  if(!st.progs[st.cur]||st.progs[st.cur].deleted){const k=Object.values(st.progs).filter(x=>!x.deleted).sort((a,b)=>b.updated-a.updated)[0];if(k)st.cur=k.id;else{const p=newProg('NOVY','MM',['BEGIN PGM NOVY MM','BLK FORM 0.1 Z X+0 Y+0 Z-40','BLK FORM 0.2 X+100 Y+100 Z+0','END PGM NOVY MM']);st.cur=p.id;known.add(p.id)}}
+  const p1=st.progs[st.cur];if(!p0||p1!==p0||JSON.stringify(p1.blocks)!==b0){undoS=[];redoS=[]}
+  setTimeout(()=>{if(typeof renderAll!=='function'||!$('list'))return;if(sel>=cur().blocks.length)sel=0;renderAll();status();if($('scrim').classList.contains('on')&&$('shT').textContent==='Programy')openProgs();toast('Zmeny z inej karty alebo okna boli zlúčené')},0)}
+window.addEventListener('storage',e=>{if(e.key!==LS||!e.newValue||e.newValue===lastRaw)return;let d;try{d=JSON.parse(e.newValue)}catch(x){return}
+  for(const id in st.progs)known.add(id);const m=mergeStates(st,d,known);lastRaw=e.newValue;if(m.changed)applyExternal(m.state);else st=m.state});
+/* K5: programy, ktoré táto karta videla, a posledný vlastný zápis (rýchla cesta bez zlúčenia) */
+let known=new Set(),lastRaw=null;
 const SAVE_MSG={quota:'úložisko prehliadača je plné',unavailable:'prehliadač nepovoľuje ukladanie (súkromný režim?)',other:'neznáma chyba'};
-function loadLocal(){const r=loadState(LSo,LS);if(r.corrupt)loadCorrupt=r;if(r.state&&r.state.progs){st=Object.assign(st,r.state);return true}return false}
-function saveLocal(){const r=saveState(LSo,LS,st);
+function loadLocal(){const r=loadState(LSo,LS);if(r.corrupt)loadCorrupt=r;if(r.state&&r.state.progs){st=Object.assign(st,r.state);known=new Set(Object.keys(st.progs));return true}return false}
+function saveLocal(){const r=saveMerged(LSo,LS,st,known,lastRaw);if(r.ok){lastRaw=r.raw;if(r.changed)applyExternal(r.state);else st=r.state}
   if(!r.ok){const first=!saveErr;saveErr=r;if(typeof status==='function'&&$('saveSt'))status();
     if(first||Date.now()-saveErrT>30000){saveErrT=Date.now();if(typeof toast==='function')toast('⚠ Zmeny sa NEULOŽILI: '+SAVE_MSG[r.err]+'. Ťuknite na názov programu.')}return false}
   if(saveErr){saveErr=null;if(typeof toast==='function')toast('Ukladanie opäť funguje');if($('saveSt'))status()}return true}
@@ -1985,7 +1994,7 @@ function openProgs(){
       const b=s.blocks.slice();b[0]='BEGIN PGM '+nm+' '+s.unit;if(parse(b[b.length-1]).t==='end')b[b.length-1]='END PGM '+nm+' '+s.unit;const p=newProg(nm,s.unit,b);touch(p);openProgs();return}
     if(t.dataset.delp){const id=t.dataset.delp;const p=st.progs[id];
       if(t.dataset.sure!=='1'){t.dataset.sure='1';t.style.background='var(--err)';t.querySelector('svg').style.stroke='#fff';toast('Ťuknite znova pre zmazanie '+p.name);return}
-      p.deleted=true;if(p.synced&&db)flush(id);else delete st.progs[id];
+      p.deleted=true;st.tomb=st.tomb||{};st.tomb[id]=Date.now();if(p.synced&&db)flush(id);else delete st.progs[id];
       if(id===st.cur){const k=Object.values(st.progs).filter(x=>!x.deleted).sort((a,b)=>b.updated-a.updated)[0];if(k)switchTo(k.id);else{const n=newProg('NOVY','MM',['BEGIN PGM NOVY MM','BLK FORM 0.1 Z X+0 Y+0 Z-40','BLK FORM 0.2 X+100 Y+100 Z+0','END PGM NOVY MM']);touch(n);switchTo(n.id)}}
       saveLocal();openProgs();return}}}
 function openNew(){
