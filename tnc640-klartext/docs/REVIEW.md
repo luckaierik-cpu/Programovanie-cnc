@@ -21,7 +21,7 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 ## KRITICKÉ
 | # | Kde | Čo je zle | Prečo to vadí | Oprava | Náročnosť | Stav |
 |---|---|---|---|---|---|---|
-| K1 | `src/engine.js:534` | Kontrola „FMAX pod povrch“ sleduje len pohyby `L`, nie rýchloposuvy vnútri cyklov. Pri Q200 = −2 alebo pri Q203 nižšie ako vrch polotovaru ide simulácia FMAX do materiálu bez hlásenia. | Zlé Q203 je typická príčina kolízie pri cykloch. | Kontrolovať aj rýchloposuvy cyklov; Q200 ≤ 0 = chyba; Q203 nesúhlasí s vrchom BLK FORM = upozornenie. | S–M | OTVORENÉ |
+| K1 | `src/engine.js:534` | Kontrola „FMAX pod povrch“ sleduje len pohyby `L`, nie rýchloposuvy vnútri cyklov. Pri Q200 = −2 alebo pri Q203 nižšie ako vrch polotovaru ide simulácia FMAX do materiálu bez hlásenia. | Zlé Q203 je typická príčina kolízie pri cykloch. | Kontrolovať aj rýchloposuvy cyklov; Q200 ≤ 0 = chyba; Q203 nesúhlasí s vrchom BLK FORM = upozornenie. | S–M | OPRAVENÉ |
 | K2 | `src/engine.js:1146`, `src/ui.js:2019` | Export TOOL.T: prázdna dĺžka L sa zapíše ako `+0`; názov dlhší ako 32 znakov posunie pevné stĺpce (L sa stratí); chýbajú ostatné stĺpce stroja; žiadne varovanie. | Prepísanie TOOL.T na stroji týmto súborom = L 0 → kolízia v Z. Pravdepodobnosť nízka, dopad vysoký. | Varovanie pri exporte; názov max. 32 znakov; round-trip na skutočnej TOOL.T zo stroja (zachovať stĺpce, kódovanie, koncovky). | S + M | OTVORENÉ |
 | K3 | `src/ui.js:1479–1480` | Jediné úložisko je localStorage. Safari na iPhone maže dáta stránky, ktorá sa 7 dní používania Safari neotvorila (netýka sa aplikácie na ploche). Aplikácia nežiada trvalé úložisko a nemá zálohu všetkého naraz. | Strata všetkých programov naraz (istota pravidla ~85 %). | Záloha všetkého do jedného súboru a obnova; `navigator.storage.persist()`; pripomienka zálohy. | M | OTVORENÉ |
 | K4 | `src/ui.js:1480` | Prázdny `catch` pri ukladaní: pri plnom úložisku (~5 MB) alebo v súkromnom režime sa zmeny neuložia a aplikácia mlčí. | Po obnovení stránky sú zmeny preč. | Hlásenie a červený stav „NEULOŽENÉ“, ponuka zálohy. | S | OTVORENÉ |
@@ -36,7 +36,7 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 | D4 | `src/engine.js` | Pohyb pod dno polotovaru sa nehlási (Z−60 pri polotovare do Z−40): stôl alebo zverák. | Upozorniť, ak nástroj ide o viac ako ~2 mm pod dno BLK FORM. | S | OTVORENÉ |
 | D5 | `src/ui.js:1973` | Zmazanie programu sa nedá vrátiť; potvrdenie druhým ťuknutím nemá časový limit. | Späť na ~10 s, zrušenie potvrdenia po 3 s. | S | OTVORENÉ |
 | D6 | `src/head.html:83` | Textový režim má písmo 14 px, iPhone pri ťuknutí priblíži stránku. | 16 px. | S | OTVORENÉ |
-| D7 | repozitár | Testy neboli v repozitári, žiadne CI. | `tests/` + golden testy + GitHub Action. | M | ČIASTOČNE – testy sa pridávajú s opravami (`tests/run.js`) |
+| D7 | repozitár | Testy neboli v repozitári, žiadne CI. | `tests/` + golden testy + GitHub Action. | M | ČIASTOČNE – `tests/run.js` (Node, bez závislostí) a testy pribúdajú s opravami; golden testy a CI zatiaľ nie |
 | D8 | iOS | Safari a aplikácia na ploche majú pravdepodobne oddelené úložisko: programy z jedného v druhom „chýbajú“ (~70 %, overiť na zariadení). | Vysvetliť v Pomocníkovi; rieši aj záloha z K3. | S | OTVORENÉ |
 
 ## DROBNÉ
@@ -79,3 +79,4 @@ Revízia z 20. 12. 2026 nad commitom `26e18b3`. Pri oprave každého nálezu sa 
 ## Priebeh opráv
 | Nález | Commit | Čo sa zmenilo | Ako overiť |
 |---|---|---|---|
+| K1 | `522e176` | `engine.js`: (1) rýchloposuvy cyklov smerom dole sa kontrolujú proti výške materiálu = vrch BLK FORM znížený o všetky predchádzajúce rezné pohyby (mriežka 10 mm, polomer nástroja); hlásenie „Rýchloposuv cyklu do materiálu…“ (upozornenie, raz na blok); (2) Q200 < 0 = chyba; (3) SL cykly 20–25/275: ponorenie pod bezpečnostnú vzdialenosť Q5+Q6 sa kreslí posuvom, nie rýchloposuvom (predtým to bol rýchloposuv do materiálu už v simulácii). Odjazdy po obrábaní sa nekontrolujú (simulácia ich kreslí zjednodušene). Znamienko Q200 pozri V4. | `node tests/run.js` → `k1-…` 8 OK. V aplikácii: cyklus 200 s Q203=-5 (vrch polotovaru Z0) → Kontrola: „Rýchloposuv cyklu do materiálu“; Q200=-2 → chyba Q200; vŕtanie na dne vyfrézovanej kapsy s Q203 = dno kapsy → bez hlásenia. |

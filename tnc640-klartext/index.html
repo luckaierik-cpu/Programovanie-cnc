@@ -242,7 +242,7 @@ h3{font:600 14px/1.2 "Space Grotesk",Inter,sans-serif;margin:12px 10px 6px;color
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-19 23:37';
+const APP_VER='1.0 · 2026-12-20 15:12';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -1051,8 +1051,25 @@ function simulate(blocks,toolTable,opt){
     if(ptsP.arc){const c=toM({x:ptsP.arc.cx,y:ptsP.arc.cy,z:0});mv.arc={c:[c[0],c[1]],sw:ptsP.arc.sw*mir}}
     if(kind==='f'&&!S.spindle&&S.tool!==null)W(i,'Posuv do materiálu bez zapnutého vretena (M3/M4)');
     if(kind==='f'&&S.F<=0)E(i,'Nie je zadaný posuv F');
-    moves.push(mv);return mv
+    moves.push(mv);if(kind==='f'||kind==='c')cutIdx(mv);else if(kind==='cr')rapidCheck(mv,i);return mv
   }
+  /* K1: rýchloposuv cyklu do materiálu – výška materiálu = vrch BLK FORM znížený o predchádzajúce rezné pohyby (mriežka 10 mm) */
+  const CUTS=new Map(),CS=10,once=new Set();
+  function onceMsg(f,i,key,m){const k=i+'|'+key;if(once.has(k))return;once.add(k);f(i,m)}
+  function cutIdx(mv){const R=mv.R||0;const p=mv.pts;for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k];
+    const x0=Math.floor((Math.min(a[0],b[0])-R)/CS),x1=Math.floor((Math.max(a[0],b[0])+R)/CS),y0=Math.floor((Math.min(a[1],b[1])-R)/CS),y1=Math.floor((Math.max(a[1],b[1])+R)/CS);
+    if((x1-x0+1)*(y1-y0+1)>40000)continue;const sg=[a,b,R];
+    for(let ix=x0;ix<=x1;ix++)for(let iy=y0;iy<=y1;iy++){const key=ix+','+iy;const c=CUTS.get(key);if(c)c.push(sg);else CUTS.set(key,[sg])}}}
+  function matTop(x,y){const st=S.stock;if(!st||x<=st.min[0]+1e-6||x>=st.max[0]-1e-6||y<=st.min[1]+1e-6||y>=st.max[1]-1e-6)return -Infinity;
+    let h=st.max[2];const c=CUTS.get(Math.floor(x/CS)+','+Math.floor(y/CS));
+    if(c)for(const [a,b,R] of c){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2>1e-12?((x-a[0])*dx+(y-a[1])*dy)/L2:0;t=t<0?0:t>1?1:t;
+      const ex=a[0]+t*dx-x,ey=a[1]+t*dy-y;if(ex*ex+ey*ey<=R*R+1e-6){const z=L2>1e-12?a[2]+(b[2]-a[2])*t:Math.min(a[2],b[2]);if(z<h)h=z}}
+    return h}
+  function rapidCheck(mv,i){if(!S.stock)return;const p=mv.pts;
+    // len nájazd smerom dole (prípadné Q203/Q200); odjazdy po obrábaní generuje simulácia zjednodušene
+    for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k];if(!(b[2]<a[2]-1e-6))continue;const L=hyp(b[0]-a[0],b[1]-a[1]);const n=Math.min(50,Math.max(1,Math.ceil(L/2)));
+      for(let s=(k===1?1:0);s<=n;s++){const t=s/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,z=a[2]+(b[2]-a[2])*t;const h=matTop(x,y);
+        if(z<h-0.01&&z>S.stock.min[2]+0.01){onceMsg(W,i,'rap','Rýchloposuv cyklu do materiálu: nástroj ide FMAX na Z'+sgn(z)+' pod materiál (Z'+sgn(h)+') – skontrolujte súradnicu povrchu Q203 a bezpečnostnú vzdialenosť Q200');return}}}}
   function lineTo(t,i,kind){
     const a=[S.P.x,S.P.y,S.P.z];const mv=push(kind,[a,[t.x,t.y,t.z]],i);
     const d=[t.x-a[0],t.y-a[1]];if(hyp(d[0],d[1])>1e-6)S.lastDir=norm(d[0],d[1]);
@@ -1175,6 +1192,7 @@ function simulate(blocks,toolTable,opt){
     const q=k=>ovr&&ovr[k]!==undefined?ovr[k]:qv(cyc,k);const n=cyc.n;const R=S.tR||0;
     const top=q(203),clr=top+q(200),clr2=top+Math.max(q(200),q(204));
     let depth=q(201);
+    if(CY[n]&&CY[n].q.includes(200)&&q(200)<0)onceMsg(E,i,'q200','Cyklus '+n+': bezpečnostná vzdialenosť Q200 je záporná ('+sgn(q(200))+') – musí byť kladná, inak nástroj ide rýchloposuvom pod povrch');
     if(CY[n]&&CY[n].g==='sl')return runSL(cyc,x,y,i);
     if(depth>0&&CY[n]&&CY[n].q.includes(201)&&n!==240)W(i,'Cyklus '+n+': hĺbka Q201 je kladná – TNC obrába smerom nahor alebo hlási chybu');
     const bot=top+depth;const start=[x,y,S.P.z];
@@ -1291,7 +1309,9 @@ function simulate(blocks,toolTable,opt){
     else{top=d20(5);bot=d20(5)+d20(1);step=n===23?Math.abs(d20(1)):q(10);clrZ=d20(7);allow=n===24?q(14):d20(3)}
     if(bot>top)W(i,'Hĺbka frézovania je kladná');
     const zs=n===23?[bot]:levels(top,bot,step);
-    const go=(p)=>{add('cr',[[S.P.x,S.P.y,S.P.z],[S.P.x,S.P.y,clrZ],[p[0][0],p[0][1],clrZ],[p[0][0],p[0][1],p[0][2]]]);add('c',p);const e=p[p.length-1];S.P={x:e[0],y:e[1],z:e[2]}};
+    // rýchloposuv len po bezpečnostnú vzdialenosť nad povrchom (Q5+Q6), ďalej ponorenie posuvom (ako TNC: Q11)
+    const sc=d20?d20(6):n===275?q(200):0;const zPl=Math.min(clrZ,top+Math.max(0,sc));
+    const go=(p)=>{const s0=p[0],zr=Math.max(s0[2],zPl);add('cr',[[S.P.x,S.P.y,S.P.z],[S.P.x,S.P.y,clrZ],[s0[0],s0[1],clrZ],[s0[0],s0[1],zr]]);add('c',zr>s0[2]+1e-9?[[s0[0],s0[1],zr]].concat(p):p);const e=p[p.length-1];S.P={x:e[0],y:e[1],z:e[2]}};
     if(n===276){const c=C[0];const sd=c.rc==='RL'?1:c.rc==='RR'?-1:0;
       const zz=[].concat(...c.els.map(e=>e.zz||[]));const has3=zz.some(z=>Math.abs(z-zz[0])>1e-6);
       if(!has3){W(i,'Cyklus 276: kontúra nemá súradnice Z – obrába sa ako cyklus 25')}
