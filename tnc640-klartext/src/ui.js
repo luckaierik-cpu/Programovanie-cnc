@@ -1476,8 +1476,15 @@ Q365=+0 ;TYPE OF TRAVERSE
 let st={progs:{},tools:SAMPLE_TOOLS.map(t=>({...t})),cur:null,toolsUpd:0,pnts:{},pntsUpd:0};
 let undoS=[],redoS=[];let sel=0;let sim=null;let mode='blk';let tab='ed';
 const uid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j&&j.progs){st=Object.assign(st,j);return true}}catch(e){}return false}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
+/* K4: ukladanie nesmie zlyhať potichu – stav NEULOŽENÉ v hlavičke, upozornenie a ponuka stiahnutia */
+let LSo=null;try{LSo=window.localStorage}catch(e){}
+let saveErr=null,saveErrT=0,loadCorrupt=null;
+const SAVE_MSG={quota:'úložisko prehliadača je plné',unavailable:'prehliadač nepovoľuje ukladanie (súkromný režim?)',other:'neznáma chyba'};
+function loadLocal(){const r=loadState(LSo,LS);if(r.corrupt)loadCorrupt=r;if(r.state&&r.state.progs){st=Object.assign(st,r.state);return true}return false}
+function saveLocal(){const r=saveState(LSo,LS,st);
+  if(!r.ok){const first=!saveErr;saveErr=r;if(typeof status==='function'&&$('saveSt'))status();
+    if(first||Date.now()-saveErrT>30000){saveErrT=Date.now();if(typeof toast==='function')toast('⚠ Zmeny sa NEULOŽILI: '+SAVE_MSG[r.err]+'. Ťuknite na názov programu.')}return false}
+  if(saveErr){saveErr=null;if(typeof toast==='function')toast('Ukladanie opäť funguje');if($('saveSt'))status()}return true}
 function newProg(name,unit,blocks,extra){const id=uid();const p=Object.assign({id,name,unit,blocks,updated:Date.now()},extra||{});st.progs[id]=p;return p}
 if(!loadLocal()||!Object.keys(st.progs).length){const p=newProg('UKAZKA','MM',importText(SAMPLE),{sample:true});st.cur=p.id}
 if(!st.progs[st.cur])st.cur=Object.keys(st.progs)[0];
@@ -1494,7 +1501,8 @@ function status(){const p=cur();let s;
   else if(dbReady)s='uložené v účte';
   else if(dbFail)s='uložené v tomto prehliadači';
   else s='uložené lokálne';
-  $('saveSt').textContent=s}
+  if(saveErr)s='⚠ NEULOŽENÉ';
+  $('saveSt').textContent=s;$('saveSt').classList.toggle('bad',!!saveErr)}
 function touch(p){p.updated=Date.now();p.dirty=true;saveLocal();queue(p.id);status()}
 function queue(id){if(!db)return;const w=wq[id]||(wq[id]={});clearTimeout(w.t);w.t=setTimeout(()=>{w.t=null;flush(id)},900)}
 async function flush(id){
@@ -1959,11 +1967,13 @@ function loadExample(n){const x=EXAMPLES[n];
 function openProgs(){
   const ps=Object.values(st.progs).filter(p=>!p.deleted).sort((a,b)=>b.updated-a.updated);
   const d=t=>new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
-  sheetSimple('Programy',`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
+  const warn=saveErr?`<div class="warnbox"><b>⚠ Zmeny sa neukladajú</b> – ${esc(SAVE_MSG[saveErr.err])}. Po zatvorení alebo obnovení stránky sa stratia. Stiahnite si program a zmažte staré programy, ktoré už nepotrebujete.<div class="btns" style="margin-top:8px"><button class="btn pri" id="pSaveH">Stiahnuť ${esc(cur().name)}.H</button></div></div>`:'';
+  sheetSimple('Programy',warn+`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
   <div class="menu" style="margin-bottom:10px">${Object.entries(EXAMPLES).map(([n,x])=>`<button data-ex="${n}">Príklad ${n}.H<span>${esc(x.d)} · doplní chýbajúce nástroje</span></button>`).join('')}</div>
   <ul class="plist">${ps.map(p=>`<li class="${p.id===st.cur?'cur':''}"><button class="op" data-open="${p.id}"><b>${esc(p.name)}.H</b><span>${p.blocks.length} blokov · ${esc(p.unit)} · ${d(p.updated)}${p.sample&&!p.dirty?' · ukážka':''}</span></button><button class="ib" data-dupp="${p.id}" title="Duplikovať" aria-label="Duplikovať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button><button class="ib" data-delp="${p.id}" title="Zmazať" aria-label="Zmazať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>`).join('')}</ul>
   <p class="note">${dbReady?'Programy sa ukladajú do vášho účtu a sú dostupné na všetkých zariadeniach.':'Programy sa ukladajú v tomto prehliadači.'}</p>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
+    if(t.id==='pSaveH'){doExport();return}
     if(t.id==='pNew'){openNew();return}
     if(t.id==='pImp'){$('file').click();return}
     if(t.dataset.ex){loadExample(t.dataset.ex);return}
@@ -2466,6 +2476,8 @@ new MutationObserver(draw).observe(document.documentElement,{attributes:true,att
 
 /* ================= štart ================= */
 renderKeys();renderAll();status();loadThree();
+if(loadCorrupt)setTimeout(()=>toast('⚠ Uložené dáta boli poškodené – pôvodný obsah som odložil'+(loadCorrupt.saved?' (kľúč '+loadCorrupt.saved+')':'')+', aplikácia začína odznova'),600);
+if(saveErr)setTimeout(()=>toast('⚠ Zmeny sa NEULOŽILI: '+SAVE_MSG[saveErr.err]+'. Ťuknite na názov programu.'),900);
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot(()=>({cur:st.cur,sel,tab,mode}));const go=d=>{if(d&&d.cur&&st.progs[d.cur]){st.cur=d.cur;sel=Math.min(d.sel||0,cur().blocks.length-1);renderAll();if(d.tab)setTab(d.tab)}};hot.ready?hot.ready(go):go(hot.data)}
 })();
