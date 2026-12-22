@@ -4,6 +4,11 @@ const fnum=v=>{if(!isFinite(v))return '0';let s=(Math.round(v*10000)/10000).toSt
 const sgn=v=>(v<0?'-':'+')+fnum(Math.abs(v));
 /* hodnota s explicitným znamienkom: "10" -> "+10", "Q5" -> "+Q5" */
 function sv(v){v=String(v==null?'':v).trim().replace(',','.');if(v==='')return null;if(/^[+-]/.test(v))return v;return '+'+v}
+/* hodnota parametra cyklu: číslo/Q dostane znamienko, slovo (AUTO, FMAX…) ho nemá a stojí za medzerou ako na stroji */
+const QWORD=/^(AUTO|FAUTO|FMAX|MAX|FU|FZ|PREDEF)$/;// slová uvedené v príručkách cyklov 34059x-17
+function qsv(v){v=String(v==null?'':v).trim();const w=v.replace(/^\+/,'').toUpperCase();return /^[A-Z]+$/.test(w)?' '+w:sv(v)}
+/* istotne zlá hodnota: desatinná čiarka alebo slovo so znamienkom (Q207=+AUTO) */
+function qBad(v){v=String(v==null?'':v).trim();return /^[+-]?\d*,\d*$/.test(v)||(/^[+-]/.test(v)&&QWORD.test(v.slice(1).toUpperCase()))}
 
 /* ---------- výrazy (Q-parametre) ---------- */
 const FNS={SIN:x=>Math.sin(x*Math.PI/180),COS:x=>Math.cos(x*Math.PI/180),TAN:x=>Math.tan(x*Math.PI/180),
@@ -471,9 +476,10 @@ function simulate(blocks,toolTable,opt){
     if(n.t==='call'&&n.lbl!=='0'&&labels[n.lbl]===undefined)E(i,'CALL LBL '+n.lbl+': návestie neexistuje');
     if(n.t==='cycdef'&&!CY[n.n])W(i,(n.probe?'Snímací cyklus ':'Cyklus ')+n.n+' aplikácia nepozná – kontroluje sa len syntax');
     if(n.t==='cycdef'&&CY[n.n]&&(CY[n.n].g==='probe')!==!!n.probe)E(i,n.probe?'Cyklus '+n.n+' sa zapisuje ako CYCL DEF':'Cyklus '+n.n+' je snímací – zapisuje sa ako TCH PROBE');
-    if(n.t==='cycdef'&&CY[n.n]){const L=CY[n.n].q,miss=L.filter(q=>n.q[qKey(q)]===undefined);if(miss.length){const lastHave=Math.max(-1,...L.map((q,k)=>n.q[qKey(q)]!==undefined?k:-1));const tail=miss.every(q=>L.indexOf(q)>lastHave);if(tail)W(i,'Chýbajú parametre Q'+miss.join(', Q')+' – pridané v novších verziách softvéru TNC (34059x-17). Na staršom stroji v poriadku, inak ich doplňte (Upraviť → OK).');else E(i,'Chýbajú parametre: Q'+miss.join(', Q'))}
+    if(n.t==='cycdef'&&CY[n.n]){const L=CY[n.n].q,miss=L.filter(q=>n.q[qKey(q)]===undefined);if(miss.length){const lastHave=Math.max(-1,...L.map((q,k)=>n.q[qKey(q)]!==undefined?k:-1));const tail=miss.every(q=>L.indexOf(q)>lastHave);if(tail)W(i,'Chýbajú parametre Q'+miss.join(', Q')+' – pridané v novších verziách softvéru TNC (34059x-17). Na staršom stroji v poriadku, inak ich doplňte (Upraviť → vyplniť).');else E(i,'Chýbajú parametre: Q'+miss.join(', Q'))}
       const ex=Object.keys(n.q).filter(q=>!CY[n.n].q.map(qKey).includes(q));if(ex.length)W(i,'Parametre navyše pre tento cyklus: Q'+ex.join(', Q'));
       if(n.bad.length)E(i,'Chybný riadok parametra: '+n.bad[0])}
+    if(n.t==='cycdef')for(const k in n.q)if(qBad(n.q[k]))E(i,'Q'+k+'='+n.q[k]+': neplatná hodnota – '+(/,/.test(n.q[k])?'desatinná čiarka namiesto bodky':'slovo sa píše bez znamienka'));
     if(n.t==='begin'&&i>0)E(i,'BEGIN PGM môže byť len na začiatku');
     if(n.t==='end'&&i!==last)E(i,'END PGM musí byť posledný blok');
     if(n.t==='path'&&(n.kw==='C'||n.kw==='CR'||n.kw==='CP')&&n.kw!=='CR'&&!n.dr)E(i,n.kw+': chýba smer otáčania DR+ / DR−');

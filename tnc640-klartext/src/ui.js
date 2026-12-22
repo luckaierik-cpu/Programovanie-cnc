@@ -1690,13 +1690,13 @@ const PATHF={
  CR:{t:'CR – kruh s polomerom',f:[Cf('X'),Cf('Y'),RAD,DRs,RC,FD,MM],o:['X','Y','RAD','DR','R','F','M'],d:{DR:'+'},help:'R+ = oblúk menší ako 180°, R− = väčší ako 180°.'},
  CT:{t:'CT – tangenciálny kruh',f:[Cf('X'),Cf('Y'),Cf('Z'),RC,FD,MM],o:['X','Y','Z','R','F','M'],help:'Oblúk plynulo nadväzuje na predchádzajúci prvok kontúry.'},
  RND:{t:'RND – zaoblenie rohu',f:[N('RAD','Polomer R'),FD],o:['RAD','F'],help:'Zaoblí roh medzi predchádzajúcim a nasledujúcim prvkom.'},
- CHF:{t:'CHF – skosenie',f:[N('LEN','Dĺžka')],o:[],help:'Skosenie rohu – dĺžka na každej strane.'},
+ CHF:{t:'CHF – skosenie',f:[N('LEN','Dĺžka'),FD],o:[],help:'Skosenie rohu – dĺžka na každej strane.'},
  LP:{t:'LP – polárna priamka',f:[Cf('PR','PR polomer'),Cf('PA','PA uhol'),Cf('Z'),RC,FD,MM],o:['PR','PA','Z','R','F','M'],help:'Priamka v polárnych súradniciach okolo pólu CC.'},
  CP:{t:'CP – polárny kruh / skrutkovica',f:[Cf('PA','PA uhol'),Cf('Z'),DRs,RC,FD,MM],o:['PA','Z','DR','R','F','M'],d:{DR:'+',PA:{v:'360',inc:true}},help:'Kruh okolo pólu CC; s IZ vznikne skrutkovica (helix).'}
 };
-const AMODES={APPR:{LT:['X','Y','Z','LEN','R','F'],LN:['X','Y','Z','LEN','R','F'],CT:['X','Y','Z','CCA','RAD','R','F'],LCT:['X','Y','Z','RAD','R','F']},DEP:{LT:['LEN','F'],LN:['LEN','F'],CT:['CCA','RAD','F'],LCT:['X','Y','Z','RAD','F']}};
+const AMODES={APPR:{LT:['X','Y','Z','LEN','R','F'],LN:['X','Y','Z','LEN','R','F'],CT:['X','Y','Z','CCA','RAD','R','F'],LCT:['X','Y','Z','RAD','R','F']},DEP:{LT:['LEN','F','M'],LN:['LEN','F','M'],CT:['CCA','RAD','F','M'],LCT:['X','Y','Z','RAD','F','M']}};
 const AHELP={LT:'priamka tangenciálne k prvému prvku, dĺžka LEN',LN:'priamka kolmo na prvý prvok, dĺžka LEN',CT:'kruhový oblúk o uhle CCA a polomere R',LCT:'priamka + tangenciálny oblúk s polomerom R'};
-const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN'),CCA:N('CCA','Uhol CCA'),RAD:N('RAD','Polomer R'),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD};
+const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN'),CCA:N('CCA','Uhol CCA'),RAD:N('RAD','Polomer R'),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD,M:MM};
 
 let F=null; // aktuálny formulár {spec,vals,edit:{a,n}}
 function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit};drawForm()}
@@ -1727,17 +1727,31 @@ function drawForm(){
   $('shF').innerHTML=`<div class="prev" id="prev"></div><div class="btns">${F.edit&&!s.noDel?'<button class="btn dng" id="fDel">Zmazať</button>':''}<button class="btn" id="fCan">Zrušiť</button><button class="btn pri" id="fOk">${F.edit?'Uložiť':'Vložiť'}</button></div>`;
   showSheet();updPrev();
   const first=$('shB').querySelector('input,textarea');if(first&&window.matchMedia('(min-width:900px)').matches)first.focus()}
-function build(){try{return F.spec.b(readForm())}catch(e){return null}}
+function build(){try{const r=F.spec.b(readForm());return r&&F.edit&&F.edit.old&&F.spec!==rawSpec?keepCmt(F.edit.old,r):r}catch(e){return null}}
+/* ---- poistka úprav: formulár nesmie potichu zahodiť nič, čo nepozná ---- */
+const cutCmt=l=>{let q=false;for(let i=0;i<l.length;i++){if(l[i]==='"')q=!q;else if(l[i]===';'&&!q)return[l.slice(0,i),l.slice(i)]}return[l,'']};
+/* tvar bloku na porovnanie: bez medzier a nepovinného +, pri dráhach nezáleží na poradí slov; slová, čísla ani poznámky sa nestratia */
+function blkKey(b){return b.split('\n').map(l=>{let[c,m]=cutCmt(l);c=c.replace(/\bF\s+(AUTO|MAX)\b/g,'F$1').replace(/([A-Z=(])\+(?=[\d.Q(])/g,'$1');
+    if(/^(L|LP|C|CP|CR|CT|CC|RND|CHF|FL|FLT|FC|FCT|FPOL|APPR|DEP|CYCL CALL)(?=\s|$)/.test(c))c=c.replace(/\b([A-Z]+)\s+(?=[+-]?[\d.])/g,'$1').split(/\s+/).filter(Boolean).sort().join(' ');else c=c.replace(/\s+/g,'');
+    return c+'|'+m.replace(/\s+/g,'')}).join('\n')}
+const sameBlk=(a,b)=>a.map(blkKey).join('\n')===b.map(blkKey).join('\n');
+/* poznámky pôvodných blokov sa vrátia k novým (cyklus 7 podľa osi, ostatné podľa čísla bloku) */
+const cmtKey=l=>{let m;if((m=/^CYCL DEF 7\.[1-9]\d*\s+I?([A-Z])/.exec(l)))return '7'+m[1];return(/^(CYCL DEF \d+\.\d+|BLK FORM 0\.\d)/.exec(l)||[''])[0]};
+function keepCmt(old,nw){return nw.map(x=>{if(x.includes('\n')||cutCmt(x)[1]||/^\*/.test(x))return x;const o=old.find(l=>!l.includes('\n')&&(nw.length+old.length===2||cmtKey(l)===cmtKey(x)));const c=o?cutCmt(o)[1]:'';return c?x+' '+c:x})}
+/* formulár sa otvorí, len ak z neho bez zmeny vznikne ten istý blok; inak priamy zápis */
+function editForm(spec,vals,ed){const old=blocks().slice(ed.a,ed.a+ed.n);const e=Object.assign({old},ed);let nw=null;try{nw=spec.b(vals)}catch(x){}
+  if(nw&&nw.length&&sameBlk(old,keepCmt(old,nw)))openForm(spec,vals,e);else openForm(rawSpec,{RAW:old.join('\n'),WHY:1},e)}
 function updPrev(){const r=build();const p=$('prev');if(!p)return;
   if(!r||!r.length){p.textContent='—';return}
   const errs=[];r.forEach(x=>{const n=parse(x);if(n.t==='unk'||(n.extra&&n.extra.length))errs.push(x.split('\n')[0])});
   p.innerHTML=r.map(x=>x.split('\n').map(hlLine).join('\n')).join('\n')+(errs.length?'\n<span style="color:var(--err)">✕ blok obsahuje neplatnú syntax</span>':'')}
 function okForm(){const r=build();if(!r||!r.length){toast('Vyplňte formulár');return}
-  if(F.spec.check){const m=F.spec.check(F.vals);if(m){toast(m);return}}
-  const ed=F.edit;hideSheet();if(ed)replaceRange(ed.a,ed.n,r);else insertAt(r);scrollSel()}
+  if(F.spec.check){let m;try{m=F.spec.check(F.vals)}catch(e){m='Neplatná hodnota: '+e.message}if(m){toast(m);return}}
+  const ed=F.edit;if(ed&&ed.old&&(F.spec===rawSpec?r.join('\n')===ed.old.join('\n'):sameBlk(ed.old,r))){hideSheet();return}// nič sa nezmenilo – pôvodný text ostáva do znaku
+  hideSheet();if(ed)replaceRange(ed.a,ed.n,r);else insertAt(r);scrollSel()}
 
 /* -- konkrétne formuláre -- */
-function pathSpec(kw){const P=PATHF[kw];return{t:P.t,help:P.help,f:P.f,b:v=>{if(kw==='CHF'){const l=String(v.LEN||'').trim();return l?['CHF '+l.replace(/^\+/,'')]:null}return[pathStr(kw,v,P.o)]}}}
+function pathSpec(kw){const P=PATHF[kw];return{t:P.t,help:P.help,f:P.f,b:v=>{if(kw==='CHF'){const l=String(v.LEN||'').trim();return l?['CHF '+l.replace(/^\+/,'')+(v.F?' F'+v.F:'')]:null}return[pathStr(kw,v,P.o)]}}}
 /* FK – voľné programovanie kontúr */
 const FKH={FL:'Priamka – zadajte len známe údaje (koncový bod, uhol AN, dĺžku LEN, rovnobežku PDX/PDY/D). Chýbajúce údaje dopočíta simulácia z ďalších prvkov.',
  FLT:'Priamka, ktorá plynulo (tangenciálne) nadväzuje na predchádzajúci prvok.',FC:'Kruhový oblúk – zadajte smer DR, polomer R, stred CCX/CCY alebo koncový bod, ak sú známe.',
@@ -1769,7 +1783,7 @@ function apprSpec(kw){return{t:kw==='APPR'?'APPR – nábeh na kontúru':'DEP �
 function toolSpec(){return{t:'TOOL CALL – vyvolanie nástroja',help:'Číslo alebo názov nástroja z tabuľky, os nástroja, otáčky S a posuv F.',
   f:[{k:'tools',t:'tools'},T('T','Nástroj',{h:'číslo (5) alebo názov v úvodzovkách ("FREZA_D10")',up:false}),SEG('ax','Os',[['Z','Z'],['X','X'],['Y','Y']]),N('S','Otáčky S'),N('F','Posuv F'),N('DL','DL'),N('DR','DR',{h:'Delta hodnoty dĺžky a polomeru (prídavok)'})],
   b:v=>{const t=String(v.T||'').trim();if(!t)return null;const tt=/^\d+$/.test(t)||/^QS?\d+$/i.test(t)||/^".*"$/.test(t)?t:'"'+t+'"';
-    const r=['TOOL CALL',tt,v.ax||'Z'];if(v.S)r.push('S'+String(v.S).replace(/^\+/,''));if(v.F)r.push('F'+String(v.F).replace(/^\+/,''));if(v.DL&&+v.DL!==0)r.push('DL'+sv(v.DL));if(v.DR&&+v.DR!==0)r.push('DR'+sv(v.DR));return[r.join(' ')]}}}
+    const r=['TOOL CALL',tt,v.ax||'Z'];if(v.S)r.push('S'+String(v.S).replace(/^\+/,''));if(v.F)r.push('F'+String(v.F).replace(/^\+/,''));if(sv(v.DL))r.push('DL'+sv(v.DL));if(sv(v.DR))r.push('DR'+sv(v.DR));return[r.join(' ')]}}}
 function tcallVals(n){return{T:n.tool,ax:n.ax||'Z',S:n.S,F:n.F,DL:n.DL?n.DL.replace(/^\+/,''):'',DR:n.DR?n.DR.replace(/^\+/,''):''}}
 const tdefSpec={t:'TOOL DEF – definícia nástroja',help:'Predvoľba nástroja (výmena nástroja vopred). Dĺžka L, polomer R a rádius rohu R2 sú voliteľné.',f:[T('T','Nástroj'),N('L','Dĺžka L'),N('R','Polomer R'),N('R2','Rádius rohu R2',{h:'0 = valcová, R2 = R guľová fréza'})],
   b:v=>{const t=String(v.T||'').trim();if(!t)return null;const r=['TOOL DEF',t];if(v.L)r.push('L'+sv(v.L));if(v.R)r.push('R'+sv(v.R));if(v.R2&&+v.R2!==0)r.push('R2'+sv(v.R2));return[r.join(' ')]}};
@@ -1778,12 +1792,15 @@ const blkSpec={t:'BLK FORM – polotovar',help:'Kváder polotovaru pre grafiku: 
   b:v=>{const c=(a,k)=>coordTok(a,v[k])||a+'+0';return['BLK FORM 0.1 '+(v.ax||'Z')+' '+['X','Y','Z'].map(a=>c(a,a+'1').replace(/^I/,'')).join(' '),'BLK FORM 0.2 '+['X','Y','Z'].map(a=>c(a,a+'2')).join(' ')]}};
 function blkVals(n1,n2){const v={ax:n1.ax};for(const a of['X','Y','Z']){if(n1.c[a])v[a+'1']={v:n1.c[a].v.replace(/^\+/,'')};if(n2&&n2.c[a])v[a+'2']={v:n2.c[a].v.replace(/^\+/,''),inc:n2.c[a].inc}}return v}
 const cHead=nr=>(CY[nr].g==='probe'?'TCH PROBE ':'CYCL DEF ')+nr+' '+CY[nr].n;
-function cycSpec(nr){const c=CY[nr];return{t:cHead(nr),help:CHELP[nr]||'',
-  f:[...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:QD[q][1],up:false}):N('Q'+q,'Q'+q,{q:1,h:(QD[q]?QD[q][1]:'')}))],
-  b:v=>{const ls=[cHead(nr)];for(const q of c.q){let x=String(v['Q'+q]==null?'':v['Q'+q]).trim();
-      if(typeof q==='string'){x=x.replace(/"/g,'');ls.push('Q'+q+'="'+x+'" ;'+qCmt(nr,q));continue}
-      x=x.replace(',','.');if(x==='')x=String(qDef(nr,q));ls.push('Q'+q+'='+sv(x)+' ;'+qCmt(nr,q))}return[ls.join('\n')]},
-  check:v=>{for(const q of c.q){if(typeof q==='string')continue;const x=String(v['Q'+q]||'').trim();if(x&&isNaN(val(sv(x.replace(',','.')),{})))return 'Q'+q+': neplatná hodnota'}return null}}}
+/* n = upravovaný blok: názov, poznámky a sada parametrov ostanú; chýbajúci parameter sa pridá, len ak ho používateľ vyplní */
+function cycSpec(nr,n){const c=CY[nr];const miss=q=>!!n&&n.q[qKey(q)]===undefined;const cm=q=>{const x=miss(q)||!n?qCmt(nr,q):n.qc[qKey(q)];return x?' ;'+x:''};
+  const h=q=>(miss(q)?'V programe chýba – vyplňte, len ak ho stroj pozná (predvolené '+String(qDef(nr,q)).replace(/"/g,'')+'). ':'')+(QD[q]?QD[q][1]:'');
+  return{t:cHead(nr),help:CHELP[nr]||'',
+  f:[...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:h(q),up:false}):N('Q'+q,'Q'+q,{q:1,h:h(q)}))],
+  b:v=>{const ls=[n?n.raw.split('\n')[0]:cHead(nr)];for(const q of c.q){let x=String(v['Q'+q]==null?'':v['Q'+q]).trim();if(x===''&&miss(q))continue;
+      if(typeof q==='string'){x=x.replace(/"/g,'');ls.push('Q'+q+'="'+x+'"'+cm(q));continue}
+      if(x==='')x=String(qDef(nr,q));ls.push('Q'+q+'='+qsv(x)+cm(q))}return[ls.join('\n')]},
+  check:v=>{for(const q of c.q){if(typeof q==='string')continue;const x=String(v['Q'+q]||'').trim();if(!x)continue;const w=qsv(x).trim();if(QWORD.test(w))continue;let r=NaN;try{r=val(w,{})}catch(e){}if(isNaN(r))return 'Q'+q+': neplatná hodnota „'+x+'“'}return null}}}
 const CHELP={224:'Prevedie text QS501 na kód DataMatrix a na každej tmavej bunke vykoná naposledy definovaný obrábací cyklus (napr. 200 s malou hĺbkou). Cyklus je aktívny hneď po definícii – netreba CYCL CALL. Q225/Q226 = ľavý dolný roh, začína sa ľavým horným riadkom.',
  276:'Ako cyklus 25, ale berie aj súradnice Z z podprogramu kontúry (3D kontúra). Pred ním CYCL DEF 14 a odporúčaný 270. Q1=0: jeden prechod po 3D kontúre.',
  1400:'Snímanie polohy jedného bodu v smere Q372 (±1 X, ±2 Y, ±3 Z). Snímacie cykly sa nesimulujú – kontroluje sa syntax a korekcia R0.',1401:'Snímanie stredu a priemeru diery alebo čapu (Q1115: 0 diera, 1 čap).',1402:'Snímanie stredu gule.',
@@ -1806,8 +1823,8 @@ function cycDefaults(nr){const v={};for(const q of CY[nr].q)v['Q'+q]=typeof q===
   if(CY[nr].g==='probe')return v;const p=lastCycQ();for(const q of[200,203,204])if(p[q]!==undefined&&CY[nr].q.includes(q))v['Q'+q]=p[q];return v}
 function lastCycQ(){const b=blocks();for(let i=Math.min(sel,b.length-1);i>=0;i--){const n=parse(b[i]);if(n.t==='cycdef'&&!n.probe){const o={};for(const q in n.q)o[q]=String(n.q[q]).replace(/^\+/,'');return o}}return{}}
 const strip=x=>String(x==null?'':x).trim().replace(/^\+/,'');
-function oldSpec(nr){
-  const head='CYCL DEF '+nr+'.0 '+OLD[nr];const t='CYCL DEF '+nr+' '+OLD[nr];
+function oldSpec(nr,h0){
+  const head=h0||'CYCL DEF '+nr+'.0 '+OLD[nr];const t='CYCL DEF '+nr+' '+OLD[nr];
   if(nr===7)return{t,help:'Posunie nulový bod. Zrušenie: X+0 Y+0 Z+0.',f:[Cf('X'),Cf('Y'),Cf('Z')],b:v=>{const r=[head];let k=1;for(const a of['X','Y','Z']){const x=coordTok(a,v[a]);if(x)r.push('CYCL DEF 7.'+(k++)+' '+x)}return r.length>1?r:null}};
   if(nr===8)return{t,help:'Zrkadlí os(i). Bez osí = zrušenie zrkadlenia.',f:[{k:'ax',t:'chk',lab:'Osi',opts:['X','Y','Z']}],b:v=>[head,'CYCL DEF 8.1 '+(v.ax||[]).join(' ')]};
   if(nr===10)return{t,help:'Natočí súradnicový systém okolo osi nástroja. ROT+0 = zrušenie.',f:[Cf('ROT','Uhol ROT')],b:v=>{const x=coordTok('ROT',v.ROT);return x?[head,'CYCL DEF 10.1 '+x]:null}};
@@ -1818,7 +1835,7 @@ function oldSpec(nr){
   if(nr===12)return{t,help:'Z programu sa stane obrábací cyklus – volá sa CYCL CALL alebo M99.',f:[T('PGM','Program',{h:'napr. TNC:\\nc_prog\\KAPSA.H',up:false})],b:v=>v.PGM?[head,'CYCL DEF 12.1 PGM '+String(v.PGM).trim()]:null};
   if(nr===13)return{t,help:'Orientované zastavenie vretena (M19) na uhol.',f:[N('A','Uhol')],b:v=>[head,'CYCL DEF 13.1 ANGLE '+strip(v.A||'0')]};
   if(nr===14)return{t,help:'Zoznam podprogramov kontúry pre SL cykly. Prvá kontúra = kapsa, ďalšie = ostrovy (alebo podľa RL/RR a smeru).',f:[T('L','Návestia',{h:'čísla LBL oddelené medzerou, napr. 1 2 3'})],
-    b:v=>{const l=String(v.L||'').trim().split(/[\s,/]+/).filter(Boolean);return l.length?[head,'CYCL DEF 14.1 CONTOUR LABEL'+l.join(' /')]:null}};
+    b:v=>{const l=String(v.L||'').trim().split(/[\s,/]+/).filter(Boolean);return l.length?[head,'CYCL DEF 14.1 '+(v.PRE||'CONTOUR LABEL')+l.join(' /')]:null}};
   if(nr===19)return{t,help:'Naklopenie roviny (starší spôsob, odporúča sa PLANE). Hodnoty 0 = zrušenie.',f:[N('A','A'),N('B','B'),N('C','C')],b:v=>{const r=['A','B','C'].filter(a=>strip(v[a])!=='').map(a=>a+sv(v[a]));return r.length?[head,'CYCL DEF 19.1 '+r.join(' ')]:[head,'CYCL DEF 19.1']}};
   if(nr===32)return{t,help:'Tolerancia dráhy pri obrábaní kontúr (HSC). T bez hodnoty = zrušenie.',f:[N('TT','Tolerancia T'),SEG('HSC','Režim',[['0','0 – dokončenie'],['1','1 – hrubovanie']]),N('TA','Tolerancia rot. osí TA')],
     b:v=>{const r=[head,'CYCL DEF 32.1 T'+strip(v.TT)];if(v.TT)r.push('CYCL DEF 32.2 HSC-MODE:'+(v.HSC||'0')+(v.TA?' TA'+strip(v.TA):''));return r}};
@@ -1832,9 +1849,9 @@ function oldVals(g){const v={};for(const s of g.subs){const r=s.rest;let m;
   if(g.nr===11&&(m=/SCL\s*(.+)$/.exec(r)))v.SCL=m[1];
   if(g.nr===26){for(const a of['X','Y','Z']){m=new RegExp('(?:^|\\s)'+a+'\\s*([\\d.]+)').exec(r);if(m)v[a]=m[1]}if((m=/CCX\s*([+-]?[\d.]+)/.exec(r)))v.CCX=strip(m[1]);if((m=/CCY\s*([+-]?[\d.]+)/.exec(r)))v.CCY=strip(m[1])}
   if(g.nr===9&&(m=/(?:V\.CAS|DWELL)\s*(.+)$/.exec(r)))v.VT=m[1];
-  if(g.nr===12&&(m=/PGM\s*(.+)$/.exec(r)))v.PGM=m[1];
+  if(g.nr===12&&(m=/PGM\s*(.+)$/.exec(cutCmt(s.raw)[0].trim())))v.PGM=m[1];
   if(g.nr===13&&(m=/ANGLE\s*(.+)$/.exec(r)))v.A=m[1];
-  if(g.nr===14&&(m=/^(?:CONTOUR\s*LABEL|KONTUR\s*-?\s*LABEL|LBL\s+OBRYSU|LBL\s+KONTURY|LABEL|LBL)\s*(.+)$/.exec(r.trim())))v.L=m[1].split('/').map(x=>x.trim()).join(' ');
+  if(g.nr===14&&(m=/^((?:CONTOUR\s*LABEL|KONTUR\s*-?\s*LABEL|LBL\s+OBRYSU|LBL\s+KONTURY|LABEL|LBL)\s*)(.+)$/.exec(r.trim())))v.PRE=m[1],v.L=m[2].split('/').map(x=>x.trim()).join(' ');
   if(g.nr===19)for(const a of['A','B','C']){m=new RegExp('\\b'+a+'([+-][\\d.]+)').exec(r);if(m)v[a]=strip(m[1])}
   if(g.nr===32&&s.sub===1&&(m=/T\s*(.*)$/.exec(r)))v.TT=m[1];
   if(g.nr===32&&s.sub===2){if((m=/HSC-MODE:\s*(\d)/.exec(r)))v.HSC=m[1];if((m=/TA\s*([\d.]+)/.exec(r)))v.TA=m[1]}}return v}
@@ -1875,11 +1892,15 @@ const qSpec={t:'Q-parameter – vzorec',help:'Priradenie hodnoty alebo vzorca. F
 const fnSpec={t:'FN 9–12 – podmienený skok',f:[SEG('fn','Podmienka',[['9','= (EQU)'],['10','≠ (NE)'],['11','> (GT)'],['12','< (LT)']]),T('A','Hodnota 1',{h:'napr. Q1'}),T('B','Hodnota 2',{h:'napr. 10 alebo Q2'}),T('L','Skoč na LBL')],
   b:v=>{const op={9:'EQU',10:'NE',11:'GT',12:'LT'}[v.fn];if(!v.A||!v.B||!v.L)return null;return['FN '+v.fn+': IF '+sv(v.A).toUpperCase()+' '+op+' '+sv(v.B).toUpperCase()+' GOTO LBL '+String(v.L).trim()]}};
 const cmtSpec={t:'; Komentár',f:[T('C','Text',{up:false})],b:v=>v.C?['; '+v.C]:null};
-const headSpec={t:'* Nadpis sekcie',f:[T('C','Text')],b:v=>v.C?['* - '+String(v.C).toUpperCase()]:null};
+const headSpec={t:'* Nadpis sekcie',f:[T('C','Text')],b:v=>v.C?[v.PRE?v.PRE+v.C:'* - '+String(v.C).toUpperCase()]:null};
 const stopSpec={t:'STOP – zastavenie programu',f:[MM],b:v=>[pathStr('STOP',v,['M'])]};
-const rawSpec={t:'Blok – priamy zápis',help:'Zapíšte blok v syntaxi Klartext bez čísla bloku. Parametre cyklu na samostatných riadkoch.',noDel:false,f:[{k:'RAW',t:'area',lab:'Text bloku'}],
-  b:v=>{const t=String(v.RAW||'').replace(/\r/g,'').split('\n').map(s=>s.trim().replace(/\s*~$/,'')).filter(Boolean);if(!t.length)return null;
-    const out=[];for(const l of t){if(/^Q\d+\s*=/.test(l)&&out.length&&/^CYCL DEF \d+(\s|$)/.test(out[out.length-1].split('\n')[0])&&!/^CYCL DEF \d+\./.test(out[out.length-1]))out[out.length-1]+='\n'+l;else out.push(l.replace(/^\d+\s+/,''))}return out}};
+const rawSpec={t:'Blok – priamy zápis',help:'Zapíšte blok v syntaxi Klartext bez čísla bloku. Parametre cyklu na samostatných riadkoch.',noDel:false,
+  f:v=>[...(v.WHY?[{k:'WHY',t:'note',lab:'Formulár by časť tohto bloku stratil (napr. údaj, ktorý nepozná), preto ho upravujete ako text.'}]:[]),{k:'RAW',t:'area',lab:'Text bloku'}],
+  b:v=>{const src=String(v.RAW||'').replace(/\r/g,'');if(/~\s*$/m.test(src)){const r=importText(src);return r.length?r:null}
+    const out=[];for(const l0 of src.split('\n')){const l=l0.trim();if(!l)continue;const h=out.length?out[out.length-1].split('\n')[0]:'';
+      // parametre patria k cyklu alebo sonde, vzory k PATTERN DEF
+      if((/^QS?\d+\s*=/i.test(l)&&/^(CYCL DEF|TCH PROBE) \d+(\s|$)/.test(h))||(/^(POS|ROW|PAT|FRAME|CIRC|PITCHCIRC)\d/i.test(l)&&/^PATTERN DEF/.test(h)))out[out.length-1]+='\n'+l;else out.push(l.replace(/^\d+\s+/,''))}
+    return out.length?out:null}};
 /* šablóny */
 const gStart={t:'Šablóna – štart s nástrojom',help:'Vyvolá nástroj, odjazd do bezpečnej výšky a zapnutie vretena.',f:[{k:'tools',t:'tools'},T('T','Nástroj'),N('S','Otáčky S'),N('F','Posuv F'),N('ZS','Bezpečná výška Z'),SEG('M','Vreteno',[['3','M3'],['13','M13 (+chlad.)'],['4','M4']])],
   b:v=>{if(!v.T)return null;return[`TOOL CALL ${v.T} Z S${v.S||1000} F${v.F||300}`,`L Z${sv(v.ZS||'100')} R0 FMAX M${v.M||3}`]}};
@@ -1918,26 +1939,26 @@ function editBlock(i){
   const one={a:i,n:1};
   if(n.t==='begin'){openPgmProps();return}
   if(n.t==='end'){toast('END PGM sa upravuje automaticky podľa BEGIN PGM');return}
-  if(n.t==='path'&&PATHF[n.kw]&&!n.extra.length&&!hasOther(n)){openForm(pathSpec(n.kw),tokPathVals(n),one);return}
-  if(n.t==='appr'&&AMODES[n.kw][n.mode]&&!n.extra.length){const v=tokPathVals(n);v.mode=n.mode;openForm(apprSpec(n.kw),v,one);return}
-  if(n.t==='fk'&&!(n.extra||[]).length&&!(n.unsup||[]).length){openForm(fkSpec,fkVals(n),one);return}
-  if(n.t==='tcall'&&!n.extra.length&&!n.DR2){openForm(toolSpec(),tcallVals(n),one);return}
-  if(n.t==='tdef'){openForm(tdefSpec,{T:n.tool,L:n.L,R:n.R,R2:n.R2},one);return}
-  if(n.t==='blk1'||n.t==='blk2'){const a=n.t==='blk1'?i:i-1;const n1=parse(b[a]||''),n2=parse(b[a+1]||'');if(n1.t==='blk1'&&n2.t==='blk2'){openForm(blkSpec,blkVals(n1,n2),{a,n:2});return}}
-  if(n.t==='cycdef'&&CY[n.n]&&(CY[n.n].g==='probe')===!!n.probe&&Object.keys(n.q).every(q=>CY[n.n].q.map(qKey).includes(q))){openForm(cycSpec(n.n),cycVals(n),one);return}
-  if(n.t==='oldcyc'&&OLD[n.n]){const g=oldGroup(i);if(g){openForm(oldSpec(g.nr),oldVals(g),{a:g.a,n:g.n});return}}
-  if(n.t==='ccall'&&!n.extra.length){openForm(ccallSpec,tokPathVals(n),one);return}
-  if(n.t==='ccallpos'&&!n.extra.length){openForm(ccallPosSpec,tokPathVals(n),one);return}
-  if(n.t==='ccallpat'&&!n.extra.length){openForm(ccallPatSpec,tokPathVals(n),one);return}
-  if(n.t==='selpat'){openForm(selpatSpec,{file:n.file},one);return}
-  if(n.t==='patdef'){const v=patVals(n);if(v){openForm(patdefSpec,v,one);return}}
-  if(n.t==='lbl'){openForm(lblSpec,{L:n.lbl},one);return}
-  if(n.t==='call'){openForm(callSpec,{L:n.lbl,REP:n.rep||''},one);return}
-  if(n.t==='qset'){openForm(qSpec,{Q:n.q,E:n.expr},one);return}
-  if(n.t==='comment'){openForm(cmtSpec,{C:b[i].replace(/^\s*;\s?/,'')},one);return}
-  if(n.t==='head'){openForm(headSpec,{C:b[i].replace(/^\s*\*\s*-?\s*/,'')},one);return}
-  if(n.t==='stop'&&!n.extra.length){openForm(stopSpec,tokPathVals(n),one);return}
-  openForm(rawSpec,{RAW:b[i]},one)}
+  if(n.t==='path'&&PATHF[n.kw]&&!n.extra.length&&!hasOther(n)){editForm(pathSpec(n.kw),tokPathVals(n),one);return}
+  if(n.t==='appr'&&AMODES[n.kw][n.mode]&&!n.extra.length){const v=tokPathVals(n);v.mode=n.mode;editForm(apprSpec(n.kw),v,one);return}
+  if(n.t==='fk'&&!(n.extra||[]).length&&!(n.unsup||[]).length){editForm(fkSpec,fkVals(n),one);return}
+  if(n.t==='tcall'&&!n.extra.length&&!n.DR2){editForm(toolSpec(),tcallVals(n),one);return}
+  if(n.t==='tdef'){editForm(tdefSpec,{T:n.tool,L:n.L,R:n.R,R2:n.R2},one);return}
+  if(n.t==='blk1'||n.t==='blk2'){const a=n.t==='blk1'?i:i-1;const n1=parse(b[a]||''),n2=parse(b[a+1]||'');if(n1.t==='blk1'&&n2.t==='blk2'){editForm(blkSpec,blkVals(n1,n2),{a,n:2});return}}
+  if(n.t==='cycdef'&&CY[n.n]&&(CY[n.n].g==='probe')===!!n.probe&&Object.keys(n.q).every(q=>CY[n.n].q.map(qKey).includes(q))){editForm(cycSpec(n.n,n),cycVals(n),one);return}
+  if(n.t==='oldcyc'&&OLD[n.n]){const g=oldGroup(i);if(g){editForm(oldSpec(g.nr,cutCmt(b[g.a])[0].trim()),oldVals(g),{a:g.a,n:g.n});return}}
+  if(n.t==='ccall'&&!n.extra.length){editForm(ccallSpec,tokPathVals(n),one);return}
+  if(n.t==='ccallpos'&&!n.extra.length){editForm(ccallPosSpec,tokPathVals(n),one);return}
+  if(n.t==='ccallpat'&&!n.extra.length){editForm(ccallPatSpec,tokPathVals(n),one);return}
+  if(n.t==='selpat'){editForm(selpatSpec,{file:n.file},one);return}
+  if(n.t==='patdef'){const v=patVals(n);if(v){editForm(patdefSpec,v,one);return}}
+  if(n.t==='lbl'){editForm(lblSpec,{L:n.lbl},one);return}
+  if(n.t==='call'){editForm(callSpec,{L:n.lbl,REP:n.rep||''},one);return}
+  if(n.t==='qset'){editForm(qSpec,{Q:n.q,E:n.expr},one);return}
+  if(n.t==='comment'){editForm(cmtSpec,{C:b[i].replace(/^\s*;\s?/,'')},one);return}
+  if(n.t==='head'){editForm(headSpec,{PRE:/^\s*\*\s*-?\s*/.exec(b[i])[0],C:b[i].replace(/^\s*\*\s*-?\s*/,'')},one);return}
+  if(n.t==='stop'&&!n.extra.length){editForm(stopSpec,tokPathVals(n),one);return}
+  openForm(rawSpec,{RAW:b[i]},Object.assign({old:[b[i]]},one))}
 function hasOther(n){return Object.keys(n.c||{}).some(a=>!['X','Y','Z','PR','PA'].includes(a))}
 
 /* ================= vlastnosti programu, programy, nástroje, menu ================= */
