@@ -193,7 +193,8 @@ function importText(txt){
     const qn=isQ?/^QS?(\d+)/i.exec(l)[1]:null;const own=inCyc&&isQ&&(!CY[inCyc]||CY[inCyc].q.map(String).includes(qn)||CY[inCyc].q.map(String).includes('S'+qn));
     if(cont||(own&&!usedTilde)){out[out.length-1]+='\n'+l.replace(/\s*~\s*$/,'');const was=cont;cont=/~\s*$/.test(l);if(was&&!cont)inCyc=false;continue}
     l=l.replace(/^N?\d+\s+/,'');
-    cont=/~\s*$/.test(l);l=l.replace(/\s*~\s*$/,'');
+    // ~ na konci poznámky alebo nadpisu je len text; pokračovanie riadka platí pre cykly, sondu, PATTERN DEF a bloky bez poznámky
+    cont=/~\s*$/.test(l)&&!/^[;*]/.test(l)&&(!l.includes(';')||/^(?:CYCL DEF\s+\d+(?!\.|\d)|TCH PROBE\s+\d+(?!\.|\d)|PATTERN DEF)/i.test(l));if(cont)l=l.replace(/\s*~\s*$/,'');
     const cm=/^(?:CYCL DEF|TCH PROBE)\s+(\d+)(\s|$)/.exec(l);inCyc=cm&&!/^CYCL DEF\s+\d+\.\d/.test(l)?+cm[1]:false;usedTilde=cont;
     out.push(l)
   }
