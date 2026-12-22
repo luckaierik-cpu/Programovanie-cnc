@@ -1665,9 +1665,9 @@ const SEG=(k,lab,opts,o)=>Object.assign({k,t:'seg',lab,opts},o||{});
 const RC=SEG('R','Korekcia',[['','—'],['R0','R0'],['RL','RL'],['RR','RR']],{h:'RL = nástroj vľavo od kontúry, RR = vpravo, R0 = bez korekcie'});
 const RC0=SEG('R','Korekcia',[['','—'],['R0','R0']]);
 const FD={k:'F',t:'feed',lab:'Posuv F',h:'mm/min; FMAX = rýchloposuv (len v tomto bloku)'};
-const MM=T('M','M funkcia',{h:'napr. 3 (vreteno CW), 8 (chladenie), 99 (volanie cyklu), 30 (koniec). Viac: „3 8“'});
+const MM=T('M','M funkcia',{h:'napr. 3 (vreteno CW), 8 (chladenie), 99 (volanie cyklu), 30 (koniec). Viac: „3 8“',m:1});
 const DRs=SEG('DR','Smer',[['+','DR+ proti hod.'],['-','DR− v smere hod.']]);
-const RAD=N('RAD','Polomer R',{sign:1});
+const RAD=N('RAD','Polomer R',{sign:1,req:1});
 function tokPathVals(n){const v={};for(const a of['X','Y','Z','PR','PA'])if(n.c&&n.c[a])v[a]={v:n.c[a].v.replace(/^\+/,''),inc:n.c[a].inc};
   if(n.rc)v.R=n.rc;if(n.rad)v.RAD=n.rad.replace(/^\+/,'');if(n.dr)v.DR=n.dr;if(n.f)v.F=n.f;if(n.m&&n.m.length)v.M=n.m.join(' ');if(n.len)v.LEN=n.len.replace(/^\+/,'');if(n.cca)v.CCA=n.cca.replace(/^\+/,'');return v}
 function coordTok(a,c){if(!c||c.v===undefined||String(c.v).trim()==='')return null;const s=sv(c.v);return (c.inc?'I':'')+a+s}
@@ -1689,14 +1689,14 @@ const PATHF={
  C:{t:'C – kruh okolo CC',f:[Cf('X'),Cf('Y'),Cf('Z'),DRs,RC,FD,MM],o:['X','Y','Z','DR','R','F','M'],d:{DR:'+'},help:'Kruhový oblúk okolo stredu CC do koncového bodu. Koncový bod = štart → celý kruh.'},
  CR:{t:'CR – kruh s polomerom',f:[Cf('X'),Cf('Y'),RAD,DRs,RC,FD,MM],o:['X','Y','RAD','DR','R','F','M'],d:{DR:'+'},help:'R+ = oblúk menší ako 180°, R− = väčší ako 180°.'},
  CT:{t:'CT – tangenciálny kruh',f:[Cf('X'),Cf('Y'),Cf('Z'),RC,FD,MM],o:['X','Y','Z','R','F','M'],help:'Oblúk plynulo nadväzuje na predchádzajúci prvok kontúry.'},
- RND:{t:'RND – zaoblenie rohu',f:[N('RAD','Polomer R'),FD],o:['RAD','F'],help:'Zaoblí roh medzi predchádzajúcim a nasledujúcim prvkom.'},
- CHF:{t:'CHF – skosenie',f:[N('LEN','Dĺžka'),FD],o:[],help:'Skosenie rohu – dĺžka na každej strane.'},
+ RND:{t:'RND – zaoblenie rohu',f:[N('RAD','Polomer R',{req:1}),FD],o:['RAD','F'],help:'Zaoblí roh medzi predchádzajúcim a nasledujúcim prvkom.'},
+ CHF:{t:'CHF – skosenie',f:[N('LEN','Dĺžka',{req:1}),FD],o:[],help:'Skosenie rohu – dĺžka na každej strane.'},
  LP:{t:'LP – polárna priamka',f:[Cf('PR','PR polomer'),Cf('PA','PA uhol'),Cf('Z'),RC,FD,MM],o:['PR','PA','Z','R','F','M'],help:'Priamka v polárnych súradniciach okolo pólu CC.'},
  CP:{t:'CP – polárny kruh / skrutkovica',f:[Cf('PA','PA uhol'),Cf('Z'),DRs,RC,FD,MM],o:['PA','Z','DR','R','F','M'],d:{DR:'+',PA:{v:'360',inc:true}},help:'Kruh okolo pólu CC; s IZ vznikne skrutkovica (helix).'}
 };
 const AMODES={APPR:{LT:['X','Y','Z','LEN','R','F'],LN:['X','Y','Z','LEN','R','F'],CT:['X','Y','Z','CCA','RAD','R','F'],LCT:['X','Y','Z','RAD','R','F']},DEP:{LT:['LEN','F','M'],LN:['LEN','F','M'],CT:['CCA','RAD','F','M'],LCT:['X','Y','Z','RAD','F','M']}};
 const AHELP={LT:'priamka tangenciálne k prvému prvku, dĺžka LEN',LN:'priamka kolmo na prvý prvok, dĺžka LEN',CT:'kruhový oblúk o uhle CCA a polomere R',LCT:'priamka + tangenciálny oblúk s polomerom R'};
-const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN'),CCA:N('CCA','Uhol CCA'),RAD:N('RAD','Polomer R'),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD,M:MM};
+const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN',{req:1}),CCA:N('CCA','Uhol CCA',{req:1}),RAD:N('RAD','Polomer R',{req:1}),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD,M:MM};
 
 let F=null; // aktuálny formulár {spec,vals,edit:{a,n}}
 function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit};drawForm()}
@@ -1719,7 +1719,7 @@ function fields(){return typeof F.spec.f==='function'?F.spec.f(F.vals):F.spec.f}
 function readForm(){const v=F.vals;for(const f of fields()){const el=$('f_'+f.k);
   if(f.t==='coord'){v[f.k]=Object.assign({},v[f.k]||{},{v:el.value.trim()})}
   else if(f.t==='num'||f.t==='text'||f.t==='area')v[f.k]=el.value;
-  else if(f.t==='feed'){if(el.value.trim()!=='')v.F=el.value.trim().replace(',','.');else if(v.F!=='MAX'&&v.F!=='AUTO')v.F=''}}
+  else if(f.t==='feed'){if(el.value.trim()!=='')v.F=el.value.trim();else if(v.F!=='MAX'&&v.F!=='AUTO')v.F=''}}
   return v}
 function drawForm(){
   const s=F.spec;$('shT').textContent=s.t;
@@ -1727,11 +1727,24 @@ function drawForm(){
   $('shF').innerHTML=`<div class="prev" id="prev"></div><div class="btns">${F.edit&&!s.noDel?'<button class="btn dng" id="fDel">Zmazať</button>':''}<button class="btn" id="fCan">Zrušiť</button><button class="btn pri" id="fOk">${F.edit?'Uložiť':'Vložiť'}</button></div>`;
   showSheet();updPrev();
   const first=$('shB').querySelector('input,textarea');if(first&&window.matchMedia('(min-width:900px)').matches)first.focus()}
-function build(){try{const r=F.spec.b(readForm());return r&&F.edit&&F.edit.old&&F.spec!==rawSpec?keepCmt(F.edit.old,r):r}catch(e){return null}}
+/* hodnoty formulára s overenými číslami: {v} pre stavbu bloku, err = prvé neplatné pole, miss = prvé povinné prázdne pole */
+function normVals(spec,vals){const v=Object.assign({},vals);let err=null,miss=null;const bad=(f,m)=>{if(!err)err={k:f.k,m:f.lab+': '+m}};
+  for(const f of(typeof spec.f==='function'?spec.f(vals):spec.f)){const co=f.t==='coord',x=co?(vals[f.k]||{}).v:vals[f.k];const has=x!=null&&String(x).trim()!=='';
+    if(f.req&&!has&&!miss)miss={k:f.k,m:f.lab+': vyplňte hodnotu (prázdne pole nie je 0)'};
+    if(!has)continue;
+    if(co||f.t==='num'){const r=numIn(x,f);if(r.e)bad(f,r.e);else v[f.k]=co?Object.assign({},vals[f.k],{v:r.v}):r.v}
+    else if(f.t==='feed'){const w=String(x).trim().toUpperCase();if(/^(MAX|AUTO)$/.test(w)){v[f.k]=w;continue}const u=/^[UZ]/.test(w)?w[0]:'';const r=numIn(u?w.slice(1):x,{pos:1});if(r.e||r.v==='')bad(f,r.e||'neplatné číslo „'+x+'“');else v[f.k]=u+r.v}
+    else if(f.m){if(!/^M?\d{1,3}([\s,]+M?\d{1,3})*$/i.test(String(x).trim()))bad(f,'neplatná hodnota „'+x+'“, napr. 3 alebo 3 8')}
+    else if(f.expr){const r=exprOk(x);if(r)bad(f,r+' (zadané „'+x+'“)');else v[f.k]=dec(String(x))}
+    else if(f.code)v[f.k]=dec(String(x))}
+  return{v,err,miss}}
+function build(){F.err=F.miss=null;try{const z=normVals(F.spec,readForm());F.err=z.err;F.miss=z.miss;if(z.err||z.miss)return null;const r=F.spec.b(z.v);
+  if(r&&F.spec.check){const m=F.spec.check(z.v,r);if(m){F.err={m};return null}}
+  if(r&&F.spec!==rawSpec)for(const x of r){const n=parse(x),b=badNum(x);if(b||n.t==='unk'||(n.extra&&n.extra.length)){F.err={m:'Neplatný zápis: '+(b||(n.extra||[]).join(' ')||x.split('\n')[0])};return null}}
+  return r&&F.edit&&F.edit.old&&F.spec!==rawSpec?keepCmt(F.edit.old,r):r}catch(e){F.err={m:'Neplatná hodnota: '+e.message};return null}}
 /* ---- poistka úprav: formulár nesmie potichu zahodiť nič, čo nepozná ---- */
-const cutCmt=l=>{let q=false;for(let i=0;i<l.length;i++){if(l[i]==='"')q=!q;else if(l[i]===';'&&!q)return[l.slice(0,i),l.slice(i)]}return[l,'']};
 /* tvar bloku na porovnanie: bez medzier a nepovinného +, pri dráhach nezáleží na poradí slov; slová, čísla ani poznámky sa nestratia */
-function blkKey(b){return b.split('\n').map(l=>{let[c,m]=cutCmt(l);c=c.replace(/\bF\s+(AUTO|MAX)\b/g,'F$1').replace(/([A-Z=(])\+(?=[\d.Q(])/g,'$1');
+function blkKey(b){return b.split('\n').map(l=>{let[c,m]=cutCmt(decLine(l));c=c.replace(/\bF\s+(AUTO|MAX)\b/g,'F$1').replace(/([A-Z=(])\+(?=[\d.Q(])/g,'$1');
     if(/^(L|LP|C|CP|CR|CT|CC|RND|CHF|FL|FLT|FC|FCT|FPOL|APPR|DEP|CYCL CALL)(?=\s|$)/.test(c))c=c.replace(/\b([A-Z]+)\s+(?=[+-]?[\d.])/g,'$1').split(/\s+/).filter(Boolean).sort().join(' ');else c=c.replace(/\s+/g,'');
     return c+'|'+m.replace(/\s+/g,'')}).join('\n')}
 const sameBlk=(a,b)=>a.map(blkKey).join('\n')===b.map(blkKey).join('\n');
@@ -1739,15 +1752,16 @@ const sameBlk=(a,b)=>a.map(blkKey).join('\n')===b.map(blkKey).join('\n');
 const cmtKey=l=>{let m;if((m=/^CYCL DEF 7\.[1-9]\d*\s+I?([A-Z])/.exec(l)))return '7'+m[1];return(/^(CYCL DEF \d+\.\d+|BLK FORM 0\.\d)/.exec(l)||[''])[0]};
 function keepCmt(old,nw){return nw.map(x=>{if(x.includes('\n')||cutCmt(x)[1]||/^\*/.test(x))return x;const o=old.find(l=>!l.includes('\n')&&(nw.length+old.length===2||cmtKey(l)===cmtKey(x)));const c=o?cutCmt(o)[1]:'';return c?x+' '+c:x})}
 /* formulár sa otvorí, len ak z neho bez zmeny vznikne ten istý blok; inak priamy zápis */
-function editForm(spec,vals,ed){const old=blocks().slice(ed.a,ed.a+ed.n);const e=Object.assign({old},ed);let nw=null;try{nw=spec.b(vals)}catch(x){}
+function editForm(spec,vals,ed){const old=blocks().slice(ed.a,ed.a+ed.n);const e=Object.assign({old},ed);let nw=null;try{const z=normVals(spec,vals);if(!z.err&&!z.miss)nw=spec.b(z.v)}catch(x){}
   if(nw&&nw.length&&sameBlk(old,keepCmt(old,nw)))openForm(spec,vals,e);else openForm(rawSpec,{RAW:old.join('\n'),WHY:1},e)}
 function updPrev(){const r=build();const p=$('prev');if(!p)return;
-  if(!r||!r.length){p.textContent='—';return}
+  for(const f of fields()){const el=$('f_'+f.k);if(el&&el.setAttribute)el.setAttribute('aria-invalid',F.err&&F.err.k===f.k?'true':'false')}
+  if(!r||!r.length){if(F.err||F.miss)p.innerHTML='<span style="color:var(--'+(F.err?'err':'mut')+')">'+(F.err?'✕ ':'')+esc((F.err||F.miss).m)+'</span>';else p.textContent='—';return}
   const errs=[];r.forEach(x=>{const n=parse(x);if(n.t==='unk'||(n.extra&&n.extra.length))errs.push(x.split('\n')[0])});
   p.innerHTML=r.map(x=>x.split('\n').map(hlLine).join('\n')).join('\n')+(errs.length?'\n<span style="color:var(--err)">✕ blok obsahuje neplatnú syntax</span>':'')}
-function okForm(){const r=build();if(!r||!r.length){toast('Vyplňte formulár');return}
-  if(F.spec.check){let m;try{m=F.spec.check(F.vals)}catch(e){m='Neplatná hodnota: '+e.message}if(m){toast(m);return}}
-  const ed=F.edit;if(ed&&ed.old&&(F.spec===rawSpec?r.join('\n')===ed.old.join('\n'):sameBlk(ed.old,r))){hideSheet();return}// nič sa nezmenilo – pôvodný text ostáva do znaku
+function okForm(){const ed=F.edit;if(ed&&ed.old&&F.spec===rawSpec&&String(readForm().RAW).trim()===ed.old.join('\n').trim()){hideSheet();return}
+  const r=build();if(!r||!r.length){const x=F.err||F.miss;toast(x?x.m+' – neuložené':'Vyplňte formulár');if(x&&x.k){const el=$('f_'+x.k);if(el){el.setAttribute('aria-invalid','true');el.focus()}}return}
+  if(ed&&ed.old&&F.spec!==rawSpec&&sameBlk(ed.old,r)){hideSheet();return}// nič sa nezmenilo – pôvodný text ostáva do znaku
   hideSheet();if(ed)replaceRange(ed.a,ed.n,r);else insertAt(r);scrollSel()}
 
 /* -- konkrétne formuláre -- */
@@ -1758,11 +1772,11 @@ const FKH={FL:'Priamka – zadajte len známe údaje (koncový bod, uhol AN, dĺ
  FCT:'Kruhový oblúk, ktorý tangenciálne nadväzuje na predchádzajúci prvok.',FPOL:'Pól pre FK (pre polárne údaje PR/PA a CCPR/CCPA).',FSELECT:'Výber z viacerých možných riešení FK (číslo podľa grafiky na stroji, poradie v simulácii je odvodené z príručky).'};
 const fkSpec={t:'FK – voľné programovanie kontúr',
   f:v=>{const kw=v.kw||'FL',arc=kw==='FC'||kw==='FCT';const seg=SEG('kw','Prvok',[['FL','FL'],['FLT','FLT'],['FC','FC'],['FCT','FCT'],['FPOL','FPOL'],['FSELECT','FSELECT']],{h:FKH[kw]});
-    if(kw==='FSELECT')return[seg,N('SEL','Riešenie č.',{q:1})];if(kw==='FPOL')return[seg,Cf('X'),Cf('Y')];
-    const ex=T('EXTRA','Ďalšie údaje',{h:'napr. CLSD+ / CLSD−, IAN+30, PAR10 DP20, CCPR+20 CCPA+45, P1X… P1Y…, RX/RAN sa v simulácii neuvažujú'});
-    return arc?[seg,Cf('X'),Cf('Y'),DRs,N('RAD','Polomer R',{sign:1}),Cf('CCX','Stred CCX'),Cf('CCY','Stred CCY'),ex,RC,FD,MM]
-      :[seg,Cf('X'),Cf('Y'),N('AN','Uhol AN'),N('LEN','Dĺžka LEN',{sign:1}),Cf('PDX','Bod rovnobežky PDX'),Cf('PDY','Bod rovnobežky PDY'),N('D','Vzdialenosť D',{sign:1}),ex,RC,FD,MM]},
-  b:v=>{const kw=v.kw||'FL';if(kw==='FSELECT')return['FSELECT '+Math.max(1,parseInt(v.SEL)||1)];
+    if(kw==='FSELECT')return[seg,N('SEL','Riešenie č.',{q:1,int:1,plain:1,req:1})];if(kw==='FPOL')return[seg,Cf('X'),Cf('Y')];
+    const ex=T('EXTRA','Ďalšie údaje',{h:'napr. CLSD+ / CLSD−, IAN+30, PAR10 DP20, CCPR+20 CCPA+45, P1X… P1Y…, RX/RAN sa v simulácii neuvažujú',code:1});
+    return arc?[seg,Cf('X'),Cf('Y'),DRs,N('RAD','Polomer R',{sign:1,pos:1}),Cf('CCX','Stred CCX'),Cf('CCY','Stred CCY'),ex,RC,FD,MM]
+      :[seg,Cf('X'),Cf('Y'),N('AN','Uhol AN'),N('LEN','Dĺžka LEN',{sign:1,pos:1}),Cf('PDX','Bod rovnobežky PDX'),Cf('PDY','Bod rovnobežky PDY'),N('D','Vzdialenosť D',{sign:1,pos:1}),ex,RC,FD,MM]},
+  b:v=>{const kw=v.kw||'FL';if(kw==='FSELECT')return['FSELECT '+v.SEL];
     const t=[kw];const num=x=>x!==undefined&&x!==null&&String(x).trim()!=='';const ct=k=>{const s=coordTok(k,v[k]);if(s)t.push(s)};ct('X');ct('Y');if(kw==='FPOL')return[t.join(' ')];
     if(kw==='FC'||kw==='FCT'){if(v.DR)t.push('DR'+v.DR);if(num(v.RAD))t.push('R'+String(v.RAD).trim().replace(/^[+-]/,''));ct('CCX');ct('CCY')}
     else{if(num(v.AN))t.push('AN'+sv(v.AN));if(num(v.LEN))t.push('LEN'+String(v.LEN).trim().replace(/^[+-]/,''));ct('PDX');ct('PDY');if(num(v.D))t.push('D'+String(v.D).trim().replace(/^[+-]/,''))}
@@ -1788,7 +1802,7 @@ function tcallVals(n){return{T:n.tool,ax:n.ax||'Z',S:n.S,F:n.F,DL:n.DL?n.DL.repl
 const tdefSpec={t:'TOOL DEF – definícia nástroja',help:'Predvoľba nástroja (výmena nástroja vopred). Dĺžka L, polomer R a rádius rohu R2 sú voliteľné.',f:[T('T','Nástroj'),N('L','Dĺžka L'),N('R','Polomer R'),N('R2','Rádius rohu R2',{h:'0 = valcová, R2 = R guľová fréza'})],
   b:v=>{const t=String(v.T||'').trim();if(!t)return null;const r=['TOOL DEF',t];if(v.L)r.push('L'+sv(v.L));if(v.R)r.push('R'+sv(v.R));if(v.R2&&+v.R2!==0)r.push('R2'+sv(v.R2));return[r.join(' ')]}};
 const blkSpec={t:'BLK FORM – polotovar',help:'Kváder polotovaru pre grafiku: MIN bod (0.1) a MAX bod (0.2). „I“ pri MAX = rozmer prírastkovo.',
-  f:[SEG('ax','Os nástroja',[['Z','Z'],['Y','Y'],['X','X']]),{t:'sec',k:'s1',lab:'MIN bod'},Cf('X1','X',{inc:false}),Cf('Y1','Y'),Cf('Z1','Z'),{t:'sec',k:'s2',lab:'MAX bod'},Cf('X2','X'),Cf('Y2','Y'),Cf('Z2','Z')],
+  f:[SEG('ax','Os nástroja',[['Z','Z'],['Y','Y'],['X','X']]),{t:'sec',k:'s1',lab:'MIN bod'},Cf('X1','X',{inc:false,req:1}),Cf('Y1','Y',{req:1}),Cf('Z1','Z',{req:1}),{t:'sec',k:'s2',lab:'MAX bod'},Cf('X2','X',{req:1}),Cf('Y2','Y',{req:1}),Cf('Z2','Z',{req:1})],
   b:v=>{const c=(a,k)=>coordTok(a,v[k])||a+'+0';return['BLK FORM 0.1 '+(v.ax||'Z')+' '+['X','Y','Z'].map(a=>c(a,a+'1').replace(/^I/,'')).join(' '),'BLK FORM 0.2 '+['X','Y','Z'].map(a=>c(a,a+'2')).join(' ')]}};
 function blkVals(n1,n2){const v={ax:n1.ax};for(const a of['X','Y','Z']){if(n1.c[a])v[a+'1']={v:n1.c[a].v.replace(/^\+/,'')};if(n2&&n2.c[a])v[a+'2']={v:n2.c[a].v.replace(/^\+/,''),inc:n2.c[a].inc}}return v}
 const cHead=nr=>(CY[nr].g==='probe'?'TCH PROBE ':'CYCL DEF ')+nr+' '+CY[nr].n;
@@ -1796,11 +1810,10 @@ const cHead=nr=>(CY[nr].g==='probe'?'TCH PROBE ':'CYCL DEF ')+nr+' '+CY[nr].n;
 function cycSpec(nr,n){const c=CY[nr];const miss=q=>!!n&&n.q[qKey(q)]===undefined;const cm=q=>{const x=miss(q)||!n?qCmt(nr,q):n.qc[qKey(q)];return x?' ;'+x:''};
   const h=q=>(miss(q)?'V programe chýba – vyplňte, len ak ho stroj pozná (predvolené '+String(qDef(nr,q)).replace(/"/g,'')+'). ':'')+(QD[q]?QD[q][1]:'');
   return{t:cHead(nr),help:CHELP[nr]||'',
-  f:[...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:h(q),up:false}):N('Q'+q,'Q'+q,{q:1,h:h(q)}))],
+  f:[...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:h(q),up:false}):N('Q'+q,'Q'+q,{q:1,w:1,req:!miss(q),h:h(q)}))],
   b:v=>{const ls=[n?n.raw.split('\n')[0]:cHead(nr)];for(const q of c.q){let x=String(v['Q'+q]==null?'':v['Q'+q]).trim();if(x===''&&miss(q))continue;
       if(typeof q==='string'){x=x.replace(/"/g,'');ls.push('Q'+q+'="'+x+'"'+cm(q));continue}
-      if(x==='')x=String(qDef(nr,q));ls.push('Q'+q+'='+qsv(x)+cm(q))}return[ls.join('\n')]},
-  check:v=>{for(const q of c.q){if(typeof q==='string')continue;const x=String(v['Q'+q]||'').trim();if(!x)continue;const w=qsv(x).trim();if(QWORD.test(w))continue;let r=NaN;try{r=val(w,{})}catch(e){}if(isNaN(r))return 'Q'+q+': neplatná hodnota „'+x+'“'}return null}}}
+      ls.push('Q'+q+'='+qsv(x)+cm(q))}return[ls.join('\n')]}}}
 const CHELP={224:'Prevedie text QS501 na kód DataMatrix a na každej tmavej bunke vykoná naposledy definovaný obrábací cyklus (napr. 200 s malou hĺbkou). Cyklus je aktívny hneď po definícii – netreba CYCL CALL. Q225/Q226 = ľavý dolný roh, začína sa ľavým horným riadkom.',
  276:'Ako cyklus 25, ale berie aj súradnice Z z podprogramu kontúry (3D kontúra). Pred ním CYCL DEF 14 a odporúčaný 270. Q1=0: jeden prechod po 3D kontúre.',
  1400:'Snímanie polohy jedného bodu v smere Q372 (±1 X, ±2 Y, ±3 Z). Snímacie cykly sa nesimulujú – kontroluje sa syntax a korekcia R0.',1401:'Snímanie stredu a priemeru diery alebo čapu (Q1115: 0 diera, 1 čap).',1402:'Snímanie stredu gule.',
@@ -1827,17 +1840,17 @@ function oldSpec(nr,h0){
   const head=h0||'CYCL DEF '+nr+'.0 '+OLD[nr];const t='CYCL DEF '+nr+' '+OLD[nr];
   if(nr===7)return{t,help:'Posunie nulový bod. Zrušenie: X+0 Y+0 Z+0.',f:[Cf('X'),Cf('Y'),Cf('Z')],b:v=>{const r=[head];let k=1;for(const a of['X','Y','Z']){const x=coordTok(a,v[a]);if(x)r.push('CYCL DEF 7.'+(k++)+' '+x)}return r.length>1?r:null}};
   if(nr===8)return{t,help:'Zrkadlí os(i). Bez osí = zrušenie zrkadlenia.',f:[{k:'ax',t:'chk',lab:'Osi',opts:['X','Y','Z']}],b:v=>[head,'CYCL DEF 8.1 '+(v.ax||[]).join(' ')]};
-  if(nr===10)return{t,help:'Natočí súradnicový systém okolo osi nástroja. ROT+0 = zrušenie.',f:[Cf('ROT','Uhol ROT')],b:v=>{const x=coordTok('ROT',v.ROT);return x?[head,'CYCL DEF 10.1 '+x]:null}};
-  if(nr===11)return{t,help:'Zmena mierky obrysov. SCL 1 = zrušenie.',f:[N('SCL','Faktor SCL')],b:v=>v.SCL?[head,'CYCL DEF 11.1 SCL '+strip(v.SCL)]:null};
-  if(nr===26)return{t,help:'Rôzna mierka pre jednotlivé osi so stredom CCX/CCY. Faktor 1 = bez zmeny.',f:[N('X','Faktor X'),N('Y','Faktor Y'),N('Z','Faktor Z'),N('CCX','Stred CCX'),N('CCY','Stred CCY')],
-    b:v=>{const r=[];for(const a of['X','Y','Z'])if(strip(v[a]))r.push(a+strip(v[a]));if(!r.length)return null;r.push('CCX'+sv(v.CCX||'0'),'CCY'+sv(v.CCY||'0'));return[head,'CYCL DEF 26.1 '+r.join(' ')]}};
-  if(nr===9)return{t,help:'Zastavenie posuvu na zadaný čas.',f:[N('VT','Čas [s]')],b:v=>v.VT?[head,'CYCL DEF 9.1 DWELL '+strip(v.VT)]:null};
+  if(nr===10)return{t,help:'Natočí súradnicový systém okolo osi nástroja. ROT+0 = zrušenie.',f:[Cf('ROT','Uhol ROT',{req:1})],b:v=>{const x=coordTok('ROT',v.ROT);return x?[head,'CYCL DEF 10.1 '+x]:null}};
+  if(nr===11)return{t,help:'Zmena mierky obrysov. SCL 1 = zrušenie.',f:[N('SCL','Faktor SCL',{req:1})],b:v=>v.SCL?[head,'CYCL DEF 11.1 SCL '+strip(v.SCL)]:null};
+  if(nr===26)return{t,help:'Rôzna mierka pre jednotlivé osi so stredom CCX/CCY. Faktor 1 = bez zmeny.',f:[N('X','Faktor X'),N('Y','Faktor Y'),N('Z','Faktor Z'),N('CCX','Stred CCX',{req:1}),N('CCY','Stred CCY',{req:1})],
+    b:v=>{const r=[];for(const a of['X','Y','Z'])if(strip(v[a]))r.push(a+strip(v[a]));if(!r.length)return null;r.push('CCX'+sv(v.CCX),'CCY'+sv(v.CCY));return[head,'CYCL DEF 26.1 '+r.join(' ')]}};
+  if(nr===9)return{t,help:'Zastavenie posuvu na zadaný čas.',f:[N('VT','Čas [s]',{req:1})],b:v=>v.VT?[head,'CYCL DEF 9.1 DWELL '+strip(v.VT)]:null};
   if(nr===12)return{t,help:'Z programu sa stane obrábací cyklus – volá sa CYCL CALL alebo M99.',f:[T('PGM','Program',{h:'napr. TNC:\\nc_prog\\KAPSA.H',up:false})],b:v=>v.PGM?[head,'CYCL DEF 12.1 PGM '+String(v.PGM).trim()]:null};
-  if(nr===13)return{t,help:'Orientované zastavenie vretena (M19) na uhol.',f:[N('A','Uhol')],b:v=>[head,'CYCL DEF 13.1 ANGLE '+strip(v.A||'0')]};
+  if(nr===13)return{t,help:'Orientované zastavenie vretena (M19) na uhol.',f:[N('A','Uhol',{req:1})],b:v=>[head,'CYCL DEF 13.1 ANGLE '+strip(v.A)]};
   if(nr===14)return{t,help:'Zoznam podprogramov kontúry pre SL cykly. Prvá kontúra = kapsa, ďalšie = ostrovy (alebo podľa RL/RR a smeru).',f:[T('L','Návestia',{h:'čísla LBL oddelené medzerou, napr. 1 2 3'})],
     b:v=>{const l=String(v.L||'').trim().split(/[\s,/]+/).filter(Boolean);return l.length?[head,'CYCL DEF 14.1 '+(v.PRE||'CONTOUR LABEL')+l.join(' /')]:null}};
   if(nr===19)return{t,help:'Naklopenie roviny (starší spôsob, odporúča sa PLANE). Hodnoty 0 = zrušenie.',f:[N('A','A'),N('B','B'),N('C','C')],b:v=>{const r=['A','B','C'].filter(a=>strip(v[a])!=='').map(a=>a+sv(v[a]));return r.length?[head,'CYCL DEF 19.1 '+r.join(' ')]:[head,'CYCL DEF 19.1']}};
-  if(nr===32)return{t,help:'Tolerancia dráhy pri obrábaní kontúr (HSC). T bez hodnoty = zrušenie.',f:[N('TT','Tolerancia T'),SEG('HSC','Režim',[['0','0 – dokončenie'],['1','1 – hrubovanie']]),N('TA','Tolerancia rot. osí TA')],
+  if(nr===32)return{t,help:'Tolerancia dráhy pri obrábaní kontúr (HSC). T bez hodnoty = zrušenie.',f:[N('TT','Tolerancia T'),SEG('HSC','Režim',[['0','0 – dokončenie'],['1','1 – hrubovanie']]),N('TA','Tolerancia rot. osí TA')],check:v=>v.TA&&!v.TT?'TA platí len spolu s toleranciou T – vyplňte T':null,
     b:v=>{const r=[head,'CYCL DEF 32.1 T'+strip(v.TT)];if(v.TT)r.push('CYCL DEF 32.2 HSC-MODE:'+(v.HSC||'0')+(v.TA?' TA'+strip(v.TA):''));return r}};
 }
 function oldGroup(i){const b=blocks();const n=parse(b[i]);if(n.t!=='oldcyc')return null;let a=i;while(a>0){const p=parse(b[a]);if(p.t==='oldcyc'&&p.n===n.n&&p.sub>0)a--;else break}
@@ -1856,27 +1869,27 @@ function oldVals(g){const v={};for(const s of g.subs){const r=s.rest;let m;
   if(g.nr===32&&s.sub===1&&(m=/T\s*(.*)$/.exec(r)))v.TT=m[1];
   if(g.nr===32&&s.sub===2){if((m=/HSC-MODE:\s*(\d)/.exec(r)))v.HSC=m[1];if((m=/TA\s*([\d.]+)/.exec(r)))v.TA=m[1]}}return v}
 const transSpec={t:'TRANS DATUM – posunutie nulového bodu',f:v=>[SEG('mode','Režim',[['AXIS','AXIS – posun'],['RESET','RESET – zrušiť']]),...(v.mode==='RESET'?[]:[Cf('X'),Cf('Y'),Cf('Z')])],
-  b:v=>v.mode==='RESET'?['TRANS DATUM RESET']:['TRANS DATUM AXIS '+['X','Y','Z'].map(a=>coordTok(a,v[a])).filter(Boolean).join(' ')]};
+  b:v=>{if(v.mode==='RESET')return['TRANS DATUM RESET'];const c=['X','Y','Z'].map(a=>coordTok(a,v[a])).filter(Boolean);return c.length?['TRANS DATUM AXIS '+c.join(' ')]:null}};
 const planeSpec={t:'PLANE – naklopenie roviny',help:'Priestorové uhly SPA/SPB/SPC. Konkrétne voľby (TURN/STAY, SYM, TABLE ROT) závisia od kinematiky stroja – overte s príručkou stroja.',
-  f:v=>[SEG('mode','Funkcia',[['SPATIAL','SPATIAL'],['RESET','RESET']]),...(v.mode==='RESET'?[]:[N('SPA','SPA'),N('SPB','SPB'),N('SPC','SPC')]),SEG('pos','Polohovanie',[['TURN','TURN (natočiť)'],['STAY','STAY (bez pohybu)']])],
-  b:v=>v.mode==='RESET'?['PLANE RESET '+(v.pos==='TURN'?'TURN MB MAX FMAX':'STAY')]:['PLANE SPATIAL SPA'+sv(v.SPA||'0')+' SPB'+sv(v.SPB||'0')+' SPC'+sv(v.SPC||'0')+' '+(v.pos==='TURN'?'TURN MB MAX FMAX SYM- TABLE ROT':'STAY')]};
+  f:v=>[SEG('mode','Funkcia',[['SPATIAL','SPATIAL'],['RESET','RESET']]),...(v.mode==='RESET'?[]:[N('SPA','SPA',{req:1}),N('SPB','SPB',{req:1}),N('SPC','SPC',{req:1})]),SEG('pos','Polohovanie',[['TURN','TURN (natočiť)'],['STAY','STAY (bez pohybu)']])],
+  b:v=>v.mode==='RESET'?['PLANE RESET '+(v.pos==='TURN'?'TURN MB MAX FMAX':'STAY')]:['PLANE SPATIAL SPA'+sv(v.SPA)+' SPB'+sv(v.SPB)+' SPC'+sv(v.SPC)+' '+(v.pos==='TURN'?'TURN MB MAX FMAX SYM- TABLE ROT':'STAY')]};
 const ccallSpec={t:'CYCL CALL – volanie cyklu',help:'Zavolá naposledy definovaný obrábací cyklus v aktuálnej polohe. Alternatíva: M99 v bloku L.',f:[MM],b:v=>[pathStr('CYCL CALL',v,['M'])]};
 const PTY=[['POS','body'],['ROW','rad'],['PAT','mriežka'],['FRAME','rámik'],['CIRC','kruh'],['PITCHCIRC','výsek']];
 const PHELP={POS:'Až 9 ľubovoľných bodov (absolútne súradnice).',ROW:'Body v jednom rade: začiatok X/Y, rozstup D, počet NUM, natočenie ROT.',PAT:'Mriežka bodov: rozstupy DX/DY, počty NUMX/NUMY; ROTX/ROTY skosia osi.',FRAME:'Ako mriežka, ale len body na obvode (rámik).',CIRC:'Body rovnomerne po celej kružnici: stred, priemer D, štartovací uhol, počet.',PITCHCIRC:'Body na kružnici s uhlovým krokom STEP.'};
 const PF={POS:[],ROW:['X','Y','D','NUM','ROT','Z'],PAT:['X','Y','DX','DY','NUMX','NUMY','ROT','ROTX','ROTY','Z'],CIRC:['X','Y','D','START','NUM','Z'],PITCHCIRC:['X','Y','D','START','STEP','NUM','Z']};PF.FRAME=PF.PAT;
 const PLAB={X:['X','začiatok / stred X'],Y:['Y','začiatok / stred Y'],D:['D','rozstup (rad) / priemer kružnice'],NUM:['NUM','počet bodov'],ROT:['ROT','natočenie celého vzoru [°]'],Z:['Z','povrch obrobku – pripočíta sa ku Q203 cyklu'],DX:['DX','rozstup v X'],DY:['DY','rozstup v Y'],NUMX:['NUMX','počet stĺpcov'],NUMY:['NUMY','počet riadkov'],ROTX:['ROTX','skosenie hlavnej osi [°]'],ROTY:['ROTY','skosenie vedľajšej osi [°]'],START:['START','uhol 1. bodu [°]'],STEP:['STEP','uhlový krok [°]']};
-const pnum=(k,x,ty)=>{x=String(x==null||x===''?'0':x).trim().replace(',','.');if(/^NUM/.test(k))return x.replace(/^\+/,'');if(k==='D'&&ty!=='ROW')return x.replace(/^\+/,'');return sv(x)};
+const pnum=(k,x,ty)=>{x=String(x).trim();if(/^NUM/.test(k))return x.replace(/^\+/,'');if(k==='D'&&ty!=='ROW')return x.replace(/^\+/,'');return sv(x)};
 const patdefSpec={t:'PATTERN DEF – vzor bodov',help:'Definuje body; obrábací cyklus (napr. 200) sa na nich vykoná blokom CYCL CALL PAT. Platí len pre os nástroja Z.',
   f:v=>{const ty=v.ty||'CIRC';const f=[SEG('ty','Typ vzoru',PTY,{h:PHELP[ty]})];
-    if(ty==='POS'){f.push(SEG('cnt','Počet bodov',[1,2,3,4,5,6,7,8,9].map(k=>[String(k),String(k)])));const c=+(v.cnt||2);for(let k=1;k<=c;k++){f.push(N('X'+k,'X'+k),N('Y'+k,'Y'+k))}f.push(N('Z','Z',{h:PLAB.Z[1]}))}
-    else PF[ty].forEach(k=>f.push(N(k,PLAB[k][0],{h:PLAB[k][1]})));return f},
+    if(ty==='POS'){f.push(SEG('cnt','Počet bodov',[1,2,3,4,5,6,7,8,9].map(k=>[String(k),String(k)])));const c=+(v.cnt||2);for(let k=1;k<=c;k++){f.push(N('X'+k,'X'+k,{req:1}),N('Y'+k,'Y'+k,{req:1}))}f.push(N('Z','Z',{h:PLAB.Z[1],req:1}))}
+    else PF[ty].forEach(k=>f.push(N(k,PLAB[k][0],{h:PLAB[k][1],req:1,int:/^NUM/.test(k)})));return f},
   b:v=>{const ty=v.ty||'CIRC';let it=[];
     if(ty==='POS'){const c=+(v.cnt||2);for(let k=1;k<=c;k++)it.push('POS'+k+'( X'+pnum('X',v['X'+k])+' Y'+pnum('Y',v['Y'+k])+' Z'+pnum('Z',v.Z)+' )')}
     else it.push(ty+'1( '+PF[ty].map(k=>k+pnum(k,v[k],ty)).join(' ')+' )');
     return['PATTERN DEF\n'+it.join('\n')]}};
 function patVals(n){if(!n.items.length||n.bad.length)return null;const ty=n.items[0].k;if(n.items.some(x=>x.k!==ty))return null;if(ty!=='POS'&&n.items.length>1)return null;
   if(n.items.some(x=>Object.values(x.a).some(a=>a.inc)))return null;const v={ty};const s=a=>a?String(a.v).replace(/^\+/,''):'';
-  if(ty==='POS'){if(n.items.length>9)return null;v.cnt=String(n.items.length);n.items.forEach((x,k)=>{v['X'+(k+1)]=s(x.a.X);v['Y'+(k+1)]=s(x.a.Y)});v.Z=s(n.items[0].a.Z)||'0'}
+  if(ty==='POS'){if(n.items.length>9)return null;v.cnt=String(n.items.length);n.items.forEach((x,k)=>{v['X'+(k+1)]=s(x.a.X);v['Y'+(k+1)]=s(x.a.Y)});v.Z=s(n.items[0].a.Z)}
   else PF[ty].forEach(k=>v[k]=s(n.items[0].a[k]));return v}
 const selpatSpec={t:'SEL PATTERN – tabuľka bodov',help:'Vyberie tabuľku bodov (.PNT). Ak nie je v rovnakom adresári ako program, zadajte celú cestu (TNC:\\...\\NAZOV.PNT).',
   f:v=>[{k:'pnl',t:'pnlist'},T('file','Súbor tabuľky',{h:'napr. DIERY.PNT alebo TNC:\\nc_prog\\DIERY.PNT',up:false})],
@@ -1884,41 +1897,41 @@ const selpatSpec={t:'SEL PATTERN – tabuľka bodov',help:'Vyberie tabuľku bodo
 const ccallPatSpec={t:'CYCL CALL PAT – volanie na vzore',help:'Vykoná naposledy definovaný obrábací cyklus na všetkých bodoch posledného PATTERN DEF. Medzi bodmi odíde na bezpečnú výšku (Q204).',f:[FD,MM],b:v=>[pathStr('CYCL CALL PAT',v,['F','M'])]};
 const ccallPosSpec={t:'CYCL CALL POS – volanie na pozícii',help:'Presun na zadanú polohu a zavolanie cyklu.',f:[Cf('X'),Cf('Y'),Cf('Z'),FD,MM],b:v=>[pathStr('CYCL CALL POS',v,['X','Y','Z','F','M'])]};
 const lblSpec={t:'LBL – návestie',help:'Začiatok podprogramu alebo časti programu. LBL 0 = koniec podprogramu.',f:[T('L','Číslo / názov')],b:v=>{const l=String(v.L||'').trim();if(!l)return null;return['LBL '+(/^\d+$/.test(l)?l:'"'+l.replace(/"/g,'')+'"')]}};
-const callSpec={t:'CALL LBL – volanie',help:'Bez REP: zavolá podprogram (končí LBL 0). S REP n: zopakuje časť programu od LBL n-krát.',f:[T('L','Návestie'),N('REP','Opakovania REP')],
+const callSpec={t:'CALL LBL – volanie',help:'Bez REP: zavolá podprogram (končí LBL 0). S REP n: zopakuje časť programu od LBL n-krát.',f:[T('L','Návestie'),N('REP','Opakovania REP',{int:1,plain:1})],
   b:v=>{const l=String(v.L||'').trim();if(!l)return null;const s='CALL LBL '+(/^\d+$/.test(l)?l:'"'+l.replace(/"/g,'')+'"');return[v.REP&&+v.REP>0?s+' REP'+(+v.REP):s]}};
-const qSpec={t:'Q-parameter – vzorec',help:'Priradenie hodnoty alebo vzorca. Funkcie: SIN COS TAN SQRT SQ ABS INT PI…, uhly v stupňoch.',f:[T('Q','Parameter',{h:'napr. Q1, QL5, QR10'}),T('E','Výraz',{h:'napr. 5, Q2*2+10, SIN(30)*Q5'})],
-  b:v=>{let q=String(v.Q||'').trim().toUpperCase();if(/^\d+$/.test(q))q='Q'+q;if(!/^Q[LR]?\d+$/.test(q)||!String(v.E||'').trim())return null;return[q+' = '+String(v.E).trim().toUpperCase()]},
-  check:v=>{try{evalExpr(v.E,{});return null}catch(e){return 'Výraz: '+e.message}}};
-const fnSpec={t:'FN 9–12 – podmienený skok',f:[SEG('fn','Podmienka',[['9','= (EQU)'],['10','≠ (NE)'],['11','> (GT)'],['12','< (LT)']]),T('A','Hodnota 1',{h:'napr. Q1'}),T('B','Hodnota 2',{h:'napr. 10 alebo Q2'}),T('L','Skoč na LBL')],
+const qSpec={t:'Q-parameter – vzorec',help:'Priradenie hodnoty alebo vzorca. Funkcie: SIN COS TAN SQRT SQ ABS INT PI…, uhly v stupňoch.',f:[T('Q','Parameter',{h:'napr. Q1, QL5, QR10'}),T('E','Výraz',{h:'napr. 5, Q2*2+10, SIN(30)*Q5',expr:1})],
+  b:v=>{let q=String(v.Q||'').trim().toUpperCase();if(/^\d+$/.test(q))q='Q'+q;if(!/^Q[LR]?\d+$/.test(q)||!String(v.E||'').trim())return null;return[q+' = '+String(v.E).trim().toUpperCase()]}};
+const fnSpec={t:'FN 9–12 – podmienený skok',f:[SEG('fn','Podmienka',[['9','= (EQU)'],['10','≠ (NE)'],['11','> (GT)'],['12','< (LT)']]),N('A','Hodnota 1',{h:'napr. Q1',req:1}),N('B','Hodnota 2',{h:'napr. 10 alebo Q2',req:1}),T('L','Skoč na LBL')],
   b:v=>{const op={9:'EQU',10:'NE',11:'GT',12:'LT'}[v.fn];if(!v.A||!v.B||!v.L)return null;return['FN '+v.fn+': IF '+sv(v.A).toUpperCase()+' '+op+' '+sv(v.B).toUpperCase()+' GOTO LBL '+String(v.L).trim()]}};
 const cmtSpec={t:'; Komentár',f:[T('C','Text',{up:false})],b:v=>v.C?['; '+v.C]:null};
 const headSpec={t:'* Nadpis sekcie',f:[T('C','Text')],b:v=>v.C?[v.PRE?v.PRE+v.C:'* - '+String(v.C).toUpperCase()]:null};
 const stopSpec={t:'STOP – zastavenie programu',f:[MM],b:v=>[pathStr('STOP',v,['M'])]};
 const rawSpec={t:'Blok – priamy zápis',help:'Zapíšte blok v syntaxi Klartext bez čísla bloku. Parametre cyklu na samostatných riadkoch.',noDel:false,
   f:v=>[...(v.WHY?[{k:'WHY',t:'note',lab:'Formulár by časť tohto bloku stratil (napr. údaj, ktorý nepozná), preto ho upravujete ako text.'}]:[]),{k:'RAW',t:'area',lab:'Text bloku'}],
-  b:v=>{const src=String(v.RAW||'').replace(/\r/g,'');if(/~\s*$/m.test(src)){const r=importText(src);return r.length?r:null}
+  check:(v,r)=>{const b=r.map(badNum).find(Boolean);return b?'Neplatné číslo „'+b+'“':null},
+  b:v=>{const src=String(v.RAW||'').replace(/\r/g,'').split('\n').map(l=>{const m=/^(\s*\d+\s+)(\D.*)$/.exec(l);return m?m[1]+decLine(m[2]):decLine(l)}).join('\n');if(/~\s*$/m.test(src)){const r=importText(src);return r.length?r:null}
     const out=[];for(const l0 of src.split('\n')){const l=l0.trim();if(!l)continue;const h=out.length?out[out.length-1].split('\n')[0]:'';
       // parametre patria k cyklu alebo sonde, vzory k PATTERN DEF
       if((/^QS?\d+\s*=/i.test(l)&&/^(CYCL DEF|TCH PROBE) \d+(\s|$)/.test(h))||(/^(POS|ROW|PAT|FRAME|CIRC|PITCHCIRC)\d/i.test(l)&&/^PATTERN DEF/.test(h)))out[out.length-1]+='\n'+l;else out.push(l.replace(/^\d+\s+/,''))}
     return out.length?out:null}};
 /* šablóny */
-const gStart={t:'Šablóna – štart s nástrojom',help:'Vyvolá nástroj, odjazd do bezpečnej výšky a zapnutie vretena.',f:[{k:'tools',t:'tools'},T('T','Nástroj'),N('S','Otáčky S'),N('F','Posuv F'),N('ZS','Bezpečná výška Z'),SEG('M','Vreteno',[['3','M3'],['13','M13 (+chlad.)'],['4','M4']])],
-  b:v=>{if(!v.T)return null;return[`TOOL CALL ${v.T} Z S${v.S||1000} F${v.F||300}`,`L Z${sv(v.ZS||'100')} R0 FMAX M${v.M||3}`]}};
-const gEnd={t:'Šablóna – koniec programu',f:[N('ZS','Odjazd Z'),SEG('M','Koniec',[['30','M30'],['2','M2'],['5','M5 (len stop vretena)']])],b:v=>[`L Z${sv(v.ZS||'250')} R0 FMAX M${v.M||30}`]};
+const gStart={t:'Šablóna – štart s nástrojom',help:'Vyvolá nástroj, odjazd do bezpečnej výšky a zapnutie vretena.',f:[{k:'tools',t:'tools'},T('T','Nástroj'),N('S','Otáčky S',{req:1}),N('F','Posuv F',{req:1}),N('ZS','Bezpečná výška Z',{req:1}),SEG('M','Vreteno',[['3','M3'],['13','M13 (+chlad.)'],['4','M4']])],
+  b:v=>{if(!v.T)return null;return[`TOOL CALL ${v.T} Z S${strip(v.S)} F${strip(v.F)}`,`L Z${sv(v.ZS)} R0 FMAX M${v.M||3}`]}};
+const gEnd={t:'Šablóna – koniec programu',f:[N('ZS','Odjazd Z',{req:1}),SEG('M','Koniec',[['30','M30'],['2','M2'],['5','M5 (len stop vretena)']])],b:v=>[`L Z${sv(v.ZS)} R0 FMAX M${v.M||30}`]};
 const gRect={t:'Šablóna – obdĺžniková kontúra',help:'Vygeneruje nábeh APPR LCT, kontúru s RL (súsledné frézovanie pri M3), zaoblenia rohov a odjazd DEP LCT. Nástroj musí byť vyvolaný vopred.',
-  f:[SEG('side','Strana',[['out','vonkajšia'],['in','vnútorná']]),N('X0','Ľavý dolný roh X'),N('Y0','Ľavý dolný roh Y'),N('L','Dĺžka X'),N('W','Šírka Y'),N('RR','Zaoblenie rohov'),N('Z','Hĺbka Z'),N('ZS','Bezpečná výška Z'),N('FZ','Posuv zanorenia'),N('F','Posuv frézovania')],
-  b:v=>{const x0=+v.X0||0,y0=+v.Y0||0,L=+v.L,W=+v.W,r=+v.RR||0,z=v.Z||'-5',zs=v.ZS||'50';if(!(L>0&&W>0))return null;
+  f:[SEG('side','Strana',[['out','vonkajšia'],['in','vnútorná']]),N('X0','Ľavý dolný roh X',{req:1,plain:1}),N('Y0','Ľavý dolný roh Y',{req:1,plain:1}),N('L','Dĺžka X',{req:1,plain:1}),N('W','Šírka Y',{req:1,plain:1}),N('RR','Zaoblenie rohov',{req:1,plain:1,pos:1,h:'0 = bez zaoblenia'}),N('Z','Hĺbka Z',{req:1}),N('ZS','Bezpečná výška Z',{req:1}),N('FZ','Posuv zanorenia',{req:1}),N('F','Posuv frézovania',{req:1})],
+  b:v=>{const x0=+v.X0,y0=+v.Y0,L=+v.L,W=+v.W,r=+v.RR,z=v.Z,zs=v.ZS,fz=strip(v.FZ),ff=strip(v.F);if(!(L>0&&W>0))throw new Error('dĺžka a šírka musia byť väčšie ako 0');
     const my=y0+W/2;const ar=Math.max(1,Math.min(8,L/6,W/6));const f=n=>sgn(n);const out=[];const rnd=()=>{if(r>0)out.push('RND R'+fnum(r))};
-    if(v.side==='in'){const cx=x0+L/2;out.push(`L X${f(cx)} Y${f(my)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${v.FZ||200}`,`APPR LCT X${f(x0)} Y${f(my)} R+${fnum(ar)} RL F${v.F||500}`);
-      out.push(`L Y${f(y0)}`);rnd();out.push(`L X${f(x0+L)}`);rnd();out.push(`L Y${f(y0+W)}`);rnd();out.push(`L X${f(x0)}`);rnd();out.push(`L Y${f(my)}`,`DEP LCT X${f(cx)} Y${f(my)} R+${fnum(ar)} F${v.F||500}`)}
-    else{const sx=x0-2*ar-10;out.push(`L X${f(sx)} Y${f(my-2*ar)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${v.FZ||200}`,`APPR LCT X${f(x0)} Y${f(my)} R+${fnum(ar)} RL F${v.F||500}`);
-      out.push(`L Y${f(y0+W)}`);rnd();out.push(`L X${f(x0+L)}`);rnd();out.push(`L Y${f(y0)}`);rnd();out.push(`L X${f(x0)}`);rnd();out.push(`L Y${f(my)}`,`DEP LCT X${f(sx)} Y${f(my+2*ar)} R+${fnum(ar)} F${v.F||500}`)}
+    if(v.side==='in'){const cx=x0+L/2;out.push(`L X${f(cx)} Y${f(my)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${fz}`,`APPR LCT X${f(x0)} Y${f(my)} R+${fnum(ar)} RL F${ff}`);
+      out.push(`L Y${f(y0)}`);rnd();out.push(`L X${f(x0+L)}`);rnd();out.push(`L Y${f(y0+W)}`);rnd();out.push(`L X${f(x0)}`);rnd();out.push(`L Y${f(my)}`,`DEP LCT X${f(cx)} Y${f(my)} R+${fnum(ar)} F${ff}`)}
+    else{const sx=x0-2*ar-10;out.push(`L X${f(sx)} Y${f(my-2*ar)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${fz}`,`APPR LCT X${f(x0)} Y${f(my)} R+${fnum(ar)} RL F${ff}`);
+      out.push(`L Y${f(y0+W)}`);rnd();out.push(`L X${f(x0+L)}`);rnd();out.push(`L Y${f(y0)}`);rnd();out.push(`L X${f(x0)}`);rnd();out.push(`L Y${f(my)}`,`DEP LCT X${f(sx)} Y${f(my+2*ar)} R+${fnum(ar)} F${ff}`)}
     out.push(`L Z${sv(zs)} R0 FMAX`);return out}};
 const gCirc={t:'Šablóna – kruhová kontúra',help:'Kruh okolo CC s nábehom APPR LCT a odjazdom DEP LCT, korekcia RL (súsledne pri M3).',
-  f:[SEG('side','Strana',[['out','vonkajšia (čap)'],['in','vnútorná (diera)']]),N('CX','Stred X'),N('CY','Stred Y'),N('D','Priemer'),N('Z','Hĺbka Z'),N('ZS','Bezpečná výška Z'),N('FZ','Posuv zanorenia'),N('F','Posuv frézovania')],
-  b:v=>{const cx=+v.CX||0,cy=+v.CY||0,D=+v.D;if(!(D>0))return null;const r=D/2;const f=n=>sgn(n);const zs=v.ZS||'50',z=v.Z||'-5';const out=[`CC X${f(cx)} Y${f(cy)}`];
-    if(v.side==='in'){const ar=Math.max(0.5,Math.min(5,r/3));out.push(`L X${f(cx)} Y${f(cy)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${v.FZ||200}`,`APPR LCT X${f(cx-r)} Y${f(cy)} R+${fnum(ar)} RL F${v.F||500}`,`C X${f(cx-r)} Y${f(cy)} DR+`,`DEP LCT X${f(cx)} Y${f(cy)} R+${fnum(ar)} F${v.F||500}`)}
-    else{const ar=Math.max(2,Math.min(10,r/2));const sx=cx-r-2*ar-10;out.push(`L X${f(sx)} Y${f(cy-2*ar)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${v.FZ||200}`,`APPR LCT X${f(cx-r)} Y${f(cy)} R+${fnum(ar)} RL F${v.F||500}`,`C X${f(cx-r)} Y${f(cy)} DR-`,`DEP LCT X${f(sx)} Y${f(cy+2*ar)} R+${fnum(ar)} F${v.F||500}`)}
+  f:[SEG('side','Strana',[['out','vonkajšia (čap)'],['in','vnútorná (diera)']]),N('CX','Stred X',{req:1,plain:1}),N('CY','Stred Y',{req:1,plain:1}),N('D','Priemer',{req:1,plain:1}),N('Z','Hĺbka Z',{req:1}),N('ZS','Bezpečná výška Z',{req:1}),N('FZ','Posuv zanorenia',{req:1}),N('F','Posuv frézovania',{req:1})],
+  b:v=>{const cx=+v.CX,cy=+v.CY,D=+v.D,fz=strip(v.FZ),ff=strip(v.F);if(!(D>0))throw new Error('priemer musí byť väčší ako 0');const r=D/2;const f=n=>sgn(n);const zs=v.ZS,z=v.Z;const out=[`CC X${f(cx)} Y${f(cy)}`];
+    if(v.side==='in'){const ar=Math.max(0.5,Math.min(5,r/3));out.push(`L X${f(cx)} Y${f(cy)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${fz}`,`APPR LCT X${f(cx-r)} Y${f(cy)} R+${fnum(ar)} RL F${ff}`,`C X${f(cx-r)} Y${f(cy)} DR+`,`DEP LCT X${f(cx)} Y${f(cy)} R+${fnum(ar)} F${ff}`)}
+    else{const ar=Math.max(2,Math.min(10,r/2));const sx=cx-r-2*ar-10;out.push(`L X${f(sx)} Y${f(cy-2*ar)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${fz}`,`APPR LCT X${f(cx-r)} Y${f(cy)} R+${fnum(ar)} RL F${ff}`,`C X${f(cx-r)} Y${f(cy)} DR-`,`DEP LCT X${f(sx)} Y${f(cy+2*ar)} R+${fnum(ar)} F${ff}`)}
     out.push(`L Z${sv(zs)} R0 FMAX`);return out}};
 
 function keyAction(k){
@@ -1927,9 +1940,9 @@ function keyAction(k){
   if(PATHF[k]){openForm(pathSpec(k),Object.assign({},PATHF[k].d?JSON.parse(JSON.stringify(PATHF[k].d)):{}));return}
   if(k==='APPR'||k==='DEP'){openForm(apprSpec(k),{mode:'LCT',R:'RL'});return}
   if(k==='FK'){openForm(fkSpec,{kw:'FL'});return}
-  if(k.startsWith('cyc')){const nr=+k.slice(3);if(CY[nr])openForm(cycSpec(nr),cycDefaults(nr));else openForm(oldSpec(nr),nr===11?{SCL:'1'}:{});return}
+  if(k.startsWith('cyc')){const nr=+k.slice(3);if(CY[nr])openForm(cycSpec(nr),cycDefaults(nr));else openForm(oldSpec(nr),nr===11?{SCL:'1'}:nr===26?{CCX:'0',CCY:'0'}:nr===13?{A:'0'}:{});return}
   const map={tcall:[toolSpec(),{ax:'Z'}],tdef:[tdefSpec,{}],blk:[blkSpec,{ax:'Z',X1:{v:'0'},Y1:{v:'0'},Z1:{v:'-40'},X2:{v:'100'},Y2:{v:'100'},Z2:{v:'0'}}],stop:[stopSpec,{}],
-    ccall:[ccallSpec,{}],ccallpos:[ccallPosSpec,{F:'MAX'}],selpat:[selpatSpec,{file:Object.keys(st.pnts||{})[0]?Object.keys(st.pnts)[0]+'.PNT':''}],patdef:[patdefSpec,{ty:'CIRC',X:'50',Y:'50',D:'60',START:'0',STEP:'30',NUM:'6',Z:'0',DX:'10',DY:'10',NUMX:'3',NUMY:'2',ROT:'0',ROTX:'0',ROTY:'0',cnt:'2',X1:'10',Y1:'10',X2:'30',Y2:'10'}],ccallpat:[ccallPatSpec,{F:'MAX'}],trans:[transSpec,{mode:'AXIS'}],plane:[planeSpec,{mode:'SPATIAL',pos:'TURN'}],lbl:[lblSpec,{L:String(nextLbl())}],call:[callSpec,{}],
+    ccall:[ccallSpec,{}],ccallpos:[ccallPosSpec,{F:'MAX'}],selpat:[selpatSpec,{file:Object.keys(st.pnts||{})[0]?Object.keys(st.pnts)[0]+'.PNT':''}],patdef:[patdefSpec,{ty:'CIRC',X:'50',Y:'50',D:'60',START:'0',STEP:'30',NUM:'6',Z:'0',DX:'10',DY:'10',NUMX:'3',NUMY:'2',ROT:'0',ROTX:'0',ROTY:'0',cnt:'2',X1:'10',Y1:'10',X2:'30',Y2:'10'}],ccallpat:[ccallPatSpec,{F:'MAX'}],trans:[transSpec,{mode:'AXIS'}],plane:[planeSpec,{mode:'SPATIAL',pos:'TURN',SPA:'0',SPB:'0',SPC:'0'}],lbl:[lblSpec,{L:String(nextLbl())}],call:[callSpec,{}],
     qset:[qSpec,{}],fnj:[fnSpec,{fn:'9'}],cmt:[cmtSpec,{}],head:[headSpec,{}],raw:[rawSpec,{}],
     gStart:[gStart,{ZS:'100',M:'3',S:'3000',F:'500'}],gEnd:[gEnd,{ZS:'250',M:'30'}],gRect:[gRect,{side:'out',X0:'0',Y0:'0',L:'100',W:'60',RR:'5',Z:'-5',ZS:'50',FZ:'200',F:'500'}],gCirc:[gCirc,{side:'in',CX:'50',CY:'50',D:'40',Z:'-5',ZS:'50',FZ:'150',F:'400'}]};
   const m=map[k];if(m)openForm(m[0],m[1])}
@@ -2028,17 +2041,17 @@ function openNew(){
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.nu){u=t.dataset.nu;$('shB').querySelectorAll('[data-nu]').forEach(x=>x.setAttribute('aria-pressed',x===t))}
     if(t.id==='nOk'){const nm=cleanName($('nName').value);if(!nm){toast('Zadajte názov programu');return}
       if(Object.values(st.progs).some(p=>p.name===nm&&!p.deleted)){toast('Program '+nm+' už existuje');return}
-      const x=+$('nX').value.replace(',','.')||100,y=+$('nY').value.replace(',','.')||100,z=+$('nZ').value.replace(',','.')||40;
+      const d=[];for(const [id,ax] of [['nX','X'],['nY','Y'],['nZ','Z']]){const el=$(id),r=numIn(el.value,{plain:1});const m=r.e||(r.v===''?'vyplňte rozmer':+r.v>0?'':'rozmer musí byť väčší ako 0 (zadané „'+el.value+'“)');el.setAttribute('aria-invalid',m?'true':'false');if(m){toast('Polotovar '+ax+': '+m);el.focus();return}d.push(+r.v)}const [x,y,z]=d;
       const p=newProg(nm,u,['BEGIN PGM '+nm+' '+u,'BLK FORM 0.1 Z X+0 Y+0 Z'+sgn(-z),'BLK FORM 0.2 X'+sgn(x)+' Y'+sgn(y)+' Z+0','END PGM '+nm+' '+u]);touch(p);switchTo(p.id);sel=2;hideSheet();renderAll()}}}
 function switchTo(id){st.cur=id;sel=0;undoS=[];redoS=[];saveLocal();renderAll();fitView();$('list').scrollTop=0}
 function toolPaste(){sheetSimple('Vložiť nástroje',`<p class="note">Vložte obsah TOOL.T alebo riadky z Excelu / CSV vrátane hlavičky (T, NAME, R alebo D, L …).</p><textarea id="tpTxt" class="mono" style="width:100%;min-height:220px;font-size:13px" placeholder="T;NAME;D;L&#10;1;FREZA D12;12;75"></textarea>`,`<div class="btns"><button class="btn" id="tpBack">Späť</button><button class="btn pri" id="tpGo">Načítať</button></div>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='tpBack'){openTools();return}if(t.id==='tpGo'){toolImport($('tpTxt').value,'')}}}
 function toolImport(txt,fname){const r=parseToolTable(txt);const L=r.tools.filter(t=>!(t.t==='0'&&!(+t.r)));
-  if(!L.length){toast(r.err||'Žiadne nástroje');return}
+  const badTxt=r.bad.map(b=>'T'+b.t+': '+b.why);if(!L.length){toast(badTxt.length?'Nenačítané – '+badTxt[0]:r.err||'Žiadne nástroje');return}
   const same=(a,b)=>['name','r','r2','a','l','dr','dr2','dl'].every(k=>String(a[k]||'')===String(b[k]||''));
   let nw=0,ch=0,eq=0;for(const t of L){const e=st.tools.find(x=>String(x.t)===t.t);if(!e)nw++;else if(same(e,t))eq++;else ch++}
   const keep=st.tools.filter(x=>!L.some(t=>t.t===String(x.t))).length;
-  sheetSimple('Import nástrojov',`<p>${fname?'<b>'+esc(fname)+'</b>: ':''}nájdených <b>${L.length}</b> nástrojov – nové ${nw}, zmenené ${ch}, rovnaké ${eq}.</p>
+  sheetSimple('Import nástrojov',`<p>${fname?'<b>'+esc(fname)+'</b>: ':''}nájdených <b>${L.length}</b> nástrojov – nové ${nw}, zmenené ${ch}, rovnaké ${eq}.</p>${badTxt.length?'<p style="color:var(--err);font-weight:600">Nenačítané riadky ('+badTxt.length+'): '+badTxt.slice(0,8).map(esc).join('; ')+(badTxt.length>8?' …':'')+'</p>':''}
     <div class="scroll" style="max-height:40vh"><table class="tt"><thead><tr><th>T</th><th>Názov</th><th>R</th><th>R2</th><th>A°</th><th>L</th><th>DR</th></tr></thead><tbody>${L.map(t=>`<tr><td class="mono">${esc(t.t)}</td><td>${esc(t.name)}</td><td class="mono">${esc(t.r)}</td><td class="mono">${esc(t.r2||'')}</td><td class="mono">${esc(t.a||'')}</td><td class="mono">${esc(t.l||'')}</td><td class="mono">${esc(t.dr||'')}</td></tr>`).join('')}</tbody></table></div>
     <p class="note">„Doplniť“ prepíše nástroje s rovnakým číslom a ostatných ${keep} ponechá. „Nahradiť“ zmaže celú doterajšiu tabuľku.</p>`,
     `<div class="btns"><button class="btn" id="tiNo">Zrušiť</button><button class="btn" id="tiRep">Nahradiť</button><button class="btn pri" id="tiMerge">Doplniť</button></div>`);
@@ -2048,6 +2061,10 @@ function toolImport(txt,fname){const r=parseToolTable(txt);const L=r.tools.filte
     else if(t.id==='tiMerge'){for(const x of L){const k=st.tools.findIndex(y=>String(y.t)===x.t);if(k>=0)st.tools[k]={...x};else st.tools.push({...x})}}
     else return;
     st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));toolsChanged();toast('Nástroje načítané: '+L.length);openTools()}}
+/* bunka tabuľky: platná hodnota sa uloží s bodkou, neplatná sa neuloží (ostane posledná platná) a pole sčervenie */
+const CELL={t:{re:/^\d+(\.\d+)?$/,n:'Číslo nástroja'},r:{pos:1,n:'Polomer R'},r2:{pos:1,n:'R2'},a:{pos:1,n:'Uhol hrotu'},l:{n:'Dĺžka L'},x:{n:'X'},y:{n:'Y'},z:{n:'Z'}};
+function cellIn(el,k){const c=CELL[k];if(!c)return{v:el.value};const r=numIn(el.value,{plain:1,pos:c.pos});let e=r.e||(c.re&&!c.re.test(r.v)?'neplatné číslo „'+el.value+'“':'');el.setAttribute('aria-invalid',e?'true':'false');return e?{e:c.n+': '+e}:{v:r.v}}
+function badCell(){const el=$('shB').querySelector('[data-ti][aria-invalid=true],[data-pi][aria-invalid=true]');if(!el)return false;toast(cellIn(el,el.dataset.tk||el.dataset.pk).e+' – neuložené');el.focus();return true}
 function openTools(){
   const rows=()=>st.tools.map((t,i)=>`<tr><td><input data-ti="${i}" data-tk="t" value="${esc(t.t)}" inputmode="numeric" aria-label="Číslo"></td><td><input data-ti="${i}" data-tk="name" value="${esc(t.name)}" aria-label="Názov" autocapitalize="characters"></td><td><input data-ti="${i}" data-tk="r" value="${esc(t.r)}" inputmode="decimal" aria-label="Polomer"></td><td><input data-ti="${i}" data-tk="r2" value="${esc(t.r2||'')}" inputmode="decimal" aria-label="Rádius rohu R2" placeholder="0"></td><td><input data-ti="${i}" data-tk="a" value="${esc(t.a||'')}" inputmode="decimal" aria-label="Uhol hrotu" placeholder="0"></td><td><input data-ti="${i}" data-tk="l" value="${esc(t.l||'')}" inputmode="decimal" aria-label="Dĺžka"></td><td><button class="ib" data-tdel="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
   sheetSimple('Tabuľka nástrojov',`<p class="note">Simulácia berie polomer R podľa čísla v TOOL CALL. R2 je rádius rohu: 0 = valcová fréza, R2 = R guľová, medzi tým rádiusová (torická). A° = uhol hrotu zahlbovača alebo navrtávača (napr. 90): nástroj sa potom kreslí ako kužeľ, 0 = valcová alebo gulová. Zodpovedá tabuľke TOOL.T na stroji – udržiavajte ju zhodnú.</p>
@@ -2056,7 +2073,7 @@ function openTools(){
    <div class="btns" style="margin-top:8px"><button class="btn" id="tImp">Importovať súbor</button><button class="btn" id="tPaste">Vložiť text</button></div>
    <div class="btns" style="margin-top:8px"><button class="btn" id="tExp">Stiahnuť TOOL.T</button></div>
    <p class="note" style="margin-top:8px">Import: TOOL.T zo stroja (USB / sieť), CSV z Excelu (stĺpce T, NAME, R alebo D, L, R2, DR, T-ANGLE; oddeľovač ; alebo ,) alebo text skopírovaný z tabuľky. Opotrebenie DR/DR2 z importu sa v simulácii pripočíta k R/R2.</p>`,`<div class="btns"><button class="btn pri" data-close>Hotovo</button></div>`);
-  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.tdel&&badCell())return;
     if(t.id==='tImp'){$('file').click();return}
     if(t.id==='tPaste'){toolPaste();return}
     if(t.id==='tExp'){toolExportWarn(openTools);return}
@@ -2067,7 +2084,7 @@ function toolExportWarn(back){const r=toolTRisks(st.tools);const li=x=>'<li styl
   sheetSimple('Stiahnuť TOOL.T',`<div style="border:2px solid var(--err);border-radius:10px;padding:10px 12px"><p style="margin:0 0 6px;color:var(--err);font-weight:700;font-size:16px">⚠ Týmto súborom NEPREPISUJTE tabuľku TOOL.T na stroji</p><ul style="margin:0;padding-left:18px">`+
    li('Súbor má len 9 stĺpcov (T, NAME, L, R, R2, DL, DR, DR2, T-ANGLE). Tabuľka na stroji má ďalšie stĺpce (napr. životnosť, blokovanie, LCUTS, uhly, PLC) – prepísaním by sa ich hodnoty stratili.')+
    li('Formát exportu ešte nie je overený na skutočnej TOOL.T zo stroja.')+
-   (r.noL.length?li('<b>Nástroje bez dĺžky L: T'+r.noL.map(esc).join(', T')+'</b> – v súbore budú mať L = +0. Na stroji by to znamenalo kolíziu v osi Z.'):'')+
+   (r.noL.length?li('<b>Nástroje bez dĺžky L: T'+r.noL.map(esc).join(', T')+'</b> – v súbore ostane L prázdne. Ako prázdne L prečíta stroj, nie je overené; nástroj bez dĺžky znamená nebezpečenstvo kolízie v osi Z.'):'')+
    (r.longName.length?li('Názov dlhší ako 32 znakov sa oreže: T'+r.longName.map(esc).join(', T')+'.'):'')+
    `</ul></div><p class="note" style="margin-top:10px">Súbor použite len na porovnanie alebo na ručné prepísanie hodnôt na stroji.</p>`,
    `<div class="btns"><button class="btn" id="txBack">Späť</button><button class="btn dng" id="txGo">Stiahnuť napriek tomu</button></div>`);
@@ -2089,9 +2106,9 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
     <div class="btns" style="margin-top:10px"><button class="btn" id="pnAdd">Pridať bod</button><button class="btn" id="pnIns">Vložiť SEL PATTERN</button></div>
     <div class="btns" style="margin-top:8px"><button class="btn" id="pnExp">Stiahnuť ${esc(name)}.PNT</button><button class="btn" id="pnDel" style="color:var(--err)">Zmazať tabuľku</button></div>`,`<div class="btns"><button class="btn" id="pnBack">Späť</button><button class="btn pri" data-close>Hotovo</button></div>`);
   let tmr=null;
-  $('shB').oninput=e=>{const el=e.target;if(el.dataset.pi!==undefined){tb.rows[+el.dataset.pi][el.dataset.pk]=el.value.trim();clearTimeout(tmr);tmr=setTimeout(pntsChanged,500)}};
+  $('shB').oninput=e=>{const el=e.target;if(el.dataset.pi!==undefined){const c=cellIn(el,el.dataset.pk);if(c.e)return;tb.rows[+el.dataset.pi][el.dataset.pk]=c.v;clearTimeout(tmr);tmr=setTimeout(pntsChanged,500)}};
   $('pnName').onchange=e=>{const nn=cleanName(e.target.value).toUpperCase();if(!nn||nn===name)return;if(st.pnts[nn]){toast('Tabuľka '+nn+' už existuje');e.target.value=name;return}delete st.pnts[name];tb.name=nn;st.pnts[nn]=tb;pntsChanged();openPnts(nn)};
-  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.pd&&badCell())return;
     if(t.id==='pnBack'){openPnts();return}
     if(t.id==='pnAdd'){const l=tb.rows[tb.rows.length-1]||{x:'0',y:'0',z:'0'};tb.rows.push({x:l.x,y:l.y,z:l.z||'+0',fade:'',clamp:''});pntsChanged();$('pnb').innerHTML=rows();return}
     if(t.dataset.pd){tb.rows.splice(+t.dataset.pd,1);pntsChanged();$('pnb').innerHTML=rows();return}
@@ -2206,7 +2223,7 @@ $('txt').addEventListener('blur',()=>{if(mode==='txt'){applyTxt()}});
 let txtT=null;$('txt').addEventListener('input',()=>{clearTimeout(txtT);txtT=setTimeout(()=>{const nb=importText($('txt').value);if(nb.length){const p=cur();if(JSON.stringify(nb)!==JSON.stringify(p.blocks)){snapshot();p.blocks=nb;syncName(p);touch(p);runSim();renderChk();draw();$('pgmName').textContent=p.name}}},700)});
 /* formulár – delegované udalosti */
 $('scrim').addEventListener('click',e=>{
-  if(e.target.id==='scrim'||e.target.closest('#shX')||e.target.closest('[data-close]')){hideSheet();return}
+  if(e.target.id==='scrim'||e.target.closest('#shX')||e.target.closest('[data-close]')){if(e.target.id!=='scrim'&&badCell())return;hideSheet();return}
   if(sheetCb){sheetCb(e);return}
   if(!F)return;const t=e.target.closest('button');if(!t)return;
   if(t.id==='fOk'){okForm();return}
@@ -2221,8 +2238,9 @@ $('scrim').addEventListener('click',e=>{
   if(t.dataset.pnt){$('f_file').value=t.dataset.pnt+'.PNT';updPrev();return}
   if(t.dataset.tool){const tl=st.tools.find(x=>x.t===t.dataset.tool);$('f_T').value=tl.t;updPrev();return}
 });
-$('scrim').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ti!==undefined){st.tools[+el.dataset.ti][el.dataset.tk]=el.value;clearTimeout(el._t);el._t=setTimeout(toolsChanged,500);return}
+$('scrim').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ti!==undefined){const c=cellIn(el,el.dataset.tk);if(c.e)return;st.tools[+el.dataset.ti][el.dataset.tk]=c.v;clearTimeout(el._t);el._t=setTimeout(toolsChanged,500);return}
   if(F){if(el.id==='f_F'&&el.value.trim()&&(F.vals.F==='MAX'||F.vals.F==='AUTO')){F.vals.F='';const b=$('shB').querySelector('[data-fm]');if(b)b.setAttribute('aria-pressed','false')}updPrev()}});
+$('scrim').addEventListener('change',e=>{const el=e.target,k=el.dataset&&(el.dataset.tk||el.dataset.pk);if(!k||!CELL[k])return;const c=cellIn(el,k);if(c.e)toast(c.e+' – neuložené');else el.value=c.v});
 /* záložky */
 function setTab(t){tab=t;document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='sim'){resize();}if(t==='ed')scrollSel()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});

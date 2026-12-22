@@ -2,20 +2,43 @@
 /* ---------- pomocné ---------- */
 const fnum=v=>{if(!isFinite(v))return '0';let s=(Math.round(v*10000)/10000).toString();return s};
 const sgn=v=>(v<0?'-':'+')+fnum(Math.abs(v));
+/* ---- čísla: jedno pravidlo pre celú appku ----
+   Desatinná čiarka platí ako bodka (tak ju majú aj programy v príručke 34059x-17, napr. Q5 = 3,75). Appka zapisuje vždy bodku.
+   1,2,3 nie je číslo a nikdy sa z neho nestane 1.2 ani 0. */
+const dec=s=>s.includes(',')?s.replace(/(^|[^\d.,])(\d*),(\d+)(?![\d.,])/g,'$1$2.$3'):s;
+/* rozdelí riadok na kód a poznámku; bodkočiarka v úvodzovkách nie je poznámka */
+const cutCmt=l=>{let q=false;for(let i=0;i<l.length;i++){if(l[i]==='"')q=!q;else if(l[i]===';'&&!q)return[l.slice(0,i),l.slice(i)]}return[l,'']};
+/* riadky, v ktorých čiarka medzi číslicami znamená číslo. Nie sú tu poznámky, nadpisy, BEGIN/END PGM, CALL PGM, SEL PATTERN, LBL ani CYCL DEF 12 (cesta), 14 (návestia) a x.0 (názov) */
+const DEC_LN=/^\s*(?:(?:L|LP|LN|C|CC|CP|CR|CT|RND|CHF|FL|FLT|FC|FCT|FPOL|APPR|DEP|BLK FORM|TOOL CALL|TOOL DEF|CYCL CALL|PATTERN DEF|TRANS DATUM|PLANE)(?=\s|$)|CYCL DEF\s+(?!1[24]\.)\d+\.[1-9]|FN\s*(?:\d|1[0-3])\s*:|Q[LR]?\d+\s*=|(?:POS|ROW|PAT|FRAME|CIRC|PITCHCIRC)\d\s*\()/i;
+const mapNum=(l,f)=>{const[c,m]=cutCmt(l);return c.split(/("[^"]*")/).map((x,k)=>k%2?x:f(x)).join('')+m};
+const decLine=l=>l.includes(',')&&DEC_LN.test(l)?mapNum(l,dec):l;
+/* zápis, ktorý nie je číslo: 1,2,3 alebo 1.2.3 alebo 12, – vráti ho, inak '' */
+function badNum(block){let r='';for(const l of block.split('\n'))if(!r&&DEC_LN.test(l))mapNum(l,x=>{const m=/\d*[.,]\d*[.,][\d.,]*|\d+,(?!\d)/.exec(x);if(m&&!r&&/\d/.test(m[0]))r=m[0];return x});return r}
+/* číslo z tabuľky (nástroje, body): prázdne = null, neplatné = NaN */
+function numOr(v){v=dec(String(v==null?'':v).trim());if(v==='')return null;return/^[+-]?(\d+\.?\d*|\.\d+)$/.test(v)?+v:NaN}
+/* hodnota poľa formulára -> {v} (normalizovaná, prázdne = '') alebo {e} (dôvod). o: int, plain (bez Q), pos (nie záporné), w (slová AUTO/FMAX…) */
+function numIn(raw,o){o=o||{};let x=String(raw==null?'':raw).trim().replace(/[\u2212\u2013]/g,'-');if(x==='')return{v:''};const bad={e:'neplatné číslo „'+String(raw).trim()+'“'};x=dec(x);
+  if(/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(x)){if(o.int&&!/^\+?\d+$/.test(x))return{e:'„'+String(raw).trim()+'“ – zadajte celé číslo'};if(o.pos&&+x<0)return{e:'„'+String(raw).trim()+'“ – nesmie byť záporné'};return{v:x.replace(/^([+-]?)\./,'$10.')}}
+  const u=x.toUpperCase();
+  if(o.w&&/^\+?[A-Z]+$/.test(u))return QWORD.test(u.replace('+',''))?{v:u.replace('+','')}:bad;
+  if(/^[+-]?Q[LR]?\d+$/.test(u)||(/^[+-]?\(/.test(u)&&exprOk(u)==='')){if(o.plain)return{e:'„'+String(raw).trim()+'“ – šablóna počíta z čísel, Q-parameter sa tu použiť nedá'};return{v:u}}
+  return bad}
+/* syntax vzorca bez hodnôt Q: '' = v poriadku (delenie Q-parametrom, ktorý ešte nemá hodnotu, nie je chyba) */
+function exprOk(x){try{evalExpr(x,{});return''}catch(e){return/delenie nulou/.test(e.message)&&/Q/i.test(x)?'':e.message}}
 /* hodnota s explicitným znamienkom: "10" -> "+10", "Q5" -> "+Q5" */
-function sv(v){v=String(v==null?'':v).trim().replace(',','.');if(v==='')return null;if(/^[+-]/.test(v))return v;return '+'+v}
+function sv(v){v=dec(String(v==null?'':v).trim());if(v==='')return null;if(/^[+-]/.test(v))return v;return '+'+v}
 /* hodnota parametra cyklu: číslo/Q dostane znamienko, slovo (AUTO, FMAX…) ho nemá a stojí za medzerou ako na stroji */
 const QWORD=/^(AUTO|FAUTO|FMAX|MAX|FU|FZ|PREDEF)$/;// slová uvedené v príručkách cyklov 34059x-17
 function qsv(v){v=String(v==null?'':v).trim();const w=v.replace(/^\+/,'').toUpperCase();return /^[A-Z]+$/.test(w)?' '+w:sv(v)}
-/* istotne zlá hodnota: desatinná čiarka alebo slovo so znamienkom (Q207=+AUTO) */
-function qBad(v){v=String(v==null?'':v).trim();return /^[+-]?\d*,\d*$/.test(v)||(/^[+-]/.test(v)&&QWORD.test(v.slice(1).toUpperCase()))}
+/* istotne zlá hodnota: slovo so znamienkom (Q207=+AUTO). Desatinná čiarka chyba nie je. */
+function qBad(v){v=String(v==null?'':v).trim();return/^[+-]/.test(v)&&QWORD.test(v.slice(1).toUpperCase())}
 
 /* ---------- výrazy (Q-parametre) ---------- */
 const FNS={SIN:x=>Math.sin(x*Math.PI/180),COS:x=>Math.cos(x*Math.PI/180),TAN:x=>Math.tan(x*Math.PI/180),
 ASIN:x=>Math.asin(x)*180/Math.PI,ACOS:x=>Math.acos(x)*180/Math.PI,ATAN:x=>Math.atan(x)*180/Math.PI,
 SQRT:Math.sqrt,SQ:x=>x*x,ABS:Math.abs,INT:x=>Math.trunc(x),FRAC:x=>x-Math.trunc(x),NEG:x=>-x,LN:Math.log,LOG:Math.log10,EXP:Math.exp,SGN:x=>Math.sign(x)};
 function evalExpr(src,Q){
-  const s=String(src).toUpperCase().replace(/\s+/g,'').replace(/DIV/g,'/');let i=0;
+  const s=dec(String(src)).toUpperCase().replace(/\s+/g,'').replace(/DIV/g,'/');let i=0;
   const err=m=>{throw new Error(m)};
   function prim(){
     if(s[i]==='+'){i++;return prim()} if(s[i]==='-'){i++;return -prim()}
@@ -32,7 +55,7 @@ function evalExpr(src,Q){
   if(!s)err('prázdny výraz');const v=add();if(i<s.length)err('neočakávané „'+s.slice(i,i+6)+'“');return v
 }
 function val(str,Q){ // "+10", "-Q5", "+(Q1*2)"
-  if(str==null)return NaN;str=String(str).trim();let sg=1;
+  if(str==null)return NaN;str=dec(String(str).trim());let sg=1;
   if(str[0]==='+'||str[0]==='-'){if(str[0]==='-')sg=-1;str=str.slice(1)}
   if(str==='')return NaN;
   if(/^\d*\.?\d+$/.test(str))return sg*parseFloat(str);
@@ -60,7 +83,7 @@ function tokPath(rest){
   return o
 }
 function parse(block){
-  const lines=block.split('\n');
+  const lines=block.split('\n').map(decLine);// raw ostáva, čísla sa čítajú s bodkou
   const [code,cmt]=splitCmt(lines[0].replace(/~\s*$/,''));
   const N={raw:block,cmt,t:'unk'};let m;
   const u=code.toUpperCase();
@@ -179,11 +202,11 @@ function parsePNT(txt,fallbackName){const L=txt.replace(/\r/g,'').split('\n');le
     if(!hdr)continue;
     // pevné stĺpce podľa hlavičky, inak oddelené medzerami
     let o={};cols.forEach((c,j)=>{o[c.n]=l.slice(c.s,j+1<cols.length?cols[j+1].s:undefined).trim()});
-    const num=v=>v===''||/^[+-]?[\d.]+$/.test(v);
+    const num=v=>v===''||/^[+-]?[\d.,]+$/.test(v);
     if(!['X','Y','Z'].every(k=>o[k]===undefined||num(o[k]))){o={};const t=l.trim().split(/\s+/);cols.forEach((c,j)=>o[c.n]=t[j]||'')}
-    rows.push({x:o.X||'',y:o.Y||'',z:o.Z||'',fade:o.FADE||'',clamp:o.CLAMP||''})}
+    rows.push({x:dec(o.X||''),y:dec(o.Y||''),z:dec(o.Z||''),fade:o.FADE||'',clamp:o.CLAMP||''})}
   return{name:name.toUpperCase(),unit,rows}}
-function exportPNT(t){const f=v=>{v=String(v==null?'':v).trim().replace(',','.');if(v==='')return '';const n=+v;return isNaN(n)?v:(n<0?'-':'+')+fnum(Math.abs(n)).replace(/^\+/,'')};
+function exportPNT(t){const f=v=>{v=dec(String(v==null?'':v).trim());if(v==='')return '';const n=+v;return isNaN(n)?v:(n<0?'-':'+')+fnum(Math.abs(n)).replace(/^\+/,'')};
   const pad=(v,w)=>String(v).padEnd(w,' ');
   const out=['BEGIN '+t.name+'.PNT '+(t.unit||'MM'),pad('NR',10)+pad('X',16)+pad('Y',16)+pad('Z',16)+pad('FADE',6)+'CLAMP'];
   t.rows.forEach((r,k)=>out.push((pad(k,10)+pad(f(r.x),16)+pad(f(r.y),16)+pad(f(r.z),16)+pad(/^Y/i.test(r.fade||'')?'Y':'',6)+f(r.clamp)).replace(/\s+$/,'')));
@@ -479,7 +502,8 @@ function simulate(blocks,toolTable,opt){
     if(n.t==='cycdef'&&CY[n.n]){const L=CY[n.n].q,miss=L.filter(q=>n.q[qKey(q)]===undefined);if(miss.length){const lastHave=Math.max(-1,...L.map((q,k)=>n.q[qKey(q)]!==undefined?k:-1));const tail=miss.every(q=>L.indexOf(q)>lastHave);if(tail)W(i,'Chýbajú parametre Q'+miss.join(', Q')+' – pridané v novších verziách softvéru TNC (34059x-17). Na staršom stroji v poriadku, inak ich doplňte (Upraviť → vyplniť).');else E(i,'Chýbajú parametre: Q'+miss.join(', Q'))}
       const ex=Object.keys(n.q).filter(q=>!CY[n.n].q.map(qKey).includes(q));if(ex.length)W(i,'Parametre navyše pre tento cyklus: Q'+ex.join(', Q'));
       if(n.bad.length)E(i,'Chybný riadok parametra: '+n.bad[0])}
-    if(n.t==='cycdef')for(const k in n.q)if(qBad(n.q[k]))E(i,'Q'+k+'='+n.q[k]+': neplatná hodnota – '+(/,/.test(n.q[k])?'desatinná čiarka namiesto bodky':'slovo sa píše bez znamienka'));
+    if(n.t==='cycdef')for(const k in n.q)if(qBad(n.q[k]))E(i,'Q'+k+'='+n.q[k]+': neplatná hodnota – slovo sa píše bez znamienka');else if(n.q[k]==='')E(i,'Q'+k+': prázdna hodnota parametra');
+    {const b=badNum(n.raw);if(b)E(i,'Neplatné číslo „'+b+'“')}
     if(n.t==='begin'&&i>0)E(i,'BEGIN PGM môže byť len na začiatku');
     if(n.t==='end'&&i!==last)E(i,'END PGM musí byť posledný blok');
     if(n.t==='path'&&(n.kw==='C'||n.kw==='CR'||n.kw==='CP')&&n.kw!=='CR'&&!n.dr)E(i,n.kw+': chýba smer otáčania DR+ / DR−');
@@ -949,12 +973,13 @@ function simulate(blocks,toolTable,opt){
         if(n.ax&&n.ax!=='Z')W(i,'Simulácia predpokladá os nástroja Z');
         let tt=toolTable.find(t=>String(t.t)===String(S.tool)||(t.name&&t.name===S.tool));
         const def=nodes.slice(0,i).reverse().find(x=>x.t==='tdef'&&x.tool.replace(/"/g,'')===String(S.tool));
-        const tn=v=>{const x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:0};
-        let R=tt?parseFloat(String(tt.r).replace(',','.'))+tn(tt.dr):(def&&def.R?+def.R:NaN);S.tRguess=false;if(isNaN(R)){R=5;S.tRguess=true;W(i,'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
+        const tn=(v,k)=>{const x=numOr(v);if(x!==null&&isNaN(x))E(i,'Tabuľka nástrojov T'+S.tool+': neplatné číslo '+(k||'')+' „'+v+'“');return x||0};
+        const rT=tt?numOr(tt.r):null;if(tt&&rT!==null&&isNaN(rT))tn(tt.r,'R');
+        let R=tt?(rT===null?NaN:rT+tn(tt.dr,'DR')):(def&&def.R?+def.R:NaN);S.tRguess=false;if(isNaN(R)){R=5;S.tRguess=true;W(i,tt?'Nástroj '+S.tool+' nemá v tabuľke nástrojov platný polomer R – simulácia použije R5':'Nástroj '+S.tool+' nie je v tabuľke nástrojov – simulácia použije R5')}
         if(n.DR)R+=val(sv(n.DR),Q)||0;S.tR=R;
-        let R2=tt?(tn(tt.r2)+(tn(tt.r2)>0?tn(tt.dr2):0)):(def&&def.R2?+def.R2:0);if(n.DR2)R2+=val(sv(n.DR2),Q)||0;
+        const r2T=tt?tn(tt.r2,'R2'):0;let R2=tt?(r2T+(r2T>0?tn(tt.dr2,'DR2'):0)):(def&&def.R2?+def.R2:0);if(n.DR2)R2+=val(sv(n.DR2),Q)||0;
         if(R2<0)R2=0;if(R2>R+1e-9&&R>0){W(i,'Rádius rohu R2 ('+fnum(R2)+') je väčší ako polomer R – simulácia použije R2 = R');R2=R}S.tR2=R2;
-        S.tCone=0;{const ang=tt?+String(tt.a||0).replace(',','.'):0;if(ang>0&&ang<180)S.tCone=1/Math.tan(ang*Math.PI/360)}// uhol hrotu (zahlbovač/navrtávač) -> kužeľový model
+        S.tCone=0;{const ang=tt?tn(tt.a,'T-ANGLE'):0;if(ang>0&&ang<180)S.tCone=1/Math.tan(ang*Math.PI/360)}// uhol hrotu (zahlbovač/navrtávač) -> kužeľový model
         if(n.F){const f=val(sv(n.F),Q);if(!isNaN(f))S.F=f}
         if(n.S&&!(val(sv(n.S),Q)>0))E(i,'Otáčky S musia byť kladné');
         S.spindle=false;
@@ -1090,7 +1115,8 @@ function simulate(blocks,toolTable,opt){
       case 'callpgm':W(i,'CALL PGM – volaný program sa nesimuluje');break;
       case 'selpat':{const tb=(opt&&opt.pnt||{})[n.base];S.patI=i;
         if(!tb){S.pat=null;S.patMissing=true;W(i,'Tabuľka bodov '+n.base+'.PNT nie je v aplikácii – pridajte ju v menu → Tabuľky bodov');break}
-        S.patMissing=false;S.pat=tb.rows.filter(r=>!/^Y/i.test(String(r.fade||''))).map(r=>({x:+r.x||0,y:+r.y||0,z:+r.z||0}));
+        S.patMissing=false;S.pat=[];// prázdna alebo neplatná súradnica nie je 0 – bod sa vynechá a ohlási
+        tb.rows.forEach((r,k)=>{if(/^Y/i.test(String(r.fade||'')))return;const p={};let ok=true;for(const a of['x','y','z']){const v=numOr(r[a]);if(v===null){ok=false;W(i,'Tabuľka bodov '+n.base+'.PNT, bod '+k+': chýba '+a.toUpperCase()+' – simulácia bod vynechá')}else if(isNaN(v)){ok=false;E(i,'Tabuľka bodov '+n.base+'.PNT, bod '+k+': neplatné číslo '+a.toUpperCase()+' „'+r[a]+'“')}else p[a]=v}if(ok)S.pat.push(p)});
         if(!S.pat.length)W(i,'Tabuľka bodov '+n.base+'.PNT neobsahuje žiadne aktívne body');break}
       case 'end':ended=true;break;
     }
@@ -1161,28 +1187,30 @@ const TCOL={T:'t',NR:'t',NUMBER:'t',TOOL:'t','Č':'t','ČÍSLO':'t',CISLO:'t',NA
 function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n');let hi=-1;
   for(let k=0;k<Math.min(lines.length,40);k++){const s=lines[k].trim();if(!s||/^BEGIN\b/i.test(s))continue;const toks=s.split(/[;\t,]|\s+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
     if(toks.some(x=>TCOL[x]==='t')&&toks.some(x=>TCOL[x]==='r'||TCOL[x]==='d')){hi=k;break}}
-  if(hi<0)return{tools:[],err:'Nenašiel sa riadok s hlavičkou (stĺpce T a R alebo D).'};
+  if(hi<0)return{tools:[],bad:[],err:'Nenašiel sa riadok s hlavičkou (stĺpce T a R alebo D).'};
   const H=lines[hi];const delim=/;/.test(H)?';':/\t/.test(H)?'\t':(/,/.test(H)&&!/\s{2,}/.test(H.trim()))?',':null;
   let cols;const rows=[];
   if(delim){cols=H.split(delim).map(x=>TCOL[x.trim().toUpperCase()]||null);
-    for(const ln of lines.slice(hi+1)){if(/^\s*\[END\]/i.test(ln))break;if(!ln.trim())continue;const c=ln.split(delim);const o={};cols.forEach((k,j)=>{if(k&&c[j]!=null)o[k]=c[j].trim().replace(/^"|"$/g,'')});rows.push(o)}}
+    for(const ln of lines.slice(hi+1)){if(/^\s*\[END\]/i.test(ln))break;if(!ln.trim())continue;const c=ln.match(new RegExp('(?:"[^"]*"|[^'+delim+'])*(?:'+delim+'|$)','g')).slice(0,-1).map(x=>x.endsWith(delim)?x.slice(0,-1):x);const o={};if(delim===','&&c.length>cols.length&&c.slice(cols.length).some(x=>x.trim()))o.many=1;cols.forEach((k,j)=>{if(k&&c[j]!=null)o[k]=c[j].trim().replace(/^"|"$/g,'')});rows.push(o)}}
   else{// pevné stĺpce podľa polohy názvov v hlavičke (TOOL.T); ak riadok nesedí, delenie medzerami
     const pos=[];H.replace(/\S+/g,(m,o)=>{pos.push([o,m.toUpperCase()]);return m});
     for(const ln of lines.slice(hi+1)){if(/^\s*\[END\]/i.test(ln))break;if(!ln.trim()||/^\s*BEGIN\b/i.test(ln))continue;const o={};
       for(let j=0;j<pos.length;j++){const k=TCOL[pos[j][1]];if(!k)continue;const a=j?pos[j][0]:0,b=j+1<pos.length?pos[j+1][0]:ln.length;o[k]=ln.slice(a,b).trim()}
       if(!/^\d+(\.\d+)?$/.test(o.t||'')){const w=ln.trim().split(/\s+/);const o2={};pos.forEach((p,j)=>{const k=TCOL[p[1]];if(k&&w[j]!=null)o2[k]=w[j]});Object.assign(o,o2)}
       rows.push(o)}}
-  const nz=v=>{if(v==null||v==='')return'';const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?String(+x.toFixed(4)):''};
-  const tools=[];for(const o of rows){const t=String(o.t||'').trim().replace(/\.0+$/,'');if(!/^\d+(\.\d+)?$/.test(t))continue;
+  const nz=v=>{const x=numOr(v);return x===null||isNaN(x)?'':String(+x.toFixed(4))};
+  const tools=[],bad=[];/* bad: riadky s neplatným číslom – nenačítajú sa a vypíšu sa */for(const o of rows){const t=String(o.t||'').trim().replace(/\.0+$/,'');if(!/^\d+(\.\d+)?$/.test(t))continue;
+    if(o.many){bad.push({t,why:'viac stĺpcov ako v hlavičke (čiarka je oddeľovač aj desatinná čiarka)'});continue}
+    const bk=['r','d','l','r2','dl','dr','dr2','a'].find(k=>{const x=numOr(o[k]);return x!==null&&isNaN(x)});if(bk){bad.push({t,why:'neplatné číslo „'+o[bk]+'“'});continue}
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
-  return{tools,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
+  return{tools,bad,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
 /* K2: riziká exportu TOOL.T (varovanie v aplikácii, kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
-function toolTRisks(tools){const noL=[],longName=[];for(const t of tools){const l=parseFloat(String(t.l==null?'':t.l).replace(',','.'));if(!(l>0))noL.push(String(t.t));if(String(t.name||'').trim().length>32)longName.push(String(t.t))}return{noL,longName}}
+function toolTRisks(tools){const noL=[],longName=[];for(const t of tools){const l=numOr(t.l);if(!(l>0))noL.push(String(t.t));if(String(t.name||'').trim().length>32)longName.push(String(t.t))}return{noL,longName}}
 function exportToolT(tools,unit){const W=[['T',8],['NAME',33],['L',12],['R',12],['R2',12],['DL',9],['DR',9],['DR2',9],['T-ANGLE',8]];
-  const f=v=>{const x=parseFloat(String(v==null||v===''?0:v).replace(',','.'))||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};
+  const f=v=>{const x=numOr(v)||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};const fe=v=>{const x=numOr(v);return x===null||isNaN(x)?'':f(v)};// prázdne L a R ostanú prázdne; ostatné stĺpce majú aj v appke predvolenú 0
   const out=['BEGIN TOOL.T '+(unit||'MM'),W.map(([n,w])=>n.padEnd(w)).join('').trimEnd()];
-  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_').slice(0,32),L:f(t.l),R:f(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
+  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_').slice(0,32),L:fe(t.l),R:fe(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
     out.push(W.map(([n,w])=>String(v[n]).padEnd(w)).join('').trimEnd())}
   out.push('[END]');return out.join('\r\n')+'\r\n'}
-if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,toolTRisks,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,toolTRisks,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};

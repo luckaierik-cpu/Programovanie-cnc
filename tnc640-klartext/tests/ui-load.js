@@ -7,7 +7,7 @@ module.exports=ROOT=>{
   const els={};
   const mk=id=>{const base={id,value:'',textContent:'',hidden:false,disabled:false,style:{},dataset:{},scrollTop:0,classList:{add(){},remove(){},toggle(){},contains:()=>false},
       getBoundingClientRect:()=>({left:0,top:0,width:0,height:0,right:0,bottom:0}),querySelector:()=>null,querySelectorAll:()=>[],closest:()=>null,matches:()=>false,
-      addEventListener(){},removeEventListener(){},setAttribute(){},getAttribute:()=>null,removeAttribute(){},appendChild(){},remove(){},click(){},focus(){},blur(){},scrollIntoView(){},setPointerCapture(){},getContext:()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:0}):()=>{},set:()=>true}),_h:''};
+      on:{},addEventListener(t,f){(this.on[t]=this.on[t]||[]).push(f)},removeEventListener(){},setAttribute(){},getAttribute:()=>null,removeAttribute(){},appendChild(){},remove(){},click(){},focus(){},blur(){},scrollIntoView(){},setPointerCapture(){},getContext:()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:0}):()=>{},set:()=>true}),_h:''};
     Object.defineProperty(base,'innerHTML',{get(){return this._h},set(h){this._h=String(h);let m;const re=/<input\b[^>]*>/g;while((m=re.exec(h))){const i=/\bid="([^"]+)"/.exec(m[0]),v=/\bvalue="([^"]*)"/.exec(m[0]);if(i)get(i[1]).value=v?un(v[1]):''}
       const rt=/<textarea\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g;while((m=rt.exec(h)))get(m[1]).value=un(m[2])}});return base};
   const get=id=>els[id]||(els[id]=mk(id));const noop=()=>{};

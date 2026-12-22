@@ -6,7 +6,7 @@ const TOOLS=[{t:'1',name:LONG,r:'6',l:'75'},{t:'2',name:'VRTAK 5',r:'2.5',l:''},
 module.exports=({E})=>[
   ['dlhý názov neposunie stĺpce',()=>{const out=E.exportToolT(TOOLS).split('\r\n');const hdr=out[1];
     for(const col of ['L','R','R2','DL','DR']){const pos=hdr.search(new RegExp('(^|\\s)'+col+'(\\s|$)'))+(hdr[hdr.search(new RegExp('(^|\\s)'+col+'(\\s|$)'))]===' '?1:0);
-      for(const ln of out.slice(2,5))assert.ok(/[+-]/.test(ln[pos]),'stĺpec '+col+' na pozícii '+pos+' v riadku: '+JSON.stringify(ln))}}],
+      for(const ln of out.slice(2,5))if(col==='L'&&/VRTAK 5|VRTAK_5/.test(ln))assert.strictEqual((ln[pos]||' '),' ','prázdne L nesmie byť +0');else assert.ok(/[+-]/.test(ln[pos]),'stĺpec '+col+' na pozícii '+pos+' v riadku: '+JSON.stringify(ln))}}],
   ['názov orezaný na 32 znakov, L a R sa načítajú späť',()=>{const back=E.parseToolTable(E.exportToolT(TOOLS)).tools;
     const t1=back.find(t=>t.t==='1');assert.strictEqual(t1.name.length,32);assert.strictEqual(t1.l,'75');assert.strictEqual(t1.r,'6')}],
   ['riziká exportu: chýbajúca dĺžka L a orezaný názov',()=>{assert.strictEqual(typeof E.toolTRisks,'function','chýba E.toolTRisks');

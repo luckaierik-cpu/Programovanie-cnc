@@ -148,6 +148,7 @@ h3{font:600 14px/1.2 "Space Grotesk",Inter,sans-serif;margin:12px 10px 6px;color
 .f.q .h{grid-column:2}
 .iw{display:flex;gap:4px}
 .iw input,.iw select,.ta{flex:1;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);font-family:"JetBrains Mono",monospace;width:100%}
+input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!important;box-shadow:0 0 0 2px var(--err)}
 .ta{padding:8px 10px;min-height:96px;resize:vertical}
 .iw button{min-width:44px;min-height:44px;border-radius:9px;border:1px solid var(--line);background:var(--pale2);font-weight:700;font-family:"JetBrains Mono",monospace}
 .iw button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
