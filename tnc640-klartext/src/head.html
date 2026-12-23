@@ -59,6 +59,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) min
 .row.run{background:var(--runbg)}
 .row.e{border-left-color:var(--err)}
 .row.w{border-left-color:var(--warn)}
+.row.rg{background:var(--selbg);border-left-color:var(--acc)}.row{content-visibility:auto;contain-intrinsic-size:auto 33px}
 .row .qs{display:block;color:var(--mut);font-size:13px}
 .row .msg{grid-column:2;font:13px/1.35 Inter,sans-serif;color:var(--err);margin-top:2px}
 .row .msg.w{color:var(--warn)}
@@ -149,6 +150,14 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 .chips button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
 .note{font-size:13px;color:var(--mut);margin:4px 0 10px}
 .sec{font:600 13px "Space Grotesk",Inter,sans-serif;color:var(--mut);margin:14px 0 2px;border-top:1px solid var(--line);padding-top:10px}
+.f.one{grid-template-columns:minmax(0,1fr)}
+/* prechod v programe, polohy */
+.navn{flex-wrap:nowrap}.navn .btn{flex:0 0 auto;padding:0 10px;font-family:inherit}.navk{margin:10px 0;flex-wrap:nowrap}.navk button{flex:1 1 auto;padding:0 6px}
+.nvl{display:grid;gap:4px}.nv{display:grid;grid-template-columns:3.6em minmax(0,1fr);align-items:center;text-align:left;min-height:46px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--pale2);font:14px/1.25 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.nv i{font-style:normal;color:var(--mut);font-size:12.5px}.nv b{font-weight:500}.nv.tool{background:var(--selbg)}.nv.tool b{font-weight:700;color:var(--cob)}.nv.on{outline:2px solid var(--acc);outline-offset:-1px}
+.pts{display:grid;gap:5px}.pt{display:grid;grid-template-columns:1.8em minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}.pt i{font:13px "JetBrains Mono",monospace;color:var(--mut)}
+.pt input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);font-family:"JetBrains Mono",monospace;width:100%}
+.posg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;display:grid;gap:8px;background:var(--pale2)}.posg span{font:12.5px "JetBrains Mono",monospace;color:var(--mut)}
 /* zoznamy programov */
 .plist{list-style:none;margin:0;padding:0}
 .plist li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
@@ -185,12 +194,13 @@ input.npon{outline:2px solid var(--acc);outline-offset:1px}
 /* ---- telefón (na výšku aj na šírku) ---- */
 .navb{flex:none;min-height:44px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .navb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#navBtn{margin-left:auto}#kTog{display:none}
+#navBtn{margin-left:auto;flex:0 1 auto;min-width:44px}#navBtn svg{flex:none}#edInfo{overflow:hidden;text-overflow:ellipsis}#kTog{display:none}
 html,body{overscroll-behavior:none}
 button,input,select,textarea,.row{touch-action:manipulation}
 .scroll{overflow-x:auto}
 @media (max-width:899px),(max-height:500px){
  .tabs{display:flex}
+ .toast{bottom:auto;top:calc(58px + env(safe-area-inset-top));left:12px;right:12px;margin:0 auto;width:fit-content;max-width:none;transform:none}/* hore: dole by zakrylo tlačidlá */
  main{display:block;position:relative}
  main>section{position:absolute;inset:0;display:none!important;border:0!important}
  main>section.on{display:flex!important;flex-direction:column}
@@ -226,7 +236,7 @@ button,input,select,textarea,.row{touch-action:manipulation}
  .prev{max-height:4.6em;font-size:12px;padding:3px 8px}
  .toolchips{max-height:150px;overflow:auto;overscroll-behavior:contain}
  .plist li{gap:2px}
- .sheet.npo .prev{max-height:2.7em}
+ .sheet.npo .prev{height:calc(2.8em + 8px);max-height:none}/* pevná výška: náhľad sa pri písaní mení a klávesnica nesmie uskočiť spod prsta */
  /* tabuľka nástrojov a bodov: jeden riadok tabuľky = karta v dvoch radoch, aby bolo celé číslo vidno */
  .tt.cards{display:block}.tt.cards thead{display:none}.tt.cards tbody{display:block}
  .tt.cards tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -300,10 +310,15 @@ button,input,select,textarea,.row{touch-action:manipulation}
     <div class="list" id="list" tabindex="0" aria-label="NC bloky"></div>
     <textarea class="code" id="txt" spellcheck="false" autocapitalize="characters" autocomplete="off" hidden aria-label="Text programu"></textarea>
     <div class="blkact" id="blkact">
+      <button id="bEnd" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Zrušiť</button>
       <button class="pri" id="bEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Upraviť</button>
+      <button class="pri" id="bChg" title="Hromadne zmeniť hodnotu" hidden><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zmeniť</button>
       <button id="bUp" aria-label="Posunúť hore"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button id="bDn" aria-label="Posunúť dole"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="bSel" title="Označiť skupinu blokov (alebo podržte blok)"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M18 5v14m-2.5-2.5L18 19l2.5-2.5"/></svg>Označiť</button>
+      <button id="bCut" hidden><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Vystrihnúť</button>
       <button id="bDup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Kopírovať</button>
+      <button id="bPaste" hidden><svg viewBox="0 0 24 24"><path d="M9 4H6v16h12V4h-3M9 3h6v4H9zM12 10v7m-3-3 3 3 3-3"/></svg>Vložiť</button>
       <button class="del" id="bDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Zmazať</button>
     </div>
     <div class="keys" id="keys">

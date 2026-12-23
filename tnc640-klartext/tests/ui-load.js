@@ -18,7 +18,7 @@ module.exports=ROOT=>{
     ResizeObserver:function(){this.observe=noop;this.disconnect=noop},addEventListener:noop,removeEventListener:noop,devicePixelRatio:1,URL,Blob};
   ctx.MutationObserver=ctx.ResizeObserver;ctx.window=ctx;ctx.self=ctx;vm.createContext(ctx);
   let ui=fs.readFileSync(path.join(ROOT,'src','ui.js'),'utf8');const k=ui.lastIndexOf('})();');ui=ui.slice(0,k)+';window.__ev=s=>eval(s);\n'+ui.slice(k);
-  vm.runInContext("const APP_VER='test';"+['cycles.js','engine.js','store.js'].map(f=>fs.readFileSync(path.join(ROOT,'src',f),'utf8')).join('\n')+'\n'+ui,ctx,{filename:'ui'});
+  vm.runInContext("const APP_VER='test';"+['cycles.js','engine.js','store.js','edit.js'].map(f=>fs.readFileSync(path.join(ROOT,'src',f),'utf8')).join('\n')+'\n'+ui,ctx,{filename:'ui'});
   /* bez simulácie a kreslenia – tu ide len o text blokov */
   ctx.__ev("runSim=()=>{};renderList=()=>{};renderChk=()=>{};draw=()=>{};saveLocal=()=>{};fitView=()=>{}");
   return{ev:ctx.__ev,ctx,el:get,src:ui};

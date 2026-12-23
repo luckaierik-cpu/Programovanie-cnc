@@ -17,7 +17,7 @@ module.exports=({E,ROOT,loadExamples})=>{
     for(const k of new Set(ks)){ui().ev("F=null;keyAction('"+k+"')");if(!ui().ev('!!F'))continue;const md=fields().find(f=>['mode','kw','ty'].includes(f.k));if(md)for(const o of md.opts)out.push([k,md.k,o]);else out.push([k])}return out};
   const open=c=>{load();const u=ui();u.ev("keyAction('"+c[0]+"')");if(c[1])u.ev("F.vals."+c[1]+"='"+c[2]+"';drawForm()")};
   /* vyplní, čo je prázdne */
-  const fill=()=>{for(const f of fields()){const e=ui().el('f_'+f.k);if(f.k==='SCL'){e.value='2';continue}if(e.value!=='')continue;if(isNum(f))e.value=f.int?'3':'10';else if(f.t==='text'&&TXT[f.k])e.value=TXT[f.k]}};
+  const fill=()=>{for(const f of fields()){const e=ui().el('f_'+f.k);if(f.k==='SCL'){e.value='2';continue}if(e.value!=='')continue;if(isNum(f))e.value=f.int?'3':'10';else if((f.t==='text'||f.t==='area')&&TXT[f.k])e.value=TXT[f.k]}};
   const nm=c=>c.filter((x,i)=>i!==1).join(' ');
   const noCmt=b=>b.map(x=>x.split('\n').map(l=>l.split(';')[0]).join('\n')).join('\n');
   const words=b=>b.join('\n').split('\n').flatMap((l,j)=>{const i=l.indexOf(';');const c=(i<0?l:l.slice(0,i)).replace(/=\s+/g,'=').replace(/"[^"]*"/g,q=>q.replace(/ /g,'_')).trim().split(/\s+/).filter(Boolean);return i<0?c:c.concat(l.slice(i))});
@@ -31,11 +31,11 @@ module.exports=({E,ROOT,loadExamples})=>{
   each('každý formulár a pole: vymazané pole sa nikdy neuloží ako 0 ani ako predvolená hodnota',c=>{open(c);let n=0;for(const f of fields().filter(isNum)){open(c);fill();set(f.k,'12.5');if(f.int)set(f.k,'7');save();const full=words(now());open(c);fill();set(f.k,'');if(f.t==='feed')ui().ev("F.vals.F=''");n++;
       if(!save()){assert.deepStrictEqual(now(),BASE);assert.ok(toast(),'bez hlásenia');continue}
       assert.ok(!TPL(c),f.k+' v šablóne sa uložilo prázdne: '+now().slice(1,-1).join(' / '));const got=words(now());assert.ok(got.length<full.length,f.k+': prázdne pole dalo '+now().slice(1,-1).join(' / '))}return n});
-  each('každý typ formulára: úprava jednej hodnoty zmení v bloku iba ju',c=>{if(TPL(c)||c[0]==='fnj'||c[0]==='plane'||c[0]==='trans'||c[2]==='RESET')return 0;let n=0;open(c);fill();assert.ok(save(),toast());const b0=now();const re=()=>{load(b0);ui().ev('F=null;editBlock(1)');return ui().ev('!!F&&F.spec!==rawSpec')};
+  each('každý typ formulára: úprava jednej hodnoty zmení v bloku iba ju',c=>{if(TPL(c)||c[0]==='pos'/* viac blokov naraz – overujú tests/skupiny a tests/mobil */||c[0]==='fnj'||c[0]==='plane'||c[0]==='trans'||c[2]==='RESET')return 0;let n=0;open(c);fill();assert.ok(save(),toast());const b0=now();const re=()=>{load(b0);ui().ev('F=null;editBlock(1)');return ui().ev('!!F&&F.spec!==rawSpec')};
       if(!re())throw new Error('otvoril sa priamy zápis: '+b0[1].split('\n')[0]);
       for(const f of fields()){if(c[2]==='POS'&&f.k==='Z')continue;/* Z platí pre všetky body vzoru */re();
         if(isNum(f)){const v=f.int?'7':'12,5';set(f.k,v);assert.ok(save(),f.k+': '+toast());oneDiff(b0,now(),v.replace(',','.'),f.k);n++}
-        else if(f.t==='text'&&f.k!=='EXTRA'){const v={Q:'Q9',E:'9',L:'9',T:'9',M:'9',PGM:'B.H',file:'B.PNT'}[f.k]||'ZMENA';set(f.k,v);assert.ok(save(),f.k+': '+toast());if(f.k==='C'){assert.ok(now()[1].endsWith(v));continue}oneDiff(b0,now(),f.k==='Q'?'Q9':v,f.k);n++}
+        else if((f.t==='text'||f.t==='area')&&f.k!=='EXTRA'){const v={Q:'Q9',E:'9',L:'9',T:'9',M:'9',PGM:'B.H',file:'B.PNT'}[f.k]||'ZMENA';set(f.k,v);assert.ok(save(),f.k+': '+toast());if(f.k==='C'){assert.ok(now()[1].endsWith(v));continue}oneDiff(b0,now(),f.k==='Q'?'Q9':v,f.k);n++}
         else if(f.t==='seg'&&!['mode','kw','ty','cnt'].includes(f.k)){const cur=ui().ev('F.vals.'+f.k);const o=f.opts.find(x=>x&&x!==cur);ui().ev('F.vals.'+f.k+"='"+o+"'");assert.ok(save(),f.k);const a=words(b0),z=words(now());if(cur){assert.strictEqual(z.length,a.length,f.k);assert.strictEqual(z.filter((w,i)=>w!==a[i]).length,1,f.k+': '+now()[1])}n++}}return n});
   T.push(['paletka: testy výš prešli všetky typy (min. 90 formulárov a režimov)',()=>assert.ok(KEYS().length>=90,String(KEYS().length))]);
   T.push(['formulár s Q-parametrom: Q5, -q5 a (Q1/Q2) platia; šablóna, ktorá počíta, Q nepustí',()=>{for(const [v,w] of [['Q5','X+Q5'],['-q5','X-Q5'],['(Q1/Q2)','X+(Q1/Q2)']]){open(['L']);set('X',v);assert.ok(save(),v+': '+toast());assert.ok(now()[1].includes(w),now()[1])}

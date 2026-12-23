@@ -4,7 +4,7 @@
 'use strict';
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const ROOT=path.join(__dirname,'..');
-function loadEngine(){const code=['cycles.js','engine.js','store.js'].filter(f=>fs.existsSync(path.join(ROOT,'src',f))).map(f=>fs.readFileSync(path.join(ROOT,'src',f),'utf8')).join('\n');
+function loadEngine(){const code=['cycles.js','engine.js','store.js','edit.js'].filter(f=>fs.existsSync(path.join(ROOT,'src',f))).map(f=>fs.readFileSync(path.join(ROOT,'src',f),'utf8')).join('\n');
   const ctx={module:{exports:{}},console};vm.createContext(ctx);vm.runInContext(code,ctx,{filename:'engine'});return ctx.module.exports}
 /* príklady z ui.js (EXAMPLES + doplnené EXAMPLES.X=...) a predvolené nástroje */
 function loadExamples(){const src=fs.readFileSync(path.join(ROOT,'src','ui.js'),'utf8');

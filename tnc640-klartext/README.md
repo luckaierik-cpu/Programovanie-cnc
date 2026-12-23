@@ -54,4 +54,4 @@ Programy, nástroje a tabuľky bodov sa ukladajú v prehliadači (localStorage),
 ## Vývoj
 Podrobná analýza, overenie a postup aktualizácie: [ANALYZA.md](ANALYZA.md).
 
-Zdrojové súbory sú v `src/` (head.html, cycles.js, engine.js, ui.js), knižnica three.js r128 (MIT) v `lib/`. Po úprave spustite `./build.sh`, ktorý zostaví `index.html`. Testy: `node tests/run.js` (Node 18+, bez závislostí). Revízia a stav opráv: [docs/REVIEW.md](docs/REVIEW.md), čo zostáva: [docs/BACKLOG.md](docs/BACKLOG.md).
+Zdrojové súbory sú v `src/` (head.html, cycles.js, engine.js, store.js, edit.js, ui.js), knižnica three.js r128 (MIT) v `lib/`. Po úprave spustite `./build.sh`, ktorý zostaví `index.html`. Testy: `node tests/run.js` (Node 18+, bez závislostí). Revízia a stav opráv: [docs/REVIEW.md](docs/REVIEW.md), čo zostáva: [docs/BACKLOG.md](docs/BACKLOG.md).

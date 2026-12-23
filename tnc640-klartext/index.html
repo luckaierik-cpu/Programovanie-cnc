@@ -59,6 +59,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) min
 .row.run{background:var(--runbg)}
 .row.e{border-left-color:var(--err)}
 .row.w{border-left-color:var(--warn)}
+.row.rg{background:var(--selbg);border-left-color:var(--acc)}.row{content-visibility:auto;contain-intrinsic-size:auto 33px}
 .row .qs{display:block;color:var(--mut);font-size:13px}
 .row .msg{grid-column:2;font:13px/1.35 Inter,sans-serif;color:var(--err);margin-top:2px}
 .row .msg.w{color:var(--warn)}
@@ -149,6 +150,14 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 .chips button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
 .note{font-size:13px;color:var(--mut);margin:4px 0 10px}
 .sec{font:600 13px "Space Grotesk",Inter,sans-serif;color:var(--mut);margin:14px 0 2px;border-top:1px solid var(--line);padding-top:10px}
+.f.one{grid-template-columns:minmax(0,1fr)}
+/* prechod v programe, polohy */
+.navn{flex-wrap:nowrap}.navn .btn{flex:0 0 auto;padding:0 10px;font-family:inherit}.navk{margin:10px 0;flex-wrap:nowrap}.navk button{flex:1 1 auto;padding:0 6px}
+.nvl{display:grid;gap:4px}.nv{display:grid;grid-template-columns:3.6em minmax(0,1fr);align-items:center;text-align:left;min-height:46px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:var(--pale2);font:14px/1.25 "JetBrains Mono",monospace;overflow-wrap:anywhere}
+.nv i{font-style:normal;color:var(--mut);font-size:12.5px}.nv b{font-weight:500}.nv.tool{background:var(--selbg)}.nv.tool b{font-weight:700;color:var(--cob)}.nv.on{outline:2px solid var(--acc);outline-offset:-1px}
+.pts{display:grid;gap:5px}.pt{display:grid;grid-template-columns:1.8em minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}.pt i{font:13px "JetBrains Mono",monospace;color:var(--mut)}
+.pt input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);font-family:"JetBrains Mono",monospace;width:100%}
+.posg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;display:grid;gap:8px;background:var(--pale2)}.posg span{font:12.5px "JetBrains Mono",monospace;color:var(--mut)}
 /* zoznamy programov */
 .plist{list-style:none;margin:0;padding:0}
 .plist li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
@@ -185,12 +194,13 @@ input.npon{outline:2px solid var(--acc);outline-offset:1px}
 /* ---- telefón (na výšku aj na šírku) ---- */
 .navb{flex:none;min-height:44px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .navb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-#navBtn{margin-left:auto}#kTog{display:none}
+#navBtn{margin-left:auto;flex:0 1 auto;min-width:44px}#navBtn svg{flex:none}#edInfo{overflow:hidden;text-overflow:ellipsis}#kTog{display:none}
 html,body{overscroll-behavior:none}
 button,input,select,textarea,.row{touch-action:manipulation}
 .scroll{overflow-x:auto}
 @media (max-width:899px),(max-height:500px){
  .tabs{display:flex}
+ .toast{bottom:auto;top:calc(58px + env(safe-area-inset-top));left:12px;right:12px;margin:0 auto;width:fit-content;max-width:none;transform:none}/* hore: dole by zakrylo tlačidlá */
  main{display:block;position:relative}
  main>section{position:absolute;inset:0;display:none!important;border:0!important}
  main>section.on{display:flex!important;flex-direction:column}
@@ -226,7 +236,7 @@ button,input,select,textarea,.row{touch-action:manipulation}
  .prev{max-height:4.6em;font-size:12px;padding:3px 8px}
  .toolchips{max-height:150px;overflow:auto;overscroll-behavior:contain}
  .plist li{gap:2px}
- .sheet.npo .prev{max-height:2.7em}
+ .sheet.npo .prev{height:calc(2.8em + 8px);max-height:none}/* pevná výška: náhľad sa pri písaní mení a klávesnica nesmie uskočiť spod prsta */
  /* tabuľka nástrojov a bodov: jeden riadok tabuľky = karta v dvoch radoch, aby bolo celé číslo vidno */
  .tt.cards{display:block}.tt.cards thead{display:none}.tt.cards tbody{display:block}
  .tt.cards tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -300,10 +310,15 @@ button,input,select,textarea,.row{touch-action:manipulation}
     <div class="list" id="list" tabindex="0" aria-label="NC bloky"></div>
     <textarea class="code" id="txt" spellcheck="false" autocapitalize="characters" autocomplete="off" hidden aria-label="Text programu"></textarea>
     <div class="blkact" id="blkact">
+      <button id="bEnd" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>Zrušiť</button>
       <button class="pri" id="bEdit"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Upraviť</button>
+      <button class="pri" id="bChg" title="Hromadne zmeniť hodnotu" hidden><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Zmeniť</button>
       <button id="bUp" aria-label="Posunúť hore"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
       <button id="bDn" aria-label="Posunúť dole"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button id="bSel" title="Označiť skupinu blokov (alebo podržte blok)"><svg viewBox="0 0 24 24"><path d="M4 6h10M4 12h10M4 18h10M18 5v14m-2.5-2.5L18 19l2.5-2.5"/></svg>Označiť</button>
+      <button id="bCut" hidden><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>Vystrihnúť</button>
       <button id="bDup"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Kopírovať</button>
+      <button id="bPaste" hidden><svg viewBox="0 0 24 24"><path d="M9 4H6v16h12V4h-3M9 3h6v4H9zM12 10v7m-3-3 3 3 3-3"/></svg>Vložiť</button>
       <button class="del" id="bDel"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Zmazať</button>
     </div>
     <div class="keys" id="keys">
@@ -349,7 +364,7 @@ button,input,select,textarea,.row{touch-action:manipulation}
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.json,.JSON,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-23 12:28';
+const APP_VER='1.0 · 2026-12-23 12:39';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -1934,6 +1949,68 @@ function saveMerged(storage,key,mine,known,lastRaw){let disk=null;
   const m=disk?mergeStates(mine,disk,known):{state:mine,changed:false};
   const r=saveState(storage,key,m.state);return Object.assign(r,{state:m.state,changed:m.changed})}
 if(typeof module!=='undefined')Object.assign(module.exports,{saveState,mergeStates,saveMerged,loadState,storeErr,makeBackup,parseBackup,mergeBackup,backupDue,renameBlocks});
+/* ---------- úpravy skupín blokov (bez prehliadača, testovateľné): celky, označený rozsah, hromadná zmena, polohy dier, prehľad programu ---------- */
+/* celok = bloky, ktoré patria k sebe a nesmú sa rozdeliť: starý cyklus 7.0 + 7.1 …, BLK FORM 0.1 + 0.2 */
+function unitAt(b,i){const n=parse(b[i]||'');
+  if(n.t==='oldcyc'){let a=i;while(a>0){const p=parse(b[a]);if(p.t==='oldcyc'&&p.n===n.n&&p.sub>0)a--;else break}const h=parse(b[a]);
+    if(h.t==='oldcyc'&&h.n===n.n&&h.sub===0){let e=a+1;while(e<b.length){const p=parse(b[e]);if(p.t==='oldcyc'&&p.n===n.n&&p.sub>0)e++;else break}return{a,n:e-a}}}
+  if(n.t==='blk1'&&parse(b[i+1]||'').t==='blk2')return{a:i,n:2};
+  if(n.t==='blk2'&&i>0&&parse(b[i-1]).t==='blk1')return{a:i-1,n:2};
+  return{a:i,n:1}}
+/* rozsah medzi dvoma blokmi rozšírený na celé celky, bez BEGIN PGM a END PGM; null = nič na úpravu */
+function rangeOf(b,i,j){const lo=parse(b[0]||'').t==='begin'?1:0,hi=b.length-1-(parse(b[b.length-1]||'').t==='end'?1:0);
+  let x=Math.max(lo,Math.min(i,j)),y=Math.min(hi,Math.max(i,j));if(x>y)return null;const u=unitAt(b,x),v=unitAt(b,y);return{a:u.a,n:v.a+v.n-u.a}}
+/* posun rozsahu o jeden celok hore (-1) alebo dole (+1); null = ďalej sa nedá */
+function moveRange(b,r,dir){const R=rangeOf(b,0,b.length-1);if(!R)return null;const e=r.a+r.n,o=b.slice(),cut=o.splice(r.a,r.n);
+  if(dir<0){if(r.a<=R.a)return null;const u=unitAt(b,r.a-1);o.splice(u.a,0,...cut);return{b:o,a:u.a}}
+  if(e>=R.a+R.n)return null;const u=unitAt(b,e);o.splice(r.a+u.n,0,...cut);return{b:o,a:r.a+u.n}}
+/* ---- slová v blokoch: X+10, IZ-5, F300, M99, Q201=-5; poznámky, nadpisy, názvy a texty v úvodzovkách sa nečítajú ---- */
+const W_AX=/^I?(X|Y|Z|PR|PA)$/,W_RE=/(^|[\s(])(I?(?:X|Y|Z|PR|PA)|LEN|CCA|F|S|M|R)([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+|Q[LRS]?\d+)|MAX|AUTO)(?=[\s)]|$)/g;
+function lineWords(l){const[c]=cutCmt(l);if(/^\s*(\*|BEGIN PGM|END PGM|LBL|CALL|TCH PROBE|CYCL DEF (?!7\.|10\.)|FN )/.test(c))return[];
+  let m=/^(\s*)(QS?\d+)(\s*=\s*)([^"]\S*)\s*$/.exec(c);if(m)return[{w:m[2],v:m[4],p:m[1].length+m[2].length+m[3].length}];if(/^\s*Q/.test(c))return[];
+  const s=c.replace(/"[^"]*"/g,x=>'"'.repeat(x.length)),out=[];W_RE.lastIndex=0;
+  while((m=W_RE.exec(s))){const w=m[2],v=m[3];if(/^(MAX|AUTO)$/.test(v)&&w!=='F')continue;if(w==='R'&&v==='0')continue;if(w==='M'&&!/^\d+$/.test(v))continue;out.push({w,v,p:m.index+m[1].length+w.length})}return out}
+const wKey=v=>{const x=dec(String(v).trim()).toUpperCase();return/^[+-]?(\d+\.?\d*|\.\d+)$/.test(x)?String(+x||0):x.replace(/^\+/,'')};
+/* prehľad: [{w:'X',vals:[{v:'+545',n:3},…]}] v poradí osí, posuvov, Q parametrov */
+function wordsIn(bl){const M=new Map();for(const b of bl)for(const l of b.split('\n'))for(const x of lineWords(l)){if(!M.has(x.w))M.set(x.w,new Map());const V=M.get(x.w),k=wKey(x.v),e=V.get(k);if(e)e.n++;else V.set(k,{v:x.v,n:1})}
+  const ord=['X','Y','Z','IX','IY','IZ','PR','PA','IPR','IPA','R','LEN','CCA','F','S','M'];const o=w=>{const i=ord.indexOf(w);return i<0?100+(parseInt(w.replace(/\D/g,''),10)||0):i};
+  return[...M].sort((a,b)=>o(a[0])-o(b[0])).map(([w,V])=>({w,vals:[...V.values()]}))}
+const wSigned=w=>W_AX.test(w)||/^Q\d+$/.test(w);
+/* o = {w:slovo, from:hodnota alebo null (všetky), op:'set'|'neg'|'add', to}; vráti {b,n,ch:[zmenené bloky],err} */
+function bulkChange(bl,o){let n=0,err='';const ch=[];let nv='';
+  if(o.op!=='neg'){const r=numIn(o.to,{w:/^Q\d/.test(o.w)?1:0,int:o.w==='M'?1:0,pos:/^(F|S|LEN)$/.test(o.w)?1:0,plain:o.op==='add'?1:0});
+    if(o.w==='F'&&o.op==='set'&&/^\s*F?(MAX|AUTO)\s*$/i.test(o.to))nv=String(o.to).trim().toUpperCase().replace(/^F(?=MAX|AUTO)/,'');else if(r.e)return{b:bl,n:0,ch,err:r.e};else if(r.v==='')return{b:bl,n:0,ch,err:'vyplňte hodnotu'};else nv=r.v}
+  const keep=o.from==null?null:wKey(o.from);
+  const val=v=>{const x=dec(v),num=/^[+-]?(\d+\.?\d*|\.\d+)$/.test(x);
+    if(o.op==='neg'){if(num&&+x===0)return v;return x[0]==='-'?'+'+x.slice(1):'-'+x.replace(/^\+/,'')}
+    if(o.op==='add'){if(!num){err='hodnota '+v+' nie je číslo – k nej sa nedá pripočítať';return v}const s=+x+ +nv;return/^[+-]/.test(x)||wSigned(o.w)?sgn(s):fnum(s)}
+    return wSigned(o.w)?(/^Q\d/.test(o.w)?qsv(nv).trim():sv(nv)):/^[+-]/.test(v)&&!/^[A-Z]/.test(nv)?sv(nv):nv.replace(/^\+/,'')};
+  const b=bl.map((blk,i)=>{let hit=false;const r=blk.split('\n').map(l=>{for(const x of lineWords(l).reverse()){if(x.w!==o.w||(keep!==null&&wKey(x.v)!==keep))continue;const v=val(x.v);if(v===x.v)continue;n++;hit=true;l=l.slice(0,x.p)+v+l.slice(x.p+x.v.length)}return l}).join('\n');if(hit)ch.push(i);return r});
+  return{b,n,ch,err}}
+/* ---- polohy: po sebe idúce bloky „L X… Y… M99“ alebo celé telo LBL s takými blokmi ---- */
+const isPos=x=>{const n=parse(x);return n.t==='path'&&n.kw==='L'&&!!n.c.X&&!!n.c.Y&&!n.c.Z&&!(n.extra||[]).length&&(n.m||[]).includes(99)};
+function posGroups(b){const out=[];let tool='';for(let i=0;i<b.length;i++){const n=parse(b[i]);if(n.t==='tcall'&&n.tool)tool=n.tool;if(!isPos(b[i]))continue;let e=i;while(e<b.length&&isPos(b[e]))e++;
+    const h=parse(b[i-1]||''),z=parse(b[e]||'');const lbl=h.t==='lbl'&&h.lbl!=='0'&&z.t==='lbl'&&z.lbl==='0'?h.lbl:null;out.push({a:i,n:e-i,lbl,tool:lbl?'':tool,pos:b.slice(i,e)});i=e-1}return out}
+/* najbližšie voľné číslo LBL – berie aj návestia, na ktoré program len odkazuje (cyklus 14, CALL LBL, FN) */
+function freeLbl(b){let mx=0;const t=s=>{for(const x of String(s).match(/\d+/g)||[])mx=Math.max(mx,+x)};for(const x of b){const n=parse(x);if(n.t==='lbl'||n.t==='call'){if(/^\d+$/.test(n.lbl))t(n.lbl)}else if(n.t==='oldcyc'&&n.n===14&&n.sub>0)t(n.rest);else{const m=/GOTO LBL\s+(\d+)/.exec(x);if(m)t(m[1])}}return mx+1}
+/* podprogram s blokmi na koniec programu (pred END PGM) */
+function addSub(b,lbl,body){const o=b.slice(),e=parse(o[o.length-1]||'').t==='end'?o.length-1:o.length;o.splice(e,0,'LBL '+lbl,...body,'LBL 0');return o}
+/* skupina polôh g sa presunie do nového LBL, na jej mieste ostane CALL LBL a druhé volanie pribudne za blok at */
+function posToLbl(b,g,at){const k=freeLbl(b),o=b.slice(),call='CALL LBL '+k;const ins=x=>o.splice(x,0,call);
+  if(at>=g.a+g.n-1){ins(at+1);o.splice(g.a,g.n,call);return{b:addSub(o,k,g.pos),lbl:k,sel:at+1-(g.n-1)}}
+  const p=at<g.a?at+1:g.a;o.splice(g.a,g.n,call);ins(p);return{b:addSub(o,k,g.pos),lbl:k,sel:p}}
+/* program končí M30/M2 skôr, ako sa dostane k podprogramom? (inak by sa LBL na konci vykonal ešte raz) */
+function endsBeforeSubs(b){for(const x of b){const n=parse(x);if((n.m||[]).some(m=>m===30||m===2))return true}return false}
+/* ---- prehľad programu na rýchly presun ---- */
+function outline(b,tools){const nm=t=>{const x=(tools||[]).find(z=>String(z.t)===String(t));return x&&x.name?' '+x.name:''};const out=[];
+  b.forEach((x,i)=>{const n=parse(x),l=x.split('\n')[0].trim();
+    if(n.t==='tcall'&&n.tool)out.push({i,k:'tool',x:'T'+n.tool+nm(n.tool)+(n.S?' · S'+n.S:'')});
+    else if(n.t==='cycdef'||(n.t==='oldcyc'&&n.sub===0)||n.t==='patdef')out.push({i,k:'cyc',x:l.replace(/\s*~$/,'')});
+    else if(n.t==='lbl'&&n.lbl!=='0')out.push({i,k:'lbl',x:l});
+    else if(n.t==='call')out.push({i,k:'call',x:l});
+    else if(n.t==='head')out.push({i,k:'head',x:l});
+    else if(n.t==='comment'&&n.cmt)out.push({i,k:'cmt',x:l})});return out}
+if(typeof module!=='undefined')Object.assign(module.exports,{unitAt,rangeOf,moveRange,wordsIn,bulkChange,posGroups,posToLbl,addSub,freeLbl,endsBeforeSubs,outline});
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
@@ -3505,11 +3582,12 @@ async function flush(id){
 /* ================= editácia ================= */
 function blocks(){return cur().blocks}
 function snapshot(){undoS.push({id:st.cur,b:blocks().slice(),sel});if(undoS.length>150)undoS.shift();redoS=[]}
-function commit(nb,ns){snapshot();const p=cur();p.blocks=nb;if(ns!==undefined)sel=ns;syncName(p);touch(p);renderAll()}
+function commit(nb,ns,keep){if(!keep)rng=null;snapshot();const p=cur();p.blocks=nb;if(ns!==undefined)sel=ns;syncName(p);touch(p);renderAll()}
 function syncName(p){const b=p.blocks;const n0=parse(b[0]||'');if(n0.t==='begin'){p.name=n0.name;p.unit=n0.unit;const l=b.length-1;const nl=parse(b[l]||'');if(nl.t==='end'&&(nl.name!==n0.name||nl.unit!==n0.unit))b[l]='END PGM '+n0.name+' '+n0.unit}}
-function undo(){const u=undoS.pop();if(!u)return;if(u.id!==st.cur){undoS=[];return}redoS.push({id:st.cur,b:blocks().slice(),sel});const p=cur();p.blocks=u.b;sel=u.sel;syncName(p);touch(p);renderAll()}
-function redo(){const u=redoS.pop();if(!u)return;undoS.push({id:st.cur,b:blocks().slice(),sel});const p=cur();p.blocks=u.b;sel=u.sel;syncName(p);touch(p);renderAll()}
-function insertAt(arr){ // vloží za vybraný blok
+function undo(){const u=undoS.pop();if(!u)return;rng=null;if(u.id!==st.cur){undoS=[];return}redoS.push({id:st.cur,b:blocks().slice(),sel});const p=cur();p.blocks=u.b;sel=u.sel;syncName(p);touch(p);renderAll()}
+function redo(){const u=redoS.pop();if(!u)return;rng=null;undoS.push({id:st.cur,b:blocks().slice(),sel});const p=cur();p.blocks=u.b;sel=u.sel;syncName(p);touch(p);renderAll()}
+function insertAt(arr){ // vloží za vybraný blok, pri označenej skupine za ňu
+  const R=rngNow();if(R)sel=R.a+R.n-1;
   const b=blocks().slice();let at=Math.min(sel+1,b.length);const last=parse(b[b.length-1]||'');if(last.t==='end'&&at>b.length-1)at=b.length-1;if(at<1&&parse(b[0]||'').t==='begin')at=1;
   b.splice(at,0,...arr);commit(b,at+arr.length-1)}
 function replaceRange(a,n,arr){const b=blocks().slice();b.splice(a,n,...arr);commit(b,a+arr.length-1)}
@@ -3534,21 +3612,28 @@ function hlLine(line){
 
 /* ================= vykreslenie zoznamu ================= */
 let msgBy={};
-function renderList(){
-  const b=blocks();const L=$('list');
-  L.innerHTML=b.map((blk,i)=>{
-    const ls=blk.split('\n');const ms=msgBy[i]||[];const lv=ms.some(m=>m.l==='e')?' e':ms.length?' w':'';
+const rowHTML=(blk,i)=>{const ls=blk.split('\n');const ms=msgBy[i]||[];const lv=ms.some(m=>m.l==='e')?' e':ms.length?' w':'';
     let body=hlLine(ls[0]);
     if(ls.length>1){
       if(i===sel)body+=ls.slice(1).map(l=>'<span class="qs">  '+hlLine(l)+'</span>').join('');
       else body+='<span class="qs">  … '+(ls.length-1)+' parametrov</span>'}
     const mh=ms.slice(0,3).map(m=>'<div class="msg '+m.l+'">'+(m.l==='e'?'✕ ':'! ')+esc(m.m)+'</div>').join('');
-    return '<div class="row'+(i===sel?' sel':'')+lv+'" data-i="'+i+'"><span class="nr">'+i+'</span><code>'+body+'</code>'+mh+'</div>'}).join('');
-  $('edInfo').textContent='N'+sel+' / '+(b.length-1);
-  updBlkAct()}
+    return '<div class="row'+(i===sel?' sel':'')+lv+'" data-i="'+i+'"><span class="nr">'+i+'</span><code>'+body+'</code>'+mh+'</div>'};
+function renderList(){$('list').innerHTML=blocks().map(rowHTML).join('');rngMark();updBlkAct()}
+/* výber iného bloku: prekreslia sa len dva riadky (dlhý program inak na telefóne seká) */
+function setSel(i){const o=sel;sel=i;const R=$('list').children;for(const k of new Set([o,i]))if(R&&R[k])R[k].outerHTML=rowHTML(blocks()[k],k);rngMark();updBlkAct()}
+/* ---- označená skupina blokov: rng.i = kde sa začala, sel = kam siaha; auto = práve vložená (ťuknutie inde ju zruší) ---- */
+let rng=null,rngOn=false;const rngNow=()=>rng?rangeOf(blocks(),rng.i,sel):null;
+function rngMark(){const r=rngNow();if(!r&&!rngOn)return;rngOn=!!r;const R=$('list').children;for(let i=0;R&&i<R.length;i++)R[i].classList.toggle('rg',!!r&&i>=r.a&&i<r.a+r.n)}
+function rngSet(i,auto){rng=i==null?null:{i,auto:!!auto};rngMark();updBlkAct();histSync()}
 function scrollSel(){const r=$('list').querySelector('.row.sel');if(r)r.scrollIntoView({block:'nearest'})}
-function updBlkAct(){placeLater();const b=blocks();const n=parse(b[sel]||'');const fixed=n.t==='begin'||n.t==='end';
-  $('bDel').disabled=fixed;$('bDup').disabled=fixed;$('bUp').disabled=fixed||sel<=1;$('bDn').disabled=fixed||sel>=b.length-2;
+/* bloky, s ktorými pracujú tlačidlá pod zoznamom: označená skupina, inak vybraný blok s blokmi, ktoré k nemu patria */
+const actRange=()=>rng?rngNow():rangeOf(blocks(),sel,sel);
+const bCnt=n=>n+(n===1?' blok':n<5?' bloky':' blokov');
+function updBlkAct(){placeLater();const b=blocks(),r=actRange();
+  for(const [id,on] of [['bEdit',!rng],['bSel',!rng],['bPaste',!rng&&clip.length>0],['bEnd',rng],['bCut',rng],['bChg',rng]])$(id).hidden=!on;
+  for(const id of ['bDel','bDup','bSel','bCut','bChg'])$(id).disabled=!r;$('bUp').disabled=!r||!moveRange(b,r,-1);$('bDn').disabled=!r||!moveRange(b,r,1);
+  $('edInfo').textContent=rng&&r?'N'+r.a+'–'+(r.a+r.n-1)+' · '+r.n+' bl.':'N'+sel+' / '+(b.length-1);
   $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
 function renderAll(){
   const p=cur();$('pgmName').textContent=p.name+(p.unit==='INCH'?' (inch)':'');
@@ -3577,13 +3662,13 @@ function renderChk(){
 const CC_=['CYCL CALL','volanie cyklu','ccall'];
 const GROUPS=[
  {n:'Dráhy',k:[['L','priamka','L'],['CC','stred kruhu','CC'],['C','kruh okolo CC','C'],['CR','kruh s R','CR'],['CT','tangenc. kruh','CT'],['RND','zaoblenie','RND'],['CHF','skosenie','CHF'],['APPR','nábeh','APPR'],['DEP','odjazd','DEP'],['LP','polárna priamka','LP'],['CP','polárny kruh','CP'],['FK','voľná kontúra','FK']]},
- {n:'Nástroj',k:[['TOOL CALL','vyvolanie','tcall'],['TOOL DEF','definícia','tdef'],['BLK FORM','polotovar','blk'],['STOP','zastavenie','stop'],['M30','koniec + odjazd','gEnd'],['Nástroje','tabuľka','tools']]},
- {n:'Vŕtanie',k:[[200,'vŕtanie'],[201,'vystružovanie'],[202,'vyvrtávanie'],[203,'univerz. vŕtanie'],[204,'zahlbovanie zospodu'],[205,'hlboké vŕtanie'],[208,'vyvŕtavanie frézou'],[240,'centrovanie'],[241,'delový vrták'],CC_,['CALL POS','volanie na pozícii','ccallpos']]},
- {n:'Závity',k:[[206,'závit s hlavou'],[207,'závit GS'],[209,'závit s lámaním'],[262,'frézovanie závitu'],[263,'závit + zahĺbenie'],[264,'vŕtanie + závit'],[265,'helix. vŕtanie + závit'],[267,'vonkajší závit'],CC_]},
+ {n:'Nástroj',k:[['TOOL CALL','vyvolanie','tcall'],['TOOL DEF','definícia','tdef'],['BLK FORM','polotovar','blk'],['M','M funkcia','mfn'],['STOP','zastavenie','stop'],['M30','koniec + odjazd','gEnd'],['Nástroje','tabuľka','tools']]},
+ {n:'Vŕtanie',k:[[200,'vŕtanie'],[201,'vystružovanie'],[202,'vyvrtávanie'],[203,'univerz. vŕtanie'],[204,'zahlbovanie zospodu'],[205,'hlboké vŕtanie'],[208,'vyvŕtavanie frézou'],[240,'centrovanie'],[241,'delový vrták'],CC_,['Polohy','zadať diery','pos'],['Polohy ↻','ďalší nástroj','posre'],['CALL POS','volanie na pozícii','ccallpos']]},
+ {n:'Závity',k:[[206,'závit s hlavou'],[207,'závit GS'],[209,'závit s lámaním'],[262,'frézovanie závitu'],[263,'závit + zahĺbenie'],[264,'vŕtanie + závit'],[265,'helix. vŕtanie + závit'],[267,'vonkajší závit'],CC_,['Polohy','zadať diery','pos'],['Polohy ↻','ďalší nástroj','posre']]},
  {n:'Kapsy a čapy',k:[[251,'pravouhlá kapsa'],[252,'kruhová kapsa'],[253,'drážka'],[254,'kruhová drážka'],[256,'pravouhlý čap'],[257,'kruhový čap'],[258,'mnohouholník'],CC_]},
  {n:'Plochy',k:[[233,'frézovanie čela'],[232,'frézovanie čela (starší)'],[230,'riadkovanie'],CC_]},
  {n:'SL kontúry',k:[[14,'kontúra (LBL)'],[20,'údaje kontúry'],[21,'predvŕtanie'],[22,'hrubovanie'],[23,'dokončenie dna'],[24,'dokončenie steny'],[25,'kontúrový ťah'],[276,'3D kontúrový ťah'],[270,'údaje ťahu'],[275,'trochoidálna drážka'],CC_]},
- {n:'Vzory',k:[['PATTERN DEF','vzor bodov','patdef'],['SEL PATTERN','tabuľka bodov','selpat'],['CALL PAT','volanie na vzore','ccallpat'],['Tabuľky','.PNT','pnts'],[220,'vzor na kružnici'],[221,'vzor v riadkoch'],[224,'kód DataMatrix']]},
+ {n:'Vzory',k:[['Polohy','zadať diery','pos'],['Polohy ↻','ďalší nástroj','posre'],['PATTERN DEF','vzor bodov','patdef'],['SEL PATTERN','tabuľka bodov','selpat'],['CALL PAT','volanie na vzore','ccallpat'],['Tabuľky','.PNT','pnts'],[220,'vzor na kružnici'],[221,'vzor v riadkoch'],[224,'kód DataMatrix']]},
  {n:'Transformácie',k:[[7,'nulový bod'],[8,'zrkadlenie'],[10,'rotácia'],[11,'mierka'],[26,'mierka osí'],['TRANS','TRANS DATUM','trans'],[247,'vzťažný bod'],[19,'rovina (starší)'],['PLANE','naklopenie','plane']]},
  {n:'Špeciálne',k:[[9,'čas zotrvania'],[12,'PGM CALL'],[13,'orientácia vretena'],[32,'tolerancia'],[225,'gravírovanie']]},
  {n:'Snímanie',k:[[400,'základné natočenie'],[410,'stred obdĺžnika vnútri'],[411,'stred obdĺžnika vonku'],[412,'stred diery'],[413,'stred čapu'],[417,'vzťažný bod v Z'],[1400,'snímanie polohy'],[1401,'snímanie kruhu'],[1402,'snímanie gule'],[1404,'drážka / výstupok'],[1410,'snímanie hrany'],[1411,'dva kruhy'],[1412,'šikmá hrana'],[1416,'priesečník hrán'],[1420,'snímanie roviny']]},
@@ -3658,9 +3743,18 @@ function fieldHTML(f,v){
   if(f.t==='feed'){const m=val==='MAX'||val==='AUTO'?val:'';return `<div class="f">${lab}<div class="iw"><input id="${id}" data-np="feed" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(m?'':(val||''))}" placeholder="${m?'F'+m:''}"><button type="button" data-fm="MAX" aria-pressed="${m==='MAX'}">FMAX</button></div>${h}</div>`}
   if(f.t==='tools'){return `<div class="f" style="grid-template-columns:1fr"><label>Z tabuľky nástrojov</label><div class="chips toolchips">${st.tools.map(t=>`<button type="button" data-tool="${esc(t.t)}">T${esc(t.t)} ${esc(t.name||'')} <span style="opacity:.7">R${esc(t.r)}</span></button>`).join('')||'<span class="note">Tabuľka je prázdna</span>'}</div></div>`}
   if(f.t==='pnlist'){const ns=Object.keys(st.pnts||{}).sort();return `<div class="f" style="grid-template-columns:1fr"><label>Tabuľky v aplikácii</label><div class="chips">${ns.map(n=>`<button type="button" data-pnt="${esc(n)}">${esc(n)}.PNT <span style="opacity:.7">${st.pnts[n].rows.length} b.</span></button>`).join('')||'<span class="note">Žiadna – vytvorte ju v menu → Tabuľky bodov</span>'}</div></div>`}
+  if(f.t==='cyf')return `<div class="f"><label>${esc(f.lab)}</label><div class="chips">${f.L.map(i=>`<button type="button" data-cyf="${i}">N${i}</button>`).join('')}</div></div>`;
+  if(f.t==='pt')return `<div class="f one"><label>${esc(f.lab)}</label><div class="pts" id="${id}">${ptRows(val)}</div>${h}</div>`;
   if(f.t==='sec')return `<div class="sec">${esc(f.lab)}</div>`;
   if(f.t==='note')return `<p class="note">${esc(f.lab)}</p>`;
   return ''}
+/* zoznam polôh X Y: za posledným vyplneným riadkom je vždy jeden prázdny; prázdna súradnica = tá istá ako v riadku nad ňou */
+const ptRow=(i,x,y,px,py)=>`<div class="pt"><i>${i+1}</i><input id="pt_${i}_0" inputmode="decimal" autocomplete="off" placeholder="${esc(px?'↑ '+px:'X')}" aria-label="X ${i+1}" value="${esc(x)}"><input id="pt_${i}_1" inputmode="decimal" autocomplete="off" placeholder="${esc(py?'↑ '+py:'Y')}" aria-label="Y ${i+1}" value="${esc(y)}"></div>`;
+const ptFull=L=>{let x='',y='';return(L||[]).map(p=>{const e=!p[0]&&!p[1];if(p[0])x=p[0];if(p[1])y=p[1];return e?null:[x,y]})};
+function ptRows(L){const a=(L||[]).slice();while(a.length&&!a[a.length-1][0]&&!a[a.length-1][1])a.pop();a.push(['','']);const f=ptFull(a);let l=['',''];return a.map((p,i)=>{const h=ptRow(i,p[0],p[1],l[0],l[1]);if(f[i])l=f[i];return h}).join('')}
+const ptRead=()=>{const e=$('shB').querySelectorAll('.pt input'),o=[];for(let i=0;i+1<e.length;i+=2)o.push([e[i].value.trim(),e[i+1].value.trim()]);return o};
+function ptGrow(){const L=ptRead(),n=L.length,z=L[n-1];if(z&&(z[0]||z[1])){const f=ptFull(L)[n-1];$('f_PT').insertAdjacentHTML('beforeend',ptRow(n,'','',f[0],f[1]))}
+  const f=ptFull(L);let l=['',''];for(let i=0;i<n;i++){for(const k of[0,1]){const e=$('pt_'+i+'_'+k);e.placeholder=l[k]?'↑ '+l[k]:k?'Y':'X'}if(f[i])l=f[i]}const e=$('pt_'+n+'_0');if(e){e.placeholder=l[0]?'↑ '+l[0]:'X';$('pt_'+n+'_1').placeholder=l[1]?'↑ '+l[1]:'Y'}}
 /* ---- vlastná číselná klávesnica (dotyk) ----
    Klávesnica Samsungu pri číslach nemá spoľahlivo mínus a zaberá pol obrazovky. Číselné polia majú preto inputmode=none
    a píše sa do nich touto; ABC prepne pole na klávesnicu telefónu. Druh poľa (data-np): coord, num, feed, list (M funkcie, LBL), name. */
@@ -3670,12 +3764,12 @@ function npPrep(){if(!TOUCH)return;$('shB').querySelectorAll('input[inputmode=de
   // formulár sa prekreslil: pokračovať v tom istom poli, inak klávesnicu zavrieť
   if(npEl&&!npEl.isConnected){const n=npEl.id&&$(npEl.id);npEl=null;if(n)n.focus({preventScroll:true});else npHide()}}
 function npHide(){if(npEl)npEl.classList.remove('npon');npEl=null;$('np').hidden=true;$('sheet').classList.remove('npo')}
-function npFields(){return[...$('shB').querySelectorAll('input,textarea')].filter(e=>e.offsetWidth&&!e.disabled&&!e.readOnly)}
+function npFields(){const z=ptRead(),y=z.length&&!z[z.length-1].join('')?'pt_'+(z.length-1)+'_1':null;return[...$('shB').querySelectorAll('input,textarea')].filter(e=>e.offsetWidth&&!e.disabled&&!e.readOnly&&e.id!==y)}
 function npShow(el){if(npEl&&npEl!==el){npEl.classList.remove('npon');npLeave()}npNeg=false;npEl=el;el.classList.add('npon');$('np').hidden=false;$('sheet').classList.add('npo');
   const k=el.dataset.np;const b=$('npSlot');b.textContent=k==='coord'?'I':k==='feed'?'FMAX':k==='list'?'␣':'C';b.setAttribute('aria-label',k==='coord'?'Prírastkovo':k==='feed'?'Rýchloposuv FMAX':k==='list'?'Medzera':'Vymazať pole');npSync();
-  const L=npFields(),last=L[L.length-1]===el,pr=$('shF').querySelector('.btn.pri');$('npNext').textContent=last&&pr?pr.textContent:'Ďalej';$('npNext').dataset.last=last?'1':'';
   setTimeout(()=>{if(npEl===el)el.scrollIntoView({block:'center'})},0)}
-function npSync(){const b=$('npSlot');if(!npEl)return;const k=npEl.dataset.np;const on=k==='coord'?!!(F&&F.vals[npEl.id.slice(2)]||{}).inc:k==='feed'?!!(F&&F.vals.F==='MAX'):false;b.setAttribute('aria-pressed',on)}
+function npSync(){const b=$('npSlot');if(!npEl)return;const L=npFields(),pr=$('shF').querySelector('.btn.pri')||$('shB').querySelector('.iw .btn.pri');$('npNext').textContent=L[L.length-1]===npEl&&pr?pr.textContent:'Ďalej';
+  const k=npEl.dataset.np;const on=k==='coord'?!!(F&&F.vals[npEl.id.slice(2)]||{}).inc:k==='feed'?!!(F&&F.vals.F==='MAX'):false;b.setAttribute('aria-pressed',on)}
 /* pole sa menilo programovo – prehliadač sám udalosť change nepošle */
 function npLeave(){if(npDirty&&npEl){npDirty=false;npEl.dispatchEvent(new Event('change',{bubbles:true}))}npDirty=false}
 function npSet(v,a,b){npEl.value=v;npEl.setSelectionRange(a,b===undefined?a:b);npDirty=true;npEl.dispatchEvent(new Event('input',{bubbles:true}));npSync()}
@@ -3685,7 +3779,7 @@ function npKey(k){const el=npEl;if(!el)return;if(document.activeElement!==el){co
   if(k==='hide'){npLeave();const e=npEl;npHide();e.blur();return}
   if(k==='abc'){npLeave();npHide();el.blur();el.setAttribute('inputmode','text');el.focus();return}
   if(k==='prev'){npGo(-1);return}
-  if(k==='next'){if(npGo(1))return;npLeave();const pr=$('shF').querySelector('.btn.pri');if(pr)pr.click();return}
+  if(k==='next'){if(npGo(1))return;npLeave();const pr=$('shF').querySelector('.btn.pri')||$('shB').querySelector('.iw .btn.pri');if(pr)pr.click();return}
   if(k==='bk'){if(a===b){if(!a)return;a--}npSet(v.slice(0,a)+v.slice(b),a);return}
   if(k==='pm'){const n=v.startsWith('-')?v.slice(1):'-'+v.replace(/^\+/,'');if(all||npNeg){npSet(n,n[0]==='-'?1:0,n.length);npNeg=true}else{const c=Math.max(0,b+n.length-v.length);npSet(n,c)}return}
   if(k==='q'){if(all||neg||v===''||v==='-'){const g=neg||(v[0]==='-'&&!all)?'-':'';npSet(g+'Q',g.length+1);return}const g=/^[+-]/.test(v)?v[0]:'',w=g?v.slice(1):v,n=g+(/^Q/i.test(w)?w.replace(/^Q[LR]?/i,''):'Q'+w);npSet(n,n.length);return}
@@ -3703,18 +3797,20 @@ new MutationObserver(npPrep).observe($('shB'),{childList:true,subtree:true});
 function fields(){return typeof F.spec.f==='function'?F.spec.f(F.vals):F.spec.f}
 function readForm(){const v=F.vals;for(const f of fields()){const el=$('f_'+f.k);
   if(f.t==='coord'){v[f.k]=Object.assign({},v[f.k]||{},{v:el.value.trim()})}
+  else if(f.t==='pt')v[f.k]=ptRead();
   else if(f.t==='num'||f.t==='text'||f.t==='area')v[f.k]=el.value;
   else if(f.t==='feed'){if(el.value.trim()!=='')v.F=el.value.trim();else if(v.F!=='MAX'&&v.F!=='AUTO')v.F=''}}
   return v}
 function drawForm(){
   const s=F.spec,y=$('shB').scrollTop;$('shT').textContent=s.t;
   $('shB').innerHTML=(s.help?`<p class="note">${esc(s.help)}</p>`:'')+'<div class="fl">'+fields().map(f=>fieldHTML(f,F.vals)).join('')+'</div>';
-  $('shF').innerHTML=`<div class="prev" id="prev"></div><div class="btns">${F.edit&&!s.noDel?'<button class="btn dng" id="fDel">Zmazať</button>':''}<button class="btn" id="fCan">Zrušiť</button><button class="btn pri" id="fOk">${F.edit?'Uložiť':'Vložiť'}</button></div>`;
+  $('shF').innerHTML=`<div class="prev" id="prev"></div><div class="btns">${F.edit&&!s.noDel?'<button class="btn dng" id="fDel">Zmazať</button>':''}<button class="btn" id="fCan">Zrušiť</button>${s.more&&!F.edit?'<button class="btn" id="fMore" title="Vloží blok a nechá formulár otvorený">Vložiť +</button>':''}<button class="btn pri" id="fOk">${F.edit?'Uložiť':'Vložiť'}</button></div>`;
   showSheet();$('shB').scrollTop=y;updPrev();
   const first=$('shB').querySelector('input,textarea');if(first&&window.matchMedia('(min-width:900px)').matches)first.focus()}
 /* hodnoty formulára s overenými číslami: {v} pre stavbu bloku, err = prvé neplatné pole, miss = prvé povinné prázdne pole */
 function normVals(spec,vals){const v=Object.assign({},vals);let err=null,miss=null;const bad=(f,m)=>{if(!err)err={k:f.k,m:f.lab+': '+m}};
-  for(const f of(typeof spec.f==='function'?spec.f(vals):spec.f)){const co=f.t==='coord',x=co?(vals[f.k]||{}).v:vals[f.k];const has=x!=null&&String(x).trim()!=='';
+  for(const f of(typeof spec.f==='function'?spec.f(vals):spec.f)){if(f.t==='pt'){const L=ptFull(vals[f.k]),o=[];L.forEach((p,i)=>{if(!p)return;const q=p.map((c,k)=>{const r=numIn(c,{});if(r.e)bad({k:f.k,lab:'Poloha '+(i+1)+' '+'XY'[k]},r.e);else if(r.v===''&&!miss)miss={k:f.k,m:'Poloha '+(i+1)+': vyplňte '+'XY'[k]};return r.v});o.push(q)});if(!o.length&&!miss)miss={k:f.k,m:'Zadajte aspoň jednu polohu'};v[f.k]=o;continue}
+    const co=f.t==='coord',x=co?(vals[f.k]||{}).v:vals[f.k];const has=x!=null&&String(x).trim()!=='';
     if(f.req&&!has&&!miss)miss={k:f.k,m:f.lab+': vyplňte hodnotu (prázdne pole nie je 0)'};
     if(!has)continue;
     if(co||f.t==='num'){const r=numIn(x,f);if(r.e)bad(f,r.e);else v[f.k]=co?Object.assign({},vals[f.k],{v:r.v}):r.v}
@@ -3739,18 +3835,19 @@ function keepCmt(old,nw){return nw.map(x=>{if(x.includes('\n')||cutCmt(x)[1]||/^
 /* formulár sa otvorí, len ak z neho bez zmeny vznikne ten istý blok; inak priamy zápis */
 function editForm(spec,vals,ed){const old=blocks().slice(ed.a,ed.a+ed.n);const e=Object.assign({old},ed);let nw=null;try{const z=normVals(spec,vals);if(!z.err&&!z.miss)nw=spec.b(z.v)}catch(x){}
   if(nw&&nw.length&&sameBlk(old,keepCmt(old,nw)))openForm(spec,vals,e);else openForm(rawSpec,{RAW:old.join('\n'),WHY:1},e)}
-function updPrev(){if(F&&F.v0!==undefined){clearTimeout(draftT);draftT=setTimeout(draftSave,600)}const r=build();const p=$('prev');if(!p)return;mqSync();
+function updPrev(){if(F&&fields().some(f=>f.t==='pt'))ptGrow();if(F&&F.v0!==undefined){clearTimeout(draftT);draftT=setTimeout(draftSave,600)}const r=build();const p=$('prev');if(!p)return;mqSync();
   for(const f of fields()){const el=$('f_'+f.k);if(el&&el.setAttribute)el.setAttribute('aria-invalid',F.err&&F.err.k===f.k?'true':'false')}
   if(!r||!r.length){if(F.err||F.miss)p.innerHTML='<span style="color:var(--'+(F.err?'err':'mut')+')">'+(F.err?'✕ ':'')+esc((F.err||F.miss).m)+'</span>';else p.textContent='—';return}
   const errs=[];r.forEach(x=>{const n=parse(x);if(n.t==='unk'||(n.extra&&n.extra.length))errs.push(x.split('\n')[0])});
   p.innerHTML=r.map(x=>x.split('\n').map(hlLine).join('\n')).join('\n')+(errs.length?'\n<span style="color:var(--err)">✕ blok obsahuje neplatnú syntax</span>':'')}
-function okForm(){const ed=F.edit;if(ed&&ed.old&&F.spec===rawSpec&&String(readForm().RAW).trim()===ed.old.join('\n').trim()){hideSheet();return}
+function okForm(more){const ed=F.edit;if(ed&&ed.old&&F.spec===rawSpec&&String(readForm().RAW).trim()===ed.old.join('\n').trim()){hideSheet();return}
   const r=build();if(!r||!r.length){const x=F.err||F.miss;toast(x?x.m+' – neuložené':'Vyplňte formulár');if(x&&x.k){const el=$('f_'+x.k);if(el){el.setAttribute('aria-invalid','true');el.focus()}}return}
   if(ed&&ed.old&&F.spec!==rawSpec&&sameBlk(ed.old,r)){hideSheet();return}// nič sa nezmenilo – pôvodný text ostáva do znaku
-  hideSheet();if(ed)replaceRange(ed.a,ed.n,r);else insertAt(r);scrollSel()}
+  const spec=F.spec,old=F.vals,src=F.src,ins=F.spec.ins&&F.spec.ins(F.vals);hideSheet();if(ed)replaceRange(ed.a,ed.n,r);else if(ins)ins(r);else insertAt(r);scrollSel();
+  if(more){const v={};for(const k of['R','F','DR'])if(old[k]!==undefined)v[k]=old[k];formSrc=src;openForm(spec,v);toast('Vložené – pokračujte ďalším blokom')}}
 
 /* -- konkrétne formuláre -- */
-function pathSpec(kw){const P=PATHF[kw];return{t:P.t,help:P.help,f:P.f,b:v=>{if(kw==='CHF'){const l=String(v.LEN||'').trim();return l?['CHF '+l.replace(/^\+/,'')+(v.F?' F'+v.F:'')]:null}return[pathStr(kw,v,P.o)]}}}
+function pathSpec(kw){const P=PATHF[kw];return{t:P.t,help:P.help,more:1,f:P.f,b:v=>{if(kw==='CHF'){const l=String(v.LEN||'').trim();return l?['CHF '+l.replace(/^\+/,'')+(v.F?' F'+v.F:'')]:null}return[pathStr(kw,v,P.o)]}}}
 /* FK – voľné programovanie kontúr */
 const FKH={FL:'Priamka – zadajte len známe údaje (koncový bod, uhol AN, dĺžku LEN, rovnobežku PDX/PDY/D). Chýbajúce údaje dopočíta simulácia z ďalších prvkov.',
  FLT:'Priamka, ktorá plynulo (tangenciálne) nadväzuje na predchádzajúci prvok.',FC:'Kruhový oblúk – zadajte smer DR, polomer R, stred CCX/CCY alebo koncový bod, ak sú známe.',
@@ -3794,8 +3891,9 @@ const cHead=nr=>(CY[nr].g==='probe'?'TCH PROBE ':'CYCL DEF ')+nr+' '+CY[nr].n;
 /* n = upravovaný blok: názov, poznámky a sada parametrov ostanú; chýbajúci parameter sa pridá, len ak ho používateľ vyplní */
 function cycSpec(nr,n){const c=CY[nr];const miss=q=>!!n&&n.q[qKey(q)]===undefined;const cm=q=>{const x=miss(q)||!n?qCmt(nr,q):n.qc[qKey(q)];return x?' ;'+x:''};
   const h=q=>(miss(q)?'V programe chýba – vyplňte, len ak ho stroj pozná (predvolené '+String(qDef(nr,q)).replace(/"/g,'')+'). ':'')+(QD[q]?QD[q][1]:'');
+  const prev=n?[]:blocks().map((b,i)=>({b,i})).filter(x=>new RegExp('^(CYCL DEF|TCH PROBE) '+nr+'(\\s|$)').test(x.b)).slice(-4);
   return{t:cHead(nr),help:CHELP[nr]||'',
-  f:[...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:h(q),up:false}):N('Q'+q,'Q'+q,{q:1,w:1,req:!miss(q),h:h(q)}))],
+  f:[...(prev.length?[{k:'CYF',t:'cyf',lab:'Hodnoty z',L:prev.map(x=>x.i)}]:[]),...c.q.map(q=>typeof q==='string'?T('Q'+q,'Q'+q,{q:1,h:h(q),up:false}):N('Q'+q,'Q'+q,{q:1,w:1,req:!miss(q),h:h(q)}))],
   b:v=>{const ls=[n?n.raw.split('\n')[0]:cHead(nr)];for(const q of c.q){let x=String(v['Q'+q]==null?'':v['Q'+q]).trim();if(x===''&&miss(q))continue;
       if(typeof q==='string'){x=x.replace(/"/g,'');ls.push('Q'+q+'="'+x+'"'+cm(q));continue}
       ls.push('Q'+q+'='+qsv(x)+cm(q))}return[ls.join('\n')]}}}
@@ -3888,7 +3986,12 @@ const qSpec={t:'Q-parameter – vzorec',help:'Priradenie hodnoty alebo vzorca. F
   b:v=>{let q=String(v.Q||'').trim().toUpperCase();if(/^\d+$/.test(q))q='Q'+q;if(!/^Q[LR]?\d+$/.test(q)||!String(v.E||'').trim())return null;return[q+' = '+String(v.E).trim().toUpperCase()]}};
 const fnSpec={t:'FN 9–12 – podmienený skok',f:[SEG('fn','Podmienka',[['9','= (EQU)'],['10','≠ (NE)'],['11','> (GT)'],['12','< (LT)']]),N('A','Hodnota 1',{h:'napr. Q1',req:1}),N('B','Hodnota 2',{h:'napr. 10 alebo Q2',req:1}),T('L','Skoč na LBL',{np:'name'})],
   b:v=>{const op={9:'EQU',10:'NE',11:'GT',12:'LT'}[v.fn];if(!v.A||!v.B||!v.L)return null;return['FN '+v.fn+': IF '+sv(v.A).toUpperCase()+' '+op+' '+sv(v.B).toUpperCase()+' GOTO LBL '+String(v.L).trim()]}};
-const cmtSpec={t:'; Komentár',f:[T('C','Text',{up:false})],b:v=>v.C?['; '+v.C]:null};
+const cmtSpec={t:'; Komentár',help:'Každý riadok = jeden blok s poznámkou.',more:1,f:[{k:'C',t:'area',lab:'Text'}],b:v=>{const L=String(v.C||'').split('\n').map(x=>x.replace(/\s+$/,'')).filter(Boolean);return L.length?L.map(x=>'; '+x):null}};
+/* polohy s volaním cyklu; LBL = polohy raz v podprograme na konci programu, tu len CALL LBL */
+const posSpec={t:'Polohy – cyklus na každej (M99)',help:'Naposledy definovaný cyklus sa vykoná na každej polohe. Prázdne X alebo Y = rovnaké ako v riadku nad ním. Pre ďalší nástroj použite kláves „Polohy ↻“.',
+  f:[SEG('out','Zapísať',[['','ako bloky'],['lbl','ako LBL + CALL']]),{k:'PT',t:'pt',lab:'Polohy X / Y'}],b:v=>v.PT.map(p=>'L X'+sv(p[0])+' Y'+sv(p[1])+' R0 FMAX M99'),
+  ins:v=>v.out!=='lbl'?null:r=>{const k=freeLbl(blocks());insertAt(['CALL LBL '+k]);const p=cur();p.blocks=addSub(p.blocks,k,r);touch(p);renderAll();toast('Polohy sú v LBL '+k+(endsBeforeSubs(p.blocks)?'':' – pred ním ešte ukončite program (M30)'))}};
+const mSpec={t:'M funkcia – samostatný blok',f:[T('M','M funkcia',{h:'napr. 9 (chladenie vypnúť), 5 (stop vretena), 8, 3',m:1})],b:v=>{const L=mList(v.M);return L.length?[L.map(m=>'M'+m).join(' ')]:null}};
 const headSpec={t:'* Nadpis sekcie',f:[T('C','Text')],b:v=>v.C?[v.PRE?v.PRE+v.C:'* - '+String(v.C).toUpperCase()]:null};
 const stopSpec={t:'STOP – zastavenie programu',f:[MM],b:v=>[pathStr('STOP',v,['M'])]};
 const rawSpec={t:'Blok – priamy zápis',help:'Zapíšte blok v syntaxi Klartext bez čísla bloku. Parametre cyklu na samostatných riadkoch.',noDel:false,
@@ -3922,12 +4025,13 @@ const gCirc={t:'Šablóna – kruhová kontúra',help:'Kruh okolo CC s nábehom 
 function keyAction(k){formSrc={key:k};
   if(k==='tools'){openTools();return}
   if(k==='pnts'){openPnts();return}
+  if(k==='posre'){openPosAgain();return}
   if(PATHF[k]){openForm(pathSpec(k),Object.assign({},PATHF[k].d?JSON.parse(JSON.stringify(PATHF[k].d)):{}));return}
   if(k==='APPR'||k==='DEP'){openForm(apprSpec(k),{mode:'LCT',R:'RL'});return}
   if(k==='FK'){openForm(fkSpec,{kw:'FL'});return}
   if(k.startsWith('cyc')){const nr=+k.slice(3);if(CY[nr])openForm(cycSpec(nr),cycDefaults(nr));else openForm(oldSpec(nr),nr===11?{SCL:'1'}:nr===26?{CCX:'0',CCY:'0'}:nr===13?{A:'0'}:{});return}
   const map={tcall:[toolSpec(),{ax:'Z'}],tdef:[tdefSpec,{}],blk:[blkSpec,{ax:'Z',X1:{v:'0'},Y1:{v:'0'},Z1:{v:'-40'},X2:{v:'100'},Y2:{v:'100'},Z2:{v:'0'}}],stop:[stopSpec,{}],
-    ccall:[ccallSpec,{}],ccallpos:[ccallPosSpec,{F:'MAX'}],selpat:[selpatSpec,{file:Object.keys(st.pnts||{})[0]?Object.keys(st.pnts)[0]+'.PNT':''}],patdef:[patdefSpec,{ty:'CIRC',X:'50',Y:'50',D:'60',START:'0',STEP:'30',NUM:'6',Z:'0',DX:'10',DY:'10',NUMX:'3',NUMY:'2',ROT:'0',ROTX:'0',ROTY:'0',cnt:'2',X1:'10',Y1:'10',X2:'30',Y2:'10'}],ccallpat:[ccallPatSpec,{F:'MAX'}],trans:[transSpec,{mode:'AXIS'}],plane:[planeSpec,{mode:'SPATIAL',pos:'TURN',SPA:'0',SPB:'0',SPC:'0'}],lbl:[lblSpec,{L:String(nextLbl())}],call:[callSpec,{}],
+    ccall:[ccallSpec,{}],ccallpos:[ccallPosSpec,{F:'MAX'}],selpat:[selpatSpec,{file:Object.keys(st.pnts||{})[0]?Object.keys(st.pnts)[0]+'.PNT':''}],patdef:[patdefSpec,{ty:'CIRC',X:'50',Y:'50',D:'60',START:'0',STEP:'30',NUM:'6',Z:'0',DX:'10',DY:'10',NUMX:'3',NUMY:'2',ROT:'0',ROTX:'0',ROTY:'0',cnt:'2',X1:'10',Y1:'10',X2:'30',Y2:'10'}],ccallpat:[ccallPatSpec,{F:'MAX'}],trans:[transSpec,{mode:'AXIS'}],plane:[planeSpec,{mode:'SPATIAL',pos:'TURN',SPA:'0',SPB:'0',SPC:'0'}],lbl:[lblSpec,{L:String(nextLbl())}],pos:[posSpec,{out:'',PT:[]}],mfn:[mSpec,{}],call:[callSpec,{}],
     qset:[qSpec,{}],fnj:[fnSpec,{fn:'9'}],cmt:[cmtSpec,{}],head:[headSpec,{}],raw:[rawSpec,{}],
     gStart:[gStart,{ZS:'100',M:'3',S:'3000',F:'500'}],gEnd:[gEnd,{ZS:'250',M:'30'}],gRect:[gRect,{side:'out',X0:'0',Y0:'0',L:'100',W:'60',RR:'5',Z:'-5',ZS:'50',FZ:'200',F:'500'}],gCirc:[gCirc,{side:'in',CX:'50',CY:'50',D:'40',Z:'-5',ZS:'50',FZ:'150',F:'400'}]};
   const m=map[k];if(m)openForm(m[0],m[1])}
@@ -3955,6 +4059,7 @@ function editBlock(i){formSrc={i};
   if(n.t==='qset'){editForm(qSpec,{Q:n.q,E:n.expr},one);return}
   if(n.t==='comment'){editForm(cmtSpec,{C:b[i].replace(/^\s*;\s?/,'')},one);return}
   if(n.t==='head'){editForm(headSpec,{PRE:/^\s*\*\s*-?\s*/.exec(b[i])[0],C:b[i].replace(/^\s*\*\s*-?\s*/,'')},one);return}
+  if(/^\s*M\d+(\s+M\d+)*\s*(;.*)?$/.test(b[i])){editForm(mSpec,{M:cutCmt(b[i])[0].trim().replace(/M/g,'')},one);return}
   if(n.t==='stop'&&!n.extra.length){editForm(stopSpec,tokPathVals(n),one);return}
   openForm(rawSpec,{RAW:b[i]},Object.assign({old:[b[i]]},one))}
 function hasOther(n){return Object.keys(n.c||{}).some(a=>!['X','Y','Z','PR','PA'].includes(a))}
@@ -3967,17 +4072,17 @@ function hideSheet(){if(npEl){npLeave();npHide()}$('scrim').classList.remove('on
 /* ---- tlačidlo Späť na Androide: zavrie klávesnicu, potom okno, potom vráti na záložku Program; appku zavrie až potom ----
    Kým je čo zavrieť, je v histórii jeden záznam navyše. Zmena sa robí až po dokončení ťuknutia (okno sa môže hneď znova otvoriť). */
 let histOn=false,histT=0,backSure=0;
-const backWant=()=>$('scrim').classList.contains('on')||(tab!=='ed'&&window.matchMedia(MOB_Q).matches);
+const backWant=()=>$('scrim').classList.contains('on')||(!!rng&&TOUCH)||(tab!=='ed'&&window.matchMedia(MOB_Q).matches);
 function histSync(){if(!window.history||!history.pushState||window.claude||histT)return;histT=setTimeout(()=>{histT=0;const w=backWant();if(w&&!histOn){histOn=true;history.pushState({tnc:1},'')}else if(!w&&histOn){histOn=false;history.back()}},0)}
 window.addEventListener('popstate',()=>{if(!histOn)return;histOn=false;
   if($('scrim').classList.contains('on')){
     if(npEl)npKey('hide');
     else if(F&&formDirty()&&Date.now()-backSure>3500){backSure=Date.now();toast('Rozpísaný blok sa zahodí – potvrďte ďalším Späť')}
     else if(!badCell()){backSure=0;hideSheet()}}
-  else if(tab!=='ed')setTab('ed');
+  else if(tab!=='ed')setTab('ed');else if(rng)rngSet(null);
   histSync()});
 /* ---- rozpísaný formulár prežije zatvorenie appky ---- */
-const LSD=LS+':rozpisane',LSU=LS+':miesto';let formSrc=null,draftT=0;
+const LSD=LS+':rozpisane',LSU=LS+':miesto',LSC=LS+':schranka';let formSrc=null,draftT=0;
 const lsSet=(k,v)=>{try{v===null?LSo.removeItem(k):LSo.setItem(k,JSON.stringify(v))}catch(e){}},lsGet=k=>{try{return JSON.parse(LSo.getItem(k))}catch(e){return null}};
 const formDirty=()=>!!F&&JSON.stringify(readForm())!==F.v0;
 function draftSave(){clearTimeout(draftT);draftT=0;if(!F||!F.src)return;lsSet(LSD,formDirty()?{cur:st.cur,upd:cur().updated,src:F.src,sel,vals:F.vals}:null)}
@@ -3992,6 +4097,44 @@ function placeRestore(){const d=lsGet(LSU);if(!d||d.cur!==st.cur)return;sel=Math
 /* odchod z appky: uložiť hneď všetko, čo ešte čaká na časovač */
 let pendSave=null;
 function leaveSave(){if(txtT)txtSync();if(npEl)npLeave();if(pendSave){const f=pendSave;pendSave=null;f()}draftSave();placeSave()}
+/* ---- rýchly presun v dlhom programe ---- */
+let navK='all';
+function openNav(){const b=blocks(),O=outline(b,st.tools);const K=[['all','Všetko'],['tool','Nástroje'],['cyc','Cykly'],['lbl','LBL'],['head','Nadpisy']];const of=k=>O.filter(o=>k==='all'?o.k!=='cmt':k==='lbl'?o.k==='lbl'||o.k==='call':k==='head'?o.k==='head'||o.k==='cmt':o.k===k);
+  const list=()=>{const L=of(navK);let c=-1;L.forEach((o,j)=>{if(o.i<=sel)c=j});return L.map((o,j)=>`<button data-go="${o.i}" class="nv ${o.k}${j===c?' on':''}"${j===c?' aria-current="true"':''}><i>N${o.i}</i><b>${esc(o.x)}</b></button>`).join('')||'<p class="note">V programe nič také nie je.</p>'};
+  sheetSimple(rng?'Označiť až po…':'Prejsť na…',`<div class="iw navn"><input id="nvN" inputmode="numeric" autocomplete="off" placeholder="č. bloku" aria-label="Číslo bloku"><button class="btn pri" id="nvGo">Ísť</button><button class="btn" data-go="0">Začiatok</button><button class="btn" data-go="${b.length-1}">Koniec</button></div>
+   <div class="chips navk" role="group">${K.map(([k,n])=>`<button data-nk="${k}" aria-pressed="${k===navK}">${n}</button>`).join('')}</div><div id="nvL" class="nvl">${list()}</div>`);
+  const cur=()=>{const c=$('nvL').querySelector('.on');if(c)c.scrollIntoView({block:'center'});$('shB').scrollLeft=0};cur();
+  const go=i=>{if(rng)rng.auto=false;hideSheet();setSel(Math.max(0,Math.min(b.length-1,i)));const r=$('list').querySelector('.row.sel');if(r)r.scrollIntoView({block:'center'});draw()};
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.go){go(+t.dataset.go);return}
+    if(t.id==='nvGo'){const v=$('nvN').value.trim();if(!/^\d+$/.test(v)||+v>b.length-1){toast('Zadajte číslo bloku 0 až '+(b.length-1));return}go(+v);return}
+    if(t.dataset.nk){navK=t.dataset.nk;$('shB').querySelectorAll('[data-nk]').forEach(x=>x.setAttribute('aria-pressed',x===t));$('nvL').innerHTML=list();cur()}}}
+/* ---- hromadná zmena hodnoty v označenej skupine ---- */
+function openBulk(){const r=rngNow();if(!r)return;const src=()=>blocks().slice(r.a,r.a+r.n);let W=wordsIn(src()),o={w:W.length===1?W[0].w:'',from:null,op:'set',to:''};
+  const chip=(d,v,t,on)=>`<button type="button" data-${d}="${esc(v)}" aria-pressed="${!!on}">${t}</button>`;
+  const calc=()=>{o.to=$('blV')?$('blV').value:o.to;return o.w?bulkChange(src(),o):{n:0,ch:[],b:[],err:'vyberte, čo sa má zmeniť'}};
+  const prev=()=>{const p=$('prev'),c=calc(),old=src();if(!o.w){p.textContent='—';return c}
+    const neg=o.op==='neg'&&/^I?[XY]$/.test(o.w)&&old.some(x=>/\bDR[+-]|\bR[LR]\b/.test(cutCmt(x)[0]));
+    p.innerHTML=c.err?'<span style="color:var(--mut)">'+esc(c.err)+'</span>':'<b>'+c.n+'× v '+(c.ch.length===1?'1 bloku':c.ch.length+' blokoch')+'</b>'+(neg?' <span style="color:var(--warn)">DR a RL/RR sa nemenia – pri zrkadlení ich skontrolujte</span>':'')+c.ch.slice(0,3).map(i=>'\nN'+(r.a+i)+' '+(c.b[i].includes('\n')?hlLine(c.b[i].split('\n').find((l,k)=>l!==old[i].split('\n')[k]).trim()):hlLine(c.b[i]))).join('')+(c.ch.length>3?'\n…':'');return c};
+  const drawB=()=>{const w=W.find(x=>x.w===o.w);if(!w)o.w='';const sg=/^(I?(X|Y|Z|PR|PA)|Q\d+)$/.test(o.w);if(o.op==='neg'&&!sg)o.op='set';const y=$('shB').scrollTop;
+    sheetSimple('Zmeniť v N'+r.a+'–'+(r.a+r.n-1),`<div class="fl"><div class="f one"><label>Čo</label><div class="chips">${W.map(x=>chip('bw',x.w,esc(x.w),x.w===o.w)).join('')||'<span class="note">V skupine nie sú žiadne hodnoty.</span>'}</div></div>${w?`
+     <div class="f one"><label>Ktorá hodnota</label><div class="chips toolchips">${chip('bf','*','všetky ('+w.vals.reduce((a,v)=>a+v.n,0)+'×)',o.from===null)}${w.vals.map(v=>chip('bf',v.v,esc(o.w+(/^Q/.test(o.w)?'=':'')+v.v)+' <span style="opacity:.7">'+v.n+'×</span>',o.from===v.v)).join('')}</div></div>
+     <div class="f one"><label>Ako</label><div class="chips">${chip('bo','set','nová hodnota',o.op==='set')}${sg?chip('bo','neg','otočiť znamienko',o.op==='neg'):''}${chip('bo','add','pripočítať',o.op==='add')}</div></div>
+     ${o.op==='neg'?'':`<div class="f"><label for="blV">${o.op==='add'?'Pripočítať':'Nová '+esc(o.w)}</label><div class="iw"><input id="blV" ${o.w==='F'?'data-np="num"':''} inputmode="decimal" autocomplete="off" value="${esc(o.to)}"></div></div>`}`:''}</div>`,
+     `<div class="prev" id="prev"></div><div class="btns"><button class="btn" data-close>Zavrieť</button><button class="btn pri" id="blOk">Zmeniť</button></div>`);$('shB').scrollTop=y;sheetCb=cb;prev()};
+  const cb=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+    if(d.bw){if(o.w!==d.bw){o.from=null;o.to=''}o.w=d.bw;const w=W.find(x=>x.w===o.w);if(w.vals.length===1)o.from=w.vals[0].v;drawB();return}
+    if(d.bf){calc();o.from=d.bf==='*'?null:d.bf;drawB();return}
+    if(d.bo){calc();o.op=d.bo;drawB();const v=$('blV');if(v&&v.focus)v.focus();return}
+    if(t.id==='blOk'){const c=calc();if(c.err||!c.n){toast(c.err||'Nič sa nezmení');return}const b=blocks().slice();b.splice(r.a,r.n,...c.b);const n0=c.n,s0=sel;commit(b,s0,true);W=wordsIn(src());o={w:'',from:null,op:'set',to:''};hideSheet();toast('Zmenené '+n0+'× – vráti to Späť')}};
+  drawB();bulkPrev=prev}
+let bulkPrev=null;
+/* ---- polohy dier zadané raz a použité pre ďalší nástroj ---- */
+function openPosAgain(){const b=blocks(),G=posGroups(b).filter(g=>g.n>1||g.lbl||posGroups(b).length===1);
+  if(!G.length){toast('V programe zatiaľ nie sú polohy (bloky L X Y … M99)');return}const xy=x=>(/X\S+/.exec(x)||[''])[0]+' '+(/Y\S+/.exec(x)||[''])[0];
+  const same=G.map((g,i)=>G.findIndex(q=>q.pos.join('\n')===g.pos.join('\n'))===i);
+  sheetSimple('Polohy znova','<p class="note">Vložia sa za N'+sel+'. <b>Kópia</b> = rovnaké bloky ešte raz, dajú sa meniť nezávisle. <b>LBL</b> = polohy sú v programe len raz (podprogram na konci) a volajú sa CALL LBL; zmena platí pre všetky nástroje.</p>'+G.map((g,i)=>same[i]?`<div class="posg"><div><b>${g.lbl?'LBL '+esc(g.lbl):'N'+g.a+'–'+(g.a+g.n-1)+(g.tool?' · T'+esc(g.tool):'')}</b> · ${g.n} ${g.n===1?'poloha':g.n<5?'polohy':'polôh'}<br><span>${esc(g.pos.slice(0,3).map(xy).join(' | '))}${g.n>3?' …':''}</span></div><div class="btns"><button class="btn" data-pc="${i}">Kópia</button><button class="btn${g.lbl?' pri':''}" data-pl="${i}">${g.lbl?'CALL LBL '+esc(g.lbl):'cez LBL'}</button></div></div>`:'').join(''));
+  sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.pc){const g=G[+t.dataset.pc];hideSheet();insertAt(g.pos.slice());if(g.n>1)rngSet(sel-g.n+1,true);scrollSel();toast('Vložené: '+bCnt(g.n));return}
+    if(t.dataset.pl){const g=G[+t.dataset.pl];hideSheet();if(g.lbl)insertAt(['CALL LBL '+(/^\d+$/.test(g.lbl)?g.lbl:'"'+g.lbl+'"')]);else{const R=rngNow();const r=posToLbl(blocks(),g,Math.max(R?R.a+R.n-1:sel,1));commit(r.b,r.sel);toast('Polohy sú v LBL '+r.lbl+(endsBeforeSubs(r.b)?'':' – pred ním ešte ukončite program (M30)'))}scrollSel()}}}
 let sheetCb=null;
 function openPgmProps(){
   const p=cur();
@@ -4062,7 +4205,7 @@ function openNew(){
       if(Object.values(st.progs).some(p=>p.name===nm&&!p.deleted)){toast('Program '+nm+' už existuje');return}
       const d=[];for(const [id,ax] of [['nX','X'],['nY','Y'],['nZ','Z']]){const el=$(id),r=numIn(el.value,{plain:1});const m=r.e||(r.v===''?'vyplňte rozmer':+r.v>0?'':'rozmer musí byť väčší ako 0 (zadané „'+el.value+'“)');el.setAttribute('aria-invalid',m?'true':'false');if(m){toast('Polotovar '+ax+': '+m);el.focus();return}d.push(+r.v)}const [x,y,z]=d;
       const p=newProg(nm,u,['BEGIN PGM '+nm+' '+u,'BLK FORM 0.1 Z X+0 Y+0 Z'+sgn(-z),'BLK FORM 0.2 X'+sgn(x)+' Y'+sgn(y)+' Z+0','END PGM '+nm+' '+u]);touch(p);switchTo(p.id);sel=2;hideSheet();renderAll()}}}
-function switchTo(id){st.cur=id;sel=0;undoS=[];redoS=[];saveLocal();renderAll();fitView();$('list').scrollTop=0}
+function switchTo(id){st.cur=id;sel=0;rng=null;undoS=[];redoS=[];saveLocal();renderAll();fitView();$('list').scrollTop=0}
 function toolPaste(){sheetSimple('Vložiť nástroje',`<p class="note">Vložte obsah TOOL.T alebo riadky z Excelu / CSV vrátane hlavičky (T, NAME, R alebo D, L …).</p><textarea id="tpTxt" class="mono" style="width:100%;min-height:220px;font-size:16px" placeholder="T;NAME;D;L&#10;1;FREZA D12;12;75"></textarea>`,`<div class="btns"><button class="btn" id="tpBack">Späť</button><button class="btn pri" id="tpGo">Načítať</button></div>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='tpBack'){openTools();return}if(t.id==='tpGo'){toolImport($('tpTxt').value,'')}}}
 function toolImport(txt,fname){const r=parseToolTable(txt);const L=r.tools.filter(t=>!(t.t==='0'&&!(+t.r)));
@@ -4152,6 +4295,9 @@ function openNet(){sheetSimple('Prenos na stroj po sieti',`<div class="help">
 function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Bloky:</b> ťuknite na blok, tým ho vyberiete. Nové bloky sa vkladajú <b>za vybraný blok</b> cez klávesy dole (Dráhy, Nástroj, Cykly…). Dvojité ťuknutie alebo <kbd>Upraviť</kbd> otvorí formulár bloku.</p>
 <p><b>Polia:</b> <kbd>I</kbd> = prírastková súradnica, <kbd>±</kbd> = znamienko, <kbd>Q</kbd> = vloží Q-parameter. Na telefóne sa pri číslach otvorí klávesnica appky: <kbd>−/+</kbd> mení znamienko, <kbd>I</kbd> prírastkovo, <kbd>FMAX</kbd> rýchloposuv, <kbd>Ďalej</kbd> nasledujúce pole, <kbd>ABC</kbd> klávesnica telefónu (názvy, slová AUTO).</p>
+<p><b>Skupina blokov:</b> <kbd>Označiť</kbd> (alebo dlho podržte blok) a ťuknite na posledný blok skupiny. Skupinu môžete posunúť, vystrihnúť, skopírovať, zmazať a cez <kbd>Zmeniť</kbd> v nej naraz zmeniť hodnotu (napr. Z+1 na Z+0) alebo otočiť znamienko X. <kbd>Kopírovať</kbd> dá bloky do schránky, <kbd>Vložiť</kbd> ich vloží za vybraný blok, aj v inom programe. Každý krok vráti Späť.</p>
+<p><b>Polohy dier:</b> Vŕtanie → <kbd>Polohy</kbd> zapíše X/Y pre volanie cyklu (M99). Pre ďalší nástroj <kbd>Polohy ↻</kbd>: tie isté polohy ako kópia blokov alebo cez LBL (polohy sú v programe raz a volajú sa CALL LBL). Pri tom istom cykle prevezme <kbd>Hodnoty z N…</kbd> parametre z už napísaného cyklu.</p>
+<p><b>Dlhý program:</b> ťuknite na číslo bloku hore (N… / …) a prejdite na nástroj, cyklus, LBL, nadpis alebo číslo bloku. Pri označovaní sa tým skupina rozšíri až po zvolený blok.</p>
 <p><b>Text:</b> režim Text zobrazí celý súbor .H – môžete písať, vkladať a kopírovať. Zmeny sa prevezmú po opustení poľa.</p>
 <p><b>Zatvorenie appky:</b> program sa ukladá po každej zmene. Rozpísaný formulár, vybraný blok a záložka sa po návrate obnovia. Tlačidlo Späť na telefóne zavrie klávesnicu, potom okno, potom vráti na Program.</p>
 <p><b>Simulácia:</b> 3D ťahom otáčate, v pohľadoch XY/XZ/YZ posúvate, dvoma prstami alebo kolieskom zoomujete. Ťuknutím na dráhu sa vyberie blok. Prehrávanie ukáže postup obrábania.</p>
@@ -4166,7 +4312,7 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Kontrola:</b> chyby syntaxe, chýbajúce parametre, rýchloposuv do materiálu, cyklus s aktívnou korekciou, nedefinované LBL a pod. Ťuknutím skočíte na blok.</p>
 <p><b>Korekcia RL/RR:</b> s prepínačom <kbd>Stred nástroja</kbd> sa kreslí dráha stredu nástroja (ekvidištanta) – vonkajšie rohy s prechodovým oblúkom, vnútorné rohy v priesečníku. Bodkovane je naprogramovaná kontúra. Porušenie kontúry (nástroj väčší ako prvok) sa hlási v Kontrole.</p>
 <p><b>Obmedzenia simulácie:</b> RND/CHF sa presne kreslia len medzi priamkami; PLANE, cyklus 19 a gravírovanie sa graficky nezobrazujú; FK kontúry (Dráhy → FK: FL, FLT, FC, FCT, FPOL, FSELECT) sa počítajú a kreslia aj v SL kontúrach – ak FSELECT chýba a riešení je viac, použije sa 1. riešenie a Kontrola na to upozorní, preto tvar overte v grafike; cykly (najmä SL a závitové) sa kreslia zjednodušene. Snímacie cykly sa len kontrolujú.</p>
-<p><b>Klávesnica (PC):</b> <kbd>↑</kbd><kbd>↓</kbd> výber, <kbd>Enter</kbd> upraviť, <kbd>Del</kbd> zmazať, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</p></div>`,`<div class="btns"><button class="btn pri" data-close>Rozumiem</button></div>`)}
+<p><b>Klávesnica (PC):</b> <kbd>↑</kbd><kbd>↓</kbd> výber, <kbd>Enter</kbd> upraviť, <kbd>Del</kbd> zmazať, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>, <kbd>Shift+↑↓</kbd> označiť skupinu, <kbd>Ctrl+C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> schránka blokov.</p></div>`,`<div class="btns"><button class="btn pri" data-close>Rozumiem</button></div>`)}
 async function saveFile(fn,txt){
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return true}}catch(e){}
   if(!window.claude){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);/* iPhone sa pred uložením pýta – súbor musí dovtedy existovať */toast('Súbor '+fn+' stiahnutý');return true}catch(e){}}
@@ -4202,13 +4348,22 @@ function importFile(fn,txt){
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 
 /* ================= udalosti editora ================= */
-let lastTap={i:-1,t:0};
-$('list').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.dataset.i;const now=Date.now();
-  if(i===sel&&lastTap.i===i&&now-lastTap.t<450){editBlock(i);lastTap={i:-1,t:0};return}
-  lastTap={i,t:now};if(i!==sel){sel=i;renderList();draw()}});
+let lastTap={i:-1,t:0},hold=0,holdAt=null,held=false;
+$('list').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;if(held){held=false;return}const i=+r.dataset.i;const now=Date.now();
+  if(e.shiftKey&&!rng&&i!==sel)rng={i:sel};if(rng&&rng.auto)rng=null;
+  if(!rng&&i===sel&&lastTap.i===i&&now-lastTap.t<450){editBlock(i);lastTap={i:-1,t:0};return}
+  lastTap={i,t:now};if(i!==sel||rngOn){setSel(i);draw()}histSync()});
+/* dlhé podržanie bloku začne označovanie */
+$('list').addEventListener('pointerdown',e=>{held=false;clearTimeout(hold);const r=e.pointerType!=='mouse'&&e.target.closest('.row');if(!r)return;holdAt=[e.clientX,e.clientY];
+  hold=setTimeout(()=>{held=true;if(!rng)rng={i:+r.dataset.i};setSel(+r.dataset.i);histSync();try{navigator.vibrate(15)}catch(x){}},450)});
+$('list').addEventListener('pointermove',e=>{if(holdAt&&Math.hypot(e.clientX-holdAt[0],e.clientY-holdAt[1])>10)clearTimeout(hold)});
+for(const t of['pointerup','pointercancel','scroll'])$('list').addEventListener(t,()=>clearTimeout(hold));
+$('list').addEventListener('contextmenu',e=>{if(TOUCH)e.preventDefault()});
 $('list').addEventListener('keydown',e=>{const b=blocks();
-  if(e.key==='ArrowDown'){sel=Math.min(b.length-1,sel+1);renderList();scrollSel();draw();e.preventDefault()}
-  else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);renderList();scrollSel();draw();e.preventDefault()}
+  if(e.key==='ArrowDown'){if(e.shiftKey&&!rng)rng={i:sel};setSel(Math.min(b.length-1,sel+1));scrollSel();draw();e.preventDefault()}
+  else if(e.key==='ArrowUp'){if(e.shiftKey&&!rng)rng={i:sel};setSel(Math.max(0,sel-1));scrollSel();draw();e.preventDefault()}
+  else if(e.key==='Escape'&&rng)rngSet(null);
+  else if((e.ctrlKey||e.metaKey)&&/^[cxv]$/i.test(e.key)){({c:copySel,x:cutSel,v:pasteClip})[e.key.toLowerCase()]();e.preventDefault()}
   else if(e.key==='Enter'){editBlock(sel);e.preventDefault()}
   else if(e.key==='Delete'){delSel();e.preventDefault()}});
 document.addEventListener('keydown',e=>{if($('scrim').classList.contains('on')){if(e.key==='Escape')hideSheet();if(e.key==='Enter'&&e.target.tagName==='INPUT'&&(F||TOUCH)){e.preventDefault();// na telefóne Enter prejde na ďalšie pole, až z posledného vloží blok
@@ -4216,13 +4371,18 @@ document.addEventListener('keydown',e=>{if($('scrim').classList.contains('on')){
       if(F)okForm();else{const b=$('shF').querySelector('.btn.pri');if(b)b.click()}}return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();e.shiftKey?redo():undo()}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();redo()}});
-function delSel(){const b=blocks();const n=parse(b[sel]||'');if(n.t==='begin'||n.t==='end')return;
-  const og=n.t==='oldcyc'?oldGroup(sel):null;if(og){replaceRange(og.a,og.n,[]);sel=Math.max(0,og.a-1)}else{const nb=b.slice();nb.splice(sel,1);commit(nb,Math.max(0,sel-1))}renderList()}
-$('bEdit').onclick=()=>editBlock(sel);
-$('bDel').onclick=delSel;
-$('bDup').onclick=()=>{const b=blocks().slice();b.splice(sel+1,0,b[sel]);commit(b,sel+1);scrollSel()};
-$('bUp').onclick=()=>{const b=blocks().slice();if(sel<=1)return;[b[sel-1],b[sel]]=[b[sel],b[sel-1]];commit(b,sel-1);scrollSel()};
-$('bDn').onclick=()=>{const b=blocks().slice();if(sel>=b.length-2)return;[b[sel+1],b[sel]]=[b[sel],b[sel+1]];commit(b,sel+1);scrollSel()};
+/* ---- tlačidlá pod zoznamom: každá operácia je jeden krok Späť ---- */
+let clip=[];// schránka blokov (init ju načíta; prežije zatvorenie appky a platí aj medzi programami)
+function delRange(r){const b=blocks().slice();b.splice(r.a,r.n);commit(b,Math.max(0,r.a-1));scrollSel()}
+function delSel(){const r=actRange();if(!r)return;delRange(r);if(r.n>1)toast(bCnt(r.n)+' zmazané – vráti ich Späť')}
+function clipSet(r){clip=blocks().slice(r.a,r.a+r.n);lsSet(LSC,clip)}
+function copySel(){const r=actRange();if(!r)return;clipSet(r);rng=null;setSel(r.a+r.n-1);histSync();toast(bCnt(r.n)+' v schránke – vyberte miesto a ťuknite Vložiť')}
+function cutSel(){const r=actRange();if(!r)return;clipSet(r);delRange(r);histSync();toast(bCnt(r.n)+' v schránke – vyberte miesto a ťuknite Vložiť')}
+function pasteClip(){if(!clip.length)return;const u=unitAt(blocks(),sel);if(!rng)sel=u.a+u.n-1;insertAt(clip.slice());if(clip.length>1)rngSet(sel-clip.length+1,true);scrollSel();toast('Vložené: '+bCnt(clip.length))}
+function moveSel(d){const r=actRange();if(!r)return;const m=moveRange(blocks(),r,d);if(!m)return;const k=!!rng;if(k)rng.i=m.a;commit(m.b,k?m.a+r.n-1:m.a+(sel-r.a),k);scrollSel()}
+$('bEdit').onclick=()=>editBlock(sel);$('bDel').onclick=delSel;$('bDup').onclick=copySel;$('bCut').onclick=cutSel;$('bPaste').onclick=pasteClip;
+$('bSel').onclick=()=>{rngSet(sel);toast('Ťuknite na posledný blok skupiny')};$('bEnd').onclick=()=>rngSet(null);$('bChg').onclick=()=>openBulk();
+$('bUp').onclick=()=>moveSel(-1);$('bDn').onclick=()=>moveSel(1);$('navBtn').onclick=()=>openNav();
 $('undo').onclick=undo;$('redo').onclick=redo;$('menuBtn').onclick=openMenu;$('pgmBtn').onclick=openProgs;
 $('grp').addEventListener('click',e=>{const t=e.target.closest('[data-g]');if(!t)return;grp=+t.dataset.g;renderKeys()});
 $('kgrid').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)keyAction(t.dataset.k)});
@@ -4234,7 +4394,7 @@ $('kTog').onclick=()=>{keysOn=!keysOn;try{localStorage.setItem('tnc640:keys',key
 document.addEventListener('focusin',e=>{document.body.classList.toggle('typing',typing(e.target))});document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
 window.addEventListener('resize',()=>{const a=document.activeElement;if(typing(a)&&a.id!=='txt')setTimeout(()=>a.scrollIntoView({block:'center'}),50)});
 function setMode(m){if(m===mode)return;if(mode==='txt')applyTxt();mode=m;$('mBlk').setAttribute('aria-pressed',m==='blk');$('mTxt').setAttribute('aria-pressed',m==='txt');
-  $('list').hidden=m!=='blk';$('blkact').hidden=m!=='blk';applyKeys();$('txt').hidden=m!=='txt';if(m==='txt')$('txt').value=exportText(blocks());else renderList()}
+  rng=null;$('list').hidden=m!=='blk';$('blkact').hidden=m!=='blk';applyKeys();$('txt').hidden=m!=='txt';if(m==='txt')$('txt').value=exportText(blocks());else renderList()}
 function applyTxt(){const nb=importText($('txt').value);if(!nb.length)return;if(JSON.stringify(nb)!==JSON.stringify(blocks()))commit(nb,Math.min(sel,nb.length-1))}
 $('mBlk').onclick=()=>setMode('blk');$('mTxt').onclick=()=>setMode('txt');
 $('txt').addEventListener('blur',()=>{if(mode==='txt'){applyTxt()}});
@@ -4248,6 +4408,8 @@ $('scrim').addEventListener('click',e=>{
   if(sheetCb){sheetCb(e);return}
   if(!F)return;const t=e.target.closest('button');if(!t)return;
   if(t.id==='fOk'){okForm();return}
+  if(t.id==='fMore'){okForm(true);return}
+  if(t.dataset.cyf){const n=parse(blocks()[+t.dataset.cyf]);readForm();Object.assign(F.vals,cycVals(n));drawForm();toast('Hodnoty prevzaté z N'+t.dataset.cyf);return}
   if(t.id==='fCan'){hideSheet();return}
   if(t.id==='fDel'){const ed=F.edit;hideSheet();replaceRange(ed.a,ed.n,[]);sel=Math.max(0,ed.a-1);renderList();return}
   if(t.dataset.inc){readForm();const k=t.dataset.inc;F.vals[k]=Object.assign({},F.vals[k]||{});F.vals[k].inc=!F.vals[k].inc;t.setAttribute('aria-pressed',F.vals[k].inc);updPrev();return}
@@ -4261,6 +4423,7 @@ $('scrim').addEventListener('click',e=>{
   if(t.dataset.tool){const tl=st.tools.find(x=>x.t===t.dataset.tool);$('f_T').value=tl.t;updPrev();if(TOUCH&&$('f_S')&&$('f_S').focus)$('f_S').focus();return}
 });
 $('scrim').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ti!==undefined){const c=cellIn(el,el.dataset.tk);if(c.e)return;st.tools[+el.dataset.ti][el.dataset.tk]=c.v;clearTimeout(el._t);pendSave=toolsChanged;el._t=setTimeout(toolsChanged,500);return}
+  if(el.id==='blV'&&bulkPrev){bulkPrev();return}
   if(F){if(el.id==='f_F'&&el.value.trim()&&(F.vals.F==='MAX'||F.vals.F==='AUTO')){F.vals.F='';const b=$('shB').querySelector('[data-fm]');if(b)b.setAttribute('aria-pressed','false')}updPrev()}});
 $('scrim').addEventListener('change',e=>{const el=e.target,k=el.dataset&&(el.dataset.tk||el.dataset.pk);if(!k||!CELL[k])return;const c=cellIn(el,k);if(c.e)toast(c.e+' – neuložené');else el.value=c.v});
 /* záložky */
@@ -4547,7 +4710,7 @@ cnv.addEventListener('dblclick',()=>fitView());
 function zoomAt(f,x,y){const ns=Math.max(0.01,Math.min(500,V.sc*f));f=ns/V.sc;V.ox=(V.ox-(x-W/2))*f+(x-W/2);V.oy=(V.oy-(y-H/2))*f+(y-H/2);V.sc=ns}
 function pick(x,y){if(!sim)return;let best=null,bd=14;const lim=prog*sim.total;
   for(const mv of sim.moves){if(mv.a>lim)break;if(!showR&&(mv.k==='r'||mv.k==='cr'))continue;const D=showC?mv.dpts:mv.pts;for(let k=1;k<D.length;k++){const a=P(D[k-1]),b=P(D[k]);const d=segD(x,y,a,b);if(d<bd){bd=d;best=mv}}}
-  if(best){sel=best.i;renderList();scrollSel();draw();toast('N'+best.i+': '+(blocks()[best.i]||'').split('\n')[0])}}
+  if(best){rng=null;setSel(best.i);scrollSel();draw();toast('N'+best.i+': '+(blocks()[best.i]||'').split('\n')[0])}}
 function segD(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)}
 $('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 $('fit').onclick=fitView;
@@ -4564,6 +4727,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ================= štart ================= */
+{const c=lsGet(LSC);if(Array.isArray(c))clip=c.filter(x=>typeof x==='string')}
 renderKeys();renderAll();status();loadThree();placeRestore();draftRestore();if(window.history&&history.state&&history.state.tnc){histOn=true;histSync()}/* zvyšok z okna otvoreného pred obnovením */
 if(loadCorrupt)setTimeout(()=>toast('⚠ Uložené dáta boli poškodené – pôvodný obsah som odložil'+(loadCorrupt.saved?' (kľúč '+loadCorrupt.saved+')':'')+', aplikácia začína odznova'),600);
 try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>p||!navigator.storage.persist?p:navigator.storage.persist()).then(p=>{persisted=!!p}).catch(()=>{})}catch(e){}
