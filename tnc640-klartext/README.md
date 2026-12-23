@@ -12,7 +12,7 @@ Webová aplikácia na písanie, kontrolu a 3D simuláciu NC programov v dialógo
 - Načíta aj programy v dialógu stroja (napr. český: NULOVY BOD, OBRYS, LBL OBRYSU, `Q…= AUTO`, `F AUTO`), samostatné bloky M13/M99/M2
 
 ### Kontrola a simulácia
-- Kontrola programu: chyby syntaxe, chýbajúce parametre (aj tie, ktoré pribudli v novšom softvéri), rýchloposuv do materiálu, nástroj väčší ako kapsa/drážka, nedefinované LBL a tabuľky bodov, porušenie kontúry pri RL/RR
+- Kontrola programu: chyby syntaxe, chýbajúce povinné parametre (parametre z novšieho softvéru len ako upozornenie), kladná hĺbka, rýchloposuv do materiálu, nástroj pod dnom polotovaru, zmena RL → RR bez R0, nástroj väčší ako kapsa/drážka, nedefinované LBL a tabuľky bodov, porušenie kontúry pri RL/RR
 - 3D simulácia s úberom materiálu a presnými hranami, farby podľa nástroja alebo hĺbky, valcové, guľové a rádiusové frézy (R2), vrtáky s uhlom hrotu, korekcia RL/RR, pohľady 3D/XY/XZ/YZ, prehrávanie, odhad času a dĺžky dráhy
 - Správanie ako na TNC: parametre cyklov sú globálne Q parametre (`FN 0: Q374 = +90` medzi volaniami zmení ďalšie volanie), M89 volá cyklus aj v bloku, kde je zapísané, M99 ho ruší, CYCL DEF ruší M89; APPR/DEP CT a LCT: R = polomer dráhy stredu nástroja; drážka 253 so šírkou = priemer nástroja je povolená; pohyby s M91/M92 sa vynechajú s upozornením
 - FK kontúry sa dopočítajú aj vnútri SL kontúr (LBL pre cyklus 14); nejednoznačné riešenia podľa FSELECT
@@ -41,7 +41,8 @@ Po prvom otvorení sa aplikácia aj s 3D knižnicou uloží do zariadenia a fung
 ## Ukladanie
 Programy, nástroje a tabuľky bodov sa ukladajú v prehliadači (localStorage), na každom zariadení zvlášť. Prehliadač ich môže vymazať – Safari na iPhone maže dáta stránok, ktoré 7 dní neotvoríte (aplikácie pridanej na plochu sa to netýka).
 - **Menu → Záloha všetkého** uloží všetky programy, nástroje a tabuľky bodov do jedného súboru `TNC640_zaloha_RRRR-MM-DD.json`. Aplikácia pripomenie zálohu, ak je posledná staršia ako 7 dní a programy sa odvtedy zmenili.
-- **Menu → Obnoviť zo zálohy** (alebo Importovať) doplní chýbajúce programy, nástroje a tabuľky; nič neprepíše – program s rovnakým názvom a iným obsahom sa uloží ako kópia `NAZOV_Z`.
+- **Menu → Obnoviť zo zálohy** (alebo Importovať) doplní chýbajúce programy, nástroje a tabuľky; vaše údaje neprepíše (nahradí len nedotknuté predvolené nástroje a ukážky) – program s rovnakým názvom a iným obsahom sa uloží ako kópia `NAZOV_Z`.
+- Zmazaný program sa dá vrátiť v zozname programov, kým appku nezatvoríte.
 - Keď sa zmeny nedajú uložiť (plné úložisko, súkromný režim), v hlavičke svieti červené **⚠ NEULOŽENÉ**.
 
 ## Obmedzenia
@@ -53,4 +54,4 @@ Programy, nástroje a tabuľky bodov sa ukladajú v prehliadači (localStorage),
 ## Vývoj
 Podrobná analýza, overenie a postup aktualizácie: [ANALYZA.md](ANALYZA.md).
 
-Zdrojové súbory sú v `src/` (head.html, cycles.js, engine.js, ui.js), knižnica three.js r128 (MIT) v `lib/`. Po úprave spustite `./build.sh`, ktorý zostaví `index.html`. Testy: `node tests/run.js` (Node 18+, bez závislostí). Revízia a stav opráv: [docs/REVIEW.md](docs/REVIEW.md).
+Zdrojové súbory sú v `src/` (head.html, cycles.js, engine.js, ui.js), knižnica three.js r128 (MIT) v `lib/`. Po úprave spustite `./build.sh`, ktorý zostaví `index.html`. Testy: `node tests/run.js` (Node 18+, bez závislostí). Revízia a stav opráv: [docs/REVIEW.md](docs/REVIEW.md), čo zostáva: [docs/BACKLOG.md](docs/BACKLOG.md).

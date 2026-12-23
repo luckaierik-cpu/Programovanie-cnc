@@ -5,7 +5,8 @@
 - GitHub Pages: https://luckaierik-cpu.github.io/Programovanie-cnc/ (názov repozitára s veľkým **P** – adresa rozlišuje veľkosť písmen).
 
 ## tnc640-klartext/ – editor a 3D simulácia HEIDENHAIN TNC 640 Klartext
-- Zdrojáky sú v `tnc640-klartext/src/` (head.html, cycles.js, engine.js, store.js, ui.js). `index.html` sa **negeneruje ručne** – po úprave spustiť `sh tnc640-klartext/build.sh`. Testy: `npm test` v `tnc640-klartext/` (bez závislostí); revízia a stav nálezov v `tnc640-klartext/docs/REVIEW.md`.
+- Zdrojáky sú v `tnc640-klartext/src/` (head.html, cycles.js, engine.js, store.js, ui.js). `index.html` sa **negeneruje ručne** – po úprave spustiť `sh tnc640-klartext/build.sh`. Testy: `npm test` v `tnc640-klartext/` (bez závislostí); revízia a stav nálezov v `tnc640-klartext/docs/REVIEW.md` (sú tam aj odkazy na príručky HEIDENHAIN), čo zostáva v `tnc640-klartext/docs/BACKLOG.md`.
+- Funkcie `importText`, `simulate`, `exportFile`, `parseToolTable` používa WebCAD – nemeniť ich rozhranie (stráži `tests/rozhranie-webcad.test.js`).
 - `lib/three.min.js` (r128) je lokálna kópia pre offline režim; `sw.js` je service worker – pri zmene zoznamu precache súborov zvýšiť `VER`.
 - Programy používateľa sú v localStorage prehliadača (kľúč `tnc640…`, doména luckaierik-cpu.github.io) – nemeniť formát bez migrácie.
 - Pôvodný repozitár `tnc640-klartext` je už len presmerovanie na tento priečinok – nerobiť v ňom zmeny aplikácie.
