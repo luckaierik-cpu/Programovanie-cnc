@@ -64,7 +64,6 @@ function val(str,Q){ // "+10", "-Q5", "+(Q1*2)"
 
 /* ---------- parser bloku ---------- */
 function splitCmt(s){const i=s.indexOf(';');return i<0?[s.trim(),'']:[s.slice(0,i).trim(),s.slice(i+1).trim()]}
-const AX=['X','Y','Z','A','B','C','U','V','W'];
 function tokPath(rest){
   const o={c:{},m:[],extra:[]};rest=String(rest).replace(/\bF\s+(AUTO|MAX)\b/g,'F$1');
   for(const t of rest.split(/\s+/).filter(Boolean)){
@@ -1219,4 +1218,4 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,bad,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
-if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,QNEW,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,QNEW,OLD,qDef,fnum,sgn,tokPath,offsetChain};

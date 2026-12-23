@@ -80,7 +80,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) min
 .k-q{color:var(--cyc)}
 .k-cm{color:var(--mut);font-style:italic}
 .k-h{color:var(--cob);font-weight:600}
-textarea.code{flex:1;border:0;resize:none;padding:10px 12px;background:var(--bg);font-size:14px;line-height:1.5;white-space:pre;overflow:auto;outline:none}
+textarea.code{flex:1;border:0;resize:none;padding:10px 12px;background:var(--bg);font-size:16px;line-height:1.5;white-space:pre;overflow:auto;outline:none}
 .blkact{display:flex;gap:4px;padding:6px 8px;border-top:1px solid var(--line);background:var(--pale2);flex:none;overflow-x:auto}
 .blkact button{flex:1 0 auto;min-height:42px;padding:0 10px;border-radius:8px;font-weight:600;font-size:14px;background:var(--pale);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .blkact button.pri{background:var(--cob);color:#fff;border-color:var(--cob)}
@@ -246,7 +246,7 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.json,.JSON,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-23 11:36';
+const APP_VER='1.0 · 2026-12-23 11:37';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -601,7 +601,6 @@ function val(str,Q){ // "+10", "-Q5", "+(Q1*2)"
 
 /* ---------- parser bloku ---------- */
 function splitCmt(s){const i=s.indexOf(';');return i<0?[s.trim(),'']:[s.slice(0,i).trim(),s.slice(i+1).trim()]}
-const AX=['X','Y','Z','A','B','C','U','V','W'];
 function tokPath(rest){
   const o={c:{},m:[],extra:[]};rest=String(rest).replace(/\bF\s+(AUTO|MAX)\b/g,'F$1');
   for(const t of rest.split(/\s+/).filter(Boolean)){
@@ -1756,7 +1755,7 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,bad,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
-if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,QNEW,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,QNEW,OLD,qDef,fnum,sgn,tokPath,offsetChain};
 /* ---------- ukladanie stavu do localStorage (testovateľné bez prehliadača: storage = objekt s getItem/setItem) ---------- */
 /* K4: zápis vráti výsledok namiesto tichého zlyhania; err: quota (plné úložisko) | unavailable (zakázané, súkromný režim) | other */
 function storeErr(e){const n=e&&e.name||'',c=e&&e.code,m=String(e&&e.message||'');
@@ -3497,7 +3496,7 @@ const N=(k,lab,o)=>Object.assign({k,t:'num',lab},o||{});
 const T=(k,lab,o)=>Object.assign({k,t:'text',lab},o||{});
 const SEG=(k,lab,opts,o)=>Object.assign({k,t:'seg',lab,opts},o||{});
 const RC=SEG('R','Korekcia',[['','—'],['R0','R0'],['RL','RL'],['RR','RR']],{h:'RL = nástroj vľavo od kontúry, RR = vpravo, R0 = bez korekcie'});
-const RC0=SEG('R','Korekcia',[['','—'],['R0','R0']]);
+
 const FD={k:'F',t:'feed',lab:'Posuv F',h:'mm/min; FMAX = rýchloposuv (len v tomto bloku)'};
 const MM=T('M','M funkcia',{h:'napr. 3 (vreteno CW), 8 (chladenie), 99 (volanie cyklu), 30 (koniec). Viac: „3 8“',m:1});
 const DRs=SEG('DR','Smer',[['+','DR+ proti hod.'],['-','DR− v smere hod.']]);
@@ -3883,7 +3882,7 @@ function openNew(){
       const d=[];for(const [id,ax] of [['nX','X'],['nY','Y'],['nZ','Z']]){const el=$(id),r=numIn(el.value,{plain:1});const m=r.e||(r.v===''?'vyplňte rozmer':+r.v>0?'':'rozmer musí byť väčší ako 0 (zadané „'+el.value+'“)');el.setAttribute('aria-invalid',m?'true':'false');if(m){toast('Polotovar '+ax+': '+m);el.focus();return}d.push(+r.v)}const [x,y,z]=d;
       const p=newProg(nm,u,['BEGIN PGM '+nm+' '+u,'BLK FORM 0.1 Z X+0 Y+0 Z'+sgn(-z),'BLK FORM 0.2 X'+sgn(x)+' Y'+sgn(y)+' Z+0','END PGM '+nm+' '+u]);touch(p);switchTo(p.id);sel=2;hideSheet();renderAll()}}}
 function switchTo(id){st.cur=id;sel=0;undoS=[];redoS=[];saveLocal();renderAll();fitView();$('list').scrollTop=0}
-function toolPaste(){sheetSimple('Vložiť nástroje',`<p class="note">Vložte obsah TOOL.T alebo riadky z Excelu / CSV vrátane hlavičky (T, NAME, R alebo D, L …).</p><textarea id="tpTxt" class="mono" style="width:100%;min-height:220px;font-size:13px" placeholder="T;NAME;D;L&#10;1;FREZA D12;12;75"></textarea>`,`<div class="btns"><button class="btn" id="tpBack">Späť</button><button class="btn pri" id="tpGo">Načítať</button></div>`);
+function toolPaste(){sheetSimple('Vložiť nástroje',`<p class="note">Vložte obsah TOOL.T alebo riadky z Excelu / CSV vrátane hlavičky (T, NAME, R alebo D, L …).</p><textarea id="tpTxt" class="mono" style="width:100%;min-height:220px;font-size:16px" placeholder="T;NAME;D;L&#10;1;FREZA D12;12;75"></textarea>`,`<div class="btns"><button class="btn" id="tpBack">Späť</button><button class="btn pri" id="tpGo">Načítať</button></div>`);
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='tpBack'){openTools();return}if(t.id==='tpGo'){toolImport($('tpTxt').value,'')}}}
 function toolImport(txt,fname){const r=parseToolTable(txt);const L=r.tools.filter(t=>!(t.t==='0'&&!(+t.r)));
   const badTxt=r.bad.map(b=>'T'+b.t+': '+b.why);if(!L.length){toast(badTxt.length?'Nenačítané – '+badTxt[0]:r.err||'Žiadne nástroje');return}
@@ -3926,11 +3925,12 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
       if(t.id==='pnNew'){let k=1;while(st.pnts['BODY'+k])k++;const nm='BODY'+k;st.pnts[nm]={name:nm,unit:cur().unit||'MM',rows:[{x:'+10',y:'+10',z:'+0',fade:'',clamp:''}]};pntsChanged();openPnts(nm)}};return}
   const tb=st.pnts[name];if(!tb){openPnts();return}
   const rows=()=>tb.rows.map((r,i)=>`<tr><td class="mono" style="color:var(--mut)">${i}</td>${['x','y','z'].map(k=>`<td><input data-pi="${i}" data-pk="${k}" value="${esc(r[k])}" inputmode="decimal" aria-label="${k.toUpperCase()}${i}"></td>`).join('')}<td><button class="ib" data-pf="${i}" aria-pressed="${/^Y/i.test(r.fade||'')}" title="Skryť bod (FADE)" style="font-size:12px;font-weight:700">${/^Y/i.test(r.fade||'')?'skr.':'–'}</button></td><td><button class="ib" data-pd="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
-  sheetSimple(name+'.PNT',`<label class="fl">Názov tabuľky<input id="pnName" value="${esc(name)}" autocapitalize="characters" class="mono"></label>
+  sheetSimple(name+'.PNT',`<label class="fl">Názov tabuľky<input id="pnName" value="${esc(name)}" autocapitalize="characters" class="mono" style="font-size:16px"></label>
     <p class="note">X/Y = poloha bodu, Z = povrch obrobku (s Q203 = 0). „skr.“ = bod sa preskočí (FADE). Použitie v programe: <span class="mono">SEL PATTERN "${esc(name)}.PNT"</span> a potom <span class="mono">CYCL CALL PAT</span>.</p>
     <div class="scroll"><table class="tt"><thead><tr><th style="width:10%">NR</th><th>X</th><th>Y</th><th>Z</th><th style="width:48px">FADE</th><th style="width:48px"></th></tr></thead><tbody id="pnb">${rows()}</tbody></table></div>
     <div class="btns" style="margin-top:10px"><button class="btn" id="pnAdd">Pridať bod</button><button class="btn" id="pnIns">Vložiť SEL PATTERN</button></div>
-    <div class="btns" style="margin-top:8px"><button class="btn" id="pnExp">Stiahnuť ${esc(name)}.PNT</button><button class="btn" id="pnDel" style="color:var(--err)">Zmazať tabuľku</button></div>`,`<div class="btns"><button class="btn" id="pnBack">Späť</button><button class="btn pri" data-close>Hotovo</button></div>`);
+    <div class="btns" style="margin-top:8px"><button class="btn" id="pnExp">Stiahnuť ${esc(name)}.PNT</button><button class="btn" id="pnDel" style="color:var(--err)">Zmazať tabuľku</button></div>
+    <p class="note" style="margin-top:8px">Formát súboru .PNT nie je overený na skutočnom stroji. Po prenose tabuľku na stroji otvorte a porovnajte všetky body, až potom spustite program.</p>`,`<div class="btns"><button class="btn" id="pnBack">Späť</button><button class="btn pri" data-close>Hotovo</button></div>`);
   let tmr=null;
   $('shB').oninput=e=>{const el=e.target;if(el.dataset.pi!==undefined){const c=cellIn(el,el.dataset.pk);if(c.e)return;tb.rows[+el.dataset.pi][el.dataset.pk]=c.v;clearTimeout(tmr);tmr=setTimeout(pntsChanged,500)}};
   $('pnName').onchange=e=>{const nn=cleanName(e.target.value).toUpperCase();if(!nn||nn===name)return;if(st.pnts[nn]){toast('Tabuľka '+nn+' už existuje');e.target.value=name;return}delete st.pnts[name];tb.name=nn;st.pnts[nn]=tb;pntsChanged();openPnts(nn)};
@@ -3975,6 +3975,7 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Simulácia:</b> 3D ťahom otáčate, v pohľadoch XY/XZ/YZ posúvate, dvoma prstami alebo kolieskom zoomujete. Ťuknutím na dráhu sa vyberie blok. Prehrávanie ukáže postup obrábania.</p>
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
 <p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
+<p><b>Kde sú programy:</b> sú len v tomto prehliadači a zariadení. Aplikácia pridaná na plochu iPhonu môže mať vlastné úložisko – programy zo Safari v nej potom nevidno (a naopak). Preneste ich cez Menu → <kbd>Záloha všetkého</kbd> a na druhom mieste <kbd>Obnoviť zo zálohy</kbd>. Zálohu si ukladajte mimo telefónu.</p>
 <p><b>Tabuľka nástrojov – import:</b> menu → Tabuľka nástrojov → Importovať súbor (TOOL.T zo stroja, CSV z Excelu) alebo Vložiť text. Stĺpce sa rozpoznajú podľa hlavičky: T, NAME, L, R (alebo priemer D), R2, DL, DR, DR2, T-ANGLE (uhol hrotu → kužeľ). „Doplniť“ prepíše len nástroje s rovnakým číslom, „Nahradiť“ celú tabuľku. Opotrebenie DR/DR2 sa pripočíta k polomeru. Tabuľka sa z aplikácie na stroj neprenáša: TOOL.T na stroji má ďalšie stĺpce a prepísaním by sa stratili dĺžky a životnosti. Prenos na iný telefón alebo PC rieši Záloha všetkého.</p>
 <p><b>Príklady:</b> menu → Programy → Príklad KOMPLEX.H – jeden diel, v ktorom sú všetky funkcie aplikácie (snímanie, čelo, kontúra s APPR/DEP a LBL REP, SL kapsa s ostrovom, FK kapsa, kapsy, drážky v slučke FN 12, polárne súradnice, guľová fréza, vŕtanie, závity, kolíky z tabuľky bodov KOLIKY.PNT, DataMatrix; tabuľku bodov a nástroje T50–T59 doplní) alebo Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou) Príklad FK_2.H – program zo stroja s voľným programovaním kontúr FK (FL, FC, FSELECT) alebo Príklad 4b.H – program zo stroja (vrstvy cez CALL LBL REP, kríž drážok cez FN 0: Q374, vŕtanie s M89 a zmenou Q203) alebo Príklad Deska_zebra.H – skutočný program zo stroja v českom dialógu (2 kusy cez posun nulového bodu 7 a podprogramy LBL, čelo 232, SL ostrov a rebrá nástrojmi T15 D30 a T3 D6). Chýbajúce nástroje doplní do tabuľky nástrojov; ak už máte nástroj s rovnakým číslom, ale iným polomerom, opýta sa, či ho nahradiť.</p>
 <p><b>Snímacie cykly:</b> TCH PROBE 400–417 a 1400–1420 sa kreslia fialovo – čiarkovane predpolohovanie, plnou čiarou snímanie. Dotyky sú na menovitej (programovanej) geometrii, sonda začína Q320 + 2 mm pred plochou, ako polomer gule sa berie R nástroja v TOOL CALL (inak 1 mm). Materiál sa neodoberá, namerané hodnoty ani vzťažné body sa nepočítajú – overuje sa poradie a kolízne pohyby. Pri Q301=0 (4xx) je prejazd medzi bodmi priamy vo výške merania; 1412 a 1416 sú zjednodušené na rovinu XY.</p>

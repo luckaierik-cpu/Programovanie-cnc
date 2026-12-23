@@ -8,7 +8,8 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VER && k !== RUNTIME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // len vlastné sklady: na tej istej adrese beží aj iná aplikácia (WebCAD)
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tnc640') && k !== VER && k !== RUNTIME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // stránka: najprv sieť (aby prišli aktualizácie), pri slabom signále po 4 s uložená verzia
 function networkFirst(req) {

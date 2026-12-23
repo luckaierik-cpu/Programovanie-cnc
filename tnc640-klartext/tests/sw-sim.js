@@ -24,7 +24,7 @@ function load(src){const H={};const self={addEventListener:(t,f)=>H[t]=f,skipWai
   online=true;slow=true;out.slaby=await s.nav('');slow=false;
   await s.nav('programy/A.H');online=false;out.poInomSubore=await s.nav('');
   // telefón so starou vyrovnávacou pamäťou v2, kde ostala stará stránka pod adresou './'
-  online=true;stores.clear();const o=await caches.open('tnc640-v2');await o.put('./',mk('stara'));await o.put('./index.html',mk('v1'));
+  online=true;stores.clear();await caches.open('webcad-v1');const o=await caches.open('tnc640-v2');await o.put('./',mk('stara'));await o.put('./index.html',mk('v1'));
   const n=load(code);await n.install();online=false;out.poPrechode=await n.nav('');out.sklady=[...stores.keys()];
   // starý sklad sa ešte nestihol zmazať a hľadá sa v ňom ako v prvom
   const v3=[...stores];stores.clear();const z=await caches.open('tnc640-v2');await z.put('./index.html',mk('stara'));for(const[k,v]of v3)stores.set(k,v);out.zvysok=await n.nav('');
