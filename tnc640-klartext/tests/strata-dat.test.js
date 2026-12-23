@@ -29,7 +29,7 @@ module.exports=({E,ROOT})=>[
   ['potvrdenie mazania druhým ťuknutím platí len chvíľu',()=>{const u=load(ROOT);const T=[];u.ctx.setTimeout=(f,ms)=>{T.push([f,ms]);return T.length};u.ev('importFile')('A.H',PG('A',1).join('\n'));const id=u.ev('st.cur');u.ev('openProgs()');T.length=0;
     const b=btn('',{delp:id});click(u,b);const t=T.find(x=>x[1]>=2000&&x[1]<=5000&&/sure/.test(String(x[0])));assert.ok(t,'potvrdenie nemá časový limit');t[0]();click(u,b);assert.ok(names(u).includes('A'),'po uplynutí limitu sa maže jedným ťuknutím')}],
   ['text rozpísaný v režime Text sa uloží pri odchode z appky',()=>{const u=load(ROOT);u.ev('importFile')('A.H',PG('A',1).join('\n'));u.ev("setMode('txt')");u.el('txt').value='0 BEGIN PGM A MM\n1 L X+77\n2 END PGM A MM';
-    u.ev('txtSync()');assert.deepStrictEqual(J(u.ev('cur().blocks')),PG('A',77));assert.ok(/pagehide/.test(u.src)&&/visibilitychange[^\n]*txtSync/.test(u.src))}],
+    u.ev('txtSync()');assert.deepStrictEqual(J(u.ev('cur().blocks')),PG('A',77));assert.ok(/pagehide',leaveSave/.test(u.src)&&/visibilitychange[^\n]*leaveSave/.test(u.src)&&/function leaveSave\(\)\{if\(txtT\)txtSync\(\)/.test(u.src))}],
   ['stiahnutý súbor sa neuvoľní skôr, ako ho iPhone stihne uložiť (≥ 60 s)',()=>{const u=load(ROOT);const T=[];u.ctx.setTimeout=(f,ms)=>{T.push([String(f),ms]);return 1};u.ev("saveFile('A.H','x')");const t=T.find(x=>/revoke/.test(x[0]));assert.ok(t&&t[1]>=60000,'uvoľnenie po '+(t&&t[1])+' ms')}],
   ['náhradné okno s textom kopíruje zobrazený text (zálohu), nie program',()=>{const u=load(ROOT);let c=null;u.ctx.navigator.clipboard={writeText:t=>{c=t;return Promise.resolve()}};u.ev("showText('ZALOHA','z.json')");click(u,btn('cpy'));assert.strictEqual(c,'ZALOHA')}],
 ];

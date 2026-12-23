@@ -349,7 +349,7 @@ button,input,select,textarea,.row{touch-action:manipulation}
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.json,.JSON,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-23 12:27';
+const APP_VER='1.0 · 2026-12-23 12:28';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -3547,7 +3547,7 @@ function renderList(){
   $('edInfo').textContent='N'+sel+' / '+(b.length-1);
   updBlkAct()}
 function scrollSel(){const r=$('list').querySelector('.row.sel');if(r)r.scrollIntoView({block:'nearest'})}
-function updBlkAct(){const b=blocks();const n=parse(b[sel]||'');const fixed=n.t==='begin'||n.t==='end';
+function updBlkAct(){placeLater();const b=blocks();const n=parse(b[sel]||'');const fixed=n.t==='begin'||n.t==='end';
   $('bDel').disabled=fixed;$('bDup').disabled=fixed;$('bUp').disabled=fixed||sel<=1;$('bDn').disabled=fixed||sel>=b.length-2;
   $('undo').disabled=!undoS.length;$('redo').disabled=!redoS.length}
 function renderAll(){
@@ -3639,7 +3639,7 @@ const AHELP={LT:'priamka tangenciálne k prvému prvku, dĺžka LEN',LN:'priamka
 const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN',{req:1}),CCA:N('CCA','Uhol CCA',{req:1}),RAD:N('RAD','Polomer R',{req:1}),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD,M:MM};
 
 let F=null; // aktuálny formulár {spec,vals,edit:{a,n}}
-function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit};drawForm();$('shB').scrollTop=0;
+function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit,src:formSrc};drawForm();F.v0=JSON.stringify(readForm());draftClear();$('shB').scrollTop=0;
   // nový blok: rovno do prvého poľa (pri úprave a pri výbere nástroja nie, aby bolo vidno celý formulár)
   if(TOUCH&&!edit){const f=fields()[0];if(f&&f.t!=='tools'){const e=$('shB').querySelector('input,textarea');if(e)e.focus()}}}
 /* najčastejšie M funkcie na jedno ťuknutie; poradie v bloku = poradie ťuknutí */
@@ -3664,14 +3664,14 @@ function fieldHTML(f,v){
 /* ---- vlastná číselná klávesnica (dotyk) ----
    Klávesnica Samsungu pri číslach nemá spoľahlivo mínus a zaberá pol obrazovky. Číselné polia majú preto inputmode=none
    a píše sa do nich touto; ABC prepne pole na klávesnicu telefónu. Druh poľa (data-np): coord, num, feed, list (M funkcie, LBL), name. */
-let npEl=null,npDirty=false;
+let npEl=null,npDirty=false,npNeg=false;
 if(TOUCH&&document.documentElement.classList)document.documentElement.classList.add('touch');
 function npPrep(){if(!TOUCH)return;$('shB').querySelectorAll('input[inputmode=decimal],input[inputmode=numeric],input[data-np]').forEach(e=>{if(!e.dataset.np)e.dataset.np='num';if(e.getAttribute('inputmode')!=='none')e.setAttribute('inputmode','none')});
   // formulár sa prekreslil: pokračovať v tom istom poli, inak klávesnicu zavrieť
   if(npEl&&!npEl.isConnected){const n=npEl.id&&$(npEl.id);npEl=null;if(n)n.focus({preventScroll:true});else npHide()}}
 function npHide(){if(npEl)npEl.classList.remove('npon');npEl=null;$('np').hidden=true;$('sheet').classList.remove('npo')}
 function npFields(){return[...$('shB').querySelectorAll('input,textarea')].filter(e=>e.offsetWidth&&!e.disabled&&!e.readOnly)}
-function npShow(el){if(npEl&&npEl!==el){npEl.classList.remove('npon');npLeave()}npEl=el;el.classList.add('npon');$('np').hidden=false;$('sheet').classList.add('npo');
+function npShow(el){if(npEl&&npEl!==el){npEl.classList.remove('npon');npLeave()}npNeg=false;npEl=el;el.classList.add('npon');$('np').hidden=false;$('sheet').classList.add('npo');
   const k=el.dataset.np;const b=$('npSlot');b.textContent=k==='coord'?'I':k==='feed'?'FMAX':k==='list'?'␣':'C';b.setAttribute('aria-label',k==='coord'?'Prírastkovo':k==='feed'?'Rýchloposuv FMAX':k==='list'?'Medzera':'Vymazať pole');npSync();
   const L=npFields(),last=L[L.length-1]===el,pr=$('shF').querySelector('.btn.pri');$('npNext').textContent=last&&pr?pr.textContent:'Ďalej';$('npNext').dataset.last=last?'1':'';
   setTimeout(()=>{if(npEl===el)el.scrollIntoView({block:'center'})},0)}
@@ -3681,17 +3681,19 @@ function npLeave(){if(npDirty&&npEl){npDirty=false;npEl.dispatchEvent(new Event(
 function npSet(v,a,b){npEl.value=v;npEl.setSelectionRange(a,b===undefined?a:b);npDirty=true;npEl.dispatchEvent(new Event('input',{bubbles:true}));npSync()}
 function npGo(d){const L=npFields(),i=L.indexOf(npEl),n=L[i+d];if(n){npLeave();n.focus()}return!!n}
 function npKey(k){const el=npEl;if(!el)return;if(document.activeElement!==el){const a=el.selectionStart,b=el.selectionEnd;el.focus({preventScroll:true});el.setSelectionRange(a,b)}
-  const v=el.value;let a=el.selectionStart,b=el.selectionEnd;const all=a===0&&b===v.length&&v!=='';
+  const v=el.value;let a=el.selectionStart,b=el.selectionEnd;const all=a===0&&b===v.length&&v!=='',neg=npNeg;if(k!=='pm')npNeg=false;
   if(k==='hide'){npLeave();const e=npEl;npHide();e.blur();return}
   if(k==='abc'){npLeave();npHide();el.blur();el.setAttribute('inputmode','text');el.focus();return}
   if(k==='prev'){npGo(-1);return}
   if(k==='next'){if(npGo(1))return;npLeave();const pr=$('shF').querySelector('.btn.pri');if(pr)pr.click();return}
   if(k==='bk'){if(a===b){if(!a)return;a--}npSet(v.slice(0,a)+v.slice(b),a);return}
-  if(k==='pm'){const n=v.startsWith('-')?v.slice(1):'-'+v.replace(/^\+/,'');if(all)npSet(n,n[0]==='-'?1:0,n.length);else{const c=Math.max(0,b+n.length-v.length);npSet(n,c)}return}
-  if(k==='q'){if(all||v===''||v==='-'){const g=v[0]==='-'&&!all?'-':'';npSet(g+'Q',g.length+1);return}const g=/^[+-]/.test(v)?v[0]:'',w=g?v.slice(1):v,n=g+(/^Q/i.test(w)?w.replace(/^Q[LR]?/i,''):'Q'+w);npSet(n,n.length);return}
+  if(k==='pm'){const n=v.startsWith('-')?v.slice(1):'-'+v.replace(/^\+/,'');if(all||npNeg){npSet(n,n[0]==='-'?1:0,n.length);npNeg=true}else{const c=Math.max(0,b+n.length-v.length);npSet(n,c)}return}
+  if(k==='q'){if(all||neg||v===''||v==='-'){const g=neg||(v[0]==='-'&&!all)?'-':'';npSet(g+'Q',g.length+1);return}const g=/^[+-]/.test(v)?v[0]:'',w=g?v.slice(1):v,n=g+(/^Q/i.test(w)?w.replace(/^Q[LR]?/i,''):'Q'+w);npSet(n,n.length);return}
   if(k==='slot'){const d=el.dataset.np;if(d==='coord'){const t=$('shB').querySelector('[data-inc="'+el.id.slice(2)+'"]');if(t)t.click();npSync();return}
     if(d==='feed'){const t=$('shB').querySelector('[data-fm]');if(t)t.click();npSync();return}
     if(d!=='list'){npSet('',0);return}k=' '}
+  // mínus stlačený pred číslom (celá hodnota bola označená) = začiatok zápornej hodnoty, nech tam predtým bolo čokoľvek
+  if(neg&&b===v.length&&b>a){npSet('-'+k,2);return}
   npSet(v.slice(0,a)+k+v.slice(b),a+1)}
 $('np').addEventListener('mousedown',e=>e.preventDefault());// pole ostane aktívne
 $('np').addEventListener('click',e=>{const t=e.target.closest('[data-n]');if(t)npKey(t.dataset.n)});
@@ -3737,7 +3739,7 @@ function keepCmt(old,nw){return nw.map(x=>{if(x.includes('\n')||cutCmt(x)[1]||/^
 /* formulár sa otvorí, len ak z neho bez zmeny vznikne ten istý blok; inak priamy zápis */
 function editForm(spec,vals,ed){const old=blocks().slice(ed.a,ed.a+ed.n);const e=Object.assign({old},ed);let nw=null;try{const z=normVals(spec,vals);if(!z.err&&!z.miss)nw=spec.b(z.v)}catch(x){}
   if(nw&&nw.length&&sameBlk(old,keepCmt(old,nw)))openForm(spec,vals,e);else openForm(rawSpec,{RAW:old.join('\n'),WHY:1},e)}
-function updPrev(){const r=build();const p=$('prev');if(!p)return;mqSync();
+function updPrev(){if(F&&F.v0!==undefined){clearTimeout(draftT);draftT=setTimeout(draftSave,600)}const r=build();const p=$('prev');if(!p)return;mqSync();
   for(const f of fields()){const el=$('f_'+f.k);if(el&&el.setAttribute)el.setAttribute('aria-invalid',F.err&&F.err.k===f.k?'true':'false')}
   if(!r||!r.length){if(F.err||F.miss)p.innerHTML='<span style="color:var(--'+(F.err?'err':'mut')+')">'+(F.err?'✕ ':'')+esc((F.err||F.miss).m)+'</span>';else p.textContent='—';return}
   const errs=[];r.forEach(x=>{const n=parse(x);if(n.t==='unk'||(n.extra&&n.extra.length))errs.push(x.split('\n')[0])});
@@ -3917,7 +3919,7 @@ const gCirc={t:'Šablóna – kruhová kontúra',help:'Kruh okolo CC s nábehom 
     else{const ar=Math.max(2,Math.min(10,r/2));const sx=cx-r-2*ar-10;out.push(`L X${f(sx)} Y${f(cy-2*ar)} R0 FMAX`,`L Z${sv(zs)} R0 FMAX`,`L Z+2 R0 FMAX`,`L Z${sv(z)} R0 F${fz}`,`APPR LCT X${f(cx-r)} Y${f(cy)} R+${fnum(ar)} RL F${ff}`,`C X${f(cx-r)} Y${f(cy)} DR-`,`DEP LCT X${f(sx)} Y${f(cy+2*ar)} R+${fnum(ar)} F${ff}`)}
     out.push(`L Z${sv(zs)} R0 FMAX`);return out}};
 
-function keyAction(k){
+function keyAction(k){formSrc={key:k};
   if(k==='tools'){openTools();return}
   if(k==='pnts'){openPnts();return}
   if(PATHF[k]){openForm(pathSpec(k),Object.assign({},PATHF[k].d?JSON.parse(JSON.stringify(PATHF[k].d)):{}));return}
@@ -3930,7 +3932,7 @@ function keyAction(k){
     gStart:[gStart,{ZS:'100',M:'3',S:'3000',F:'500'}],gEnd:[gEnd,{ZS:'250',M:'30'}],gRect:[gRect,{side:'out',X0:'0',Y0:'0',L:'100',W:'60',RR:'5',Z:'-5',ZS:'50',FZ:'200',F:'500'}],gCirc:[gCirc,{side:'in',CX:'50',CY:'50',D:'40',Z:'-5',ZS:'50',FZ:'150',F:'400'}]};
   const m=map[k];if(m)openForm(m[0],m[1])}
 function nextLbl(){let mx=0;for(const b of blocks()){const n=parse(b);if(n.t==='lbl'&&/^\d+$/.test(n.lbl))mx=Math.max(mx,+n.lbl)}return mx+1}
-function editBlock(i){
+function editBlock(i){formSrc={i};
   const b=blocks();if(i<0||i>=b.length)return;const n=parse(b[i]);
   const one={a:i,n:1};
   if(n.t==='begin'){openPgmProps();return}
@@ -3960,8 +3962,36 @@ function hasOther(n){return Object.keys(n.c||{}).some(a=>!['X','Y','Z','PR','PA'
 /* ================= vlastnosti programu, programy, nástroje, menu ================= */
 function sheetSimple(title,html,foot){F=null;$('shT').textContent=title;$('shB').innerHTML=html;$('shF').innerHTML=foot||'';$('shB').scrollTop=0;showSheet(!foot)}
 /* bez spodných tlačidiel sa pätka skryje (na šírku by brala tretinu obrazovky) */
-function showSheet(nofoot){$('shF').hidden=!!nofoot;$('sheet').classList.toggle('nofoot',!!nofoot);$('scrim').classList.add('on');npPrep()}
-function hideSheet(){if(npEl){npLeave();npHide()}$('scrim').classList.remove('on');F=null;sheetCb=null}
+function showSheet(nofoot){$('shF').hidden=!!nofoot;$('sheet').classList.toggle('nofoot',!!nofoot);$('scrim').classList.add('on');npPrep();histSync()}
+function hideSheet(){if(npEl){npLeave();npHide()}$('scrim').classList.remove('on');F=null;sheetCb=null;draftClear();histSync()}
+/* ---- tlačidlo Späť na Androide: zavrie klávesnicu, potom okno, potom vráti na záložku Program; appku zavrie až potom ----
+   Kým je čo zavrieť, je v histórii jeden záznam navyše. Zmena sa robí až po dokončení ťuknutia (okno sa môže hneď znova otvoriť). */
+let histOn=false,histT=0,backSure=0;
+const backWant=()=>$('scrim').classList.contains('on')||(tab!=='ed'&&window.matchMedia(MOB_Q).matches);
+function histSync(){if(!window.history||!history.pushState||window.claude||histT)return;histT=setTimeout(()=>{histT=0;const w=backWant();if(w&&!histOn){histOn=true;history.pushState({tnc:1},'')}else if(!w&&histOn){histOn=false;history.back()}},0)}
+window.addEventListener('popstate',()=>{if(!histOn)return;histOn=false;
+  if($('scrim').classList.contains('on')){
+    if(npEl)npKey('hide');
+    else if(F&&formDirty()&&Date.now()-backSure>3500){backSure=Date.now();toast('Rozpísaný blok sa zahodí – potvrďte ďalším Späť')}
+    else if(!badCell()){backSure=0;hideSheet()}}
+  else if(tab!=='ed')setTab('ed');
+  histSync()});
+/* ---- rozpísaný formulár prežije zatvorenie appky ---- */
+const LSD=LS+':rozpisane',LSU=LS+':miesto';let formSrc=null,draftT=0;
+const lsSet=(k,v)=>{try{v===null?LSo.removeItem(k):LSo.setItem(k,JSON.stringify(v))}catch(e){}},lsGet=k=>{try{return JSON.parse(LSo.getItem(k))}catch(e){return null}};
+const formDirty=()=>!!F&&JSON.stringify(readForm())!==F.v0;
+function draftSave(){clearTimeout(draftT);draftT=0;if(!F||!F.src)return;lsSet(LSD,formDirty()?{cur:st.cur,upd:cur().updated,src:F.src,sel,vals:F.vals}:null)}
+function draftClear(){clearTimeout(draftT);draftT=0;lsSet(LSD,null)}
+function draftRestore(){const d=lsGet(LSD);if(!d||d.cur!==st.cur||d.upd!==cur().updated||!d.src||!d.vals)return false;sel=Math.min(d.sel||0,blocks().length-1);renderList();
+  if(d.src.key)keyAction(d.src.key);else editBlock(d.src.i);if(!F||(F.spec===rawSpec)!==('RAW'in d.vals)){hideSheet();return false}
+  const v0=F.v0;F.vals=d.vals;drawForm();F.v0=v0;draftSave();scrollSel();toast('Pokračujete v rozpísanom bloku');return true}
+/* miesto v programe: bez neho by sa po reštarte nové bloky vkladali na začiatok */
+let placeT=0;function placeSave(){clearTimeout(placeT);placeT=0;lsSet(LSU,{cur:st.cur,sel,tab,mode})}
+function placeLater(){clearTimeout(placeT);placeT=setTimeout(placeSave,400)}
+function placeRestore(){const d=lsGet(LSU);if(!d||d.cur!==st.cur)return;sel=Math.max(0,Math.min(d.sel||0,blocks().length-1));renderList();if(d.mode==='txt')setMode('txt');if(d.tab&&d.tab!=='ed'&&window.matchMedia(MOB_Q).matches)setTab(d.tab);scrollSel()}
+/* odchod z appky: uložiť hneď všetko, čo ešte čaká na časovač */
+let pendSave=null;
+function leaveSave(){if(txtT)txtSync();if(npEl)npLeave();if(pendSave){const f=pendSave;pendSave=null;f()}draftSave();placeSave()}
 let sheetCb=null;
 function openPgmProps(){
   const p=cur();
@@ -4066,7 +4096,7 @@ function openTools(){
     if(t.id==='tPaste'){toolPaste();return}
     if(t.id==='tAdd'){const mx=st.tools.reduce((m,x)=>Math.max(m,+x.t||0),0);st.tools.push({t:String(mx+1),name:'',r:'5',l:''});toolsChanged();$('ttb').innerHTML=rows();return}
     if(t.dataset.tdel){st.tools.splice(+t.dataset.tdel,1);toolsChanged();$('ttb').innerHTML=rows()}}}
-function pntsChanged(){st.pntsUpd=Date.now();saveLocal();queue('pointtables');runSim();renderList();renderChk();draw()}
+function pntsChanged(){pendSave=null;st.pntsUpd=Date.now();saveLocal();queue('pointtables');runSim();renderList();renderChk();draw()}
 function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
   if(!name){sheetSimple('Tabuľky bodov',`<p class="note">Body pre CYCL CALL PAT po bloku SEL PATTERN. Názov tabuľky sa páruje s názvom súboru v SEL PATTERN (napr. "TNC:\\nc_prog\\DIERY.PNT" → DIERY). Na stroj ju preneste ako súbor .PNT.</p>
      <div class="menu">${names.map(n=>`<button data-pn="${esc(n)}">${esc(n)}.PNT<span>${st.pnts[n].rows.length} bodov</span></button>`).join('')||'<p class="note">Zatiaľ žiadna tabuľka.</p>'}</div>
@@ -4083,7 +4113,7 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
     <div class="btns" style="margin-top:8px"><button class="btn" id="pnExp">Stiahnuť ${esc(name)}.PNT</button><button class="btn" id="pnDel" style="color:var(--err)">Zmazať tabuľku</button></div>
     <p class="note" style="margin-top:8px">Formát súboru .PNT nie je overený na skutočnom stroji. Po prenose tabuľku na stroji otvorte a porovnajte všetky body, až potom spustite program.</p>`,`<div class="btns"><button class="btn" id="pnBack">Späť</button><button class="btn pri" data-close>Hotovo</button></div>`);
   let tmr=null;
-  $('shB').oninput=e=>{const el=e.target;if(el.dataset.pi!==undefined){const c=cellIn(el,el.dataset.pk);if(c.e)return;tb.rows[+el.dataset.pi][el.dataset.pk]=c.v;clearTimeout(tmr);tmr=setTimeout(pntsChanged,500)}};
+  $('shB').oninput=e=>{const el=e.target;if(el.dataset.pi!==undefined){const c=cellIn(el,el.dataset.pk);if(c.e)return;tb.rows[+el.dataset.pi][el.dataset.pk]=c.v;clearTimeout(tmr);pendSave=pntsChanged;tmr=setTimeout(pntsChanged,500)}};
   $('pnName').onchange=e=>{const nn=cleanName(e.target.value).toUpperCase();if(!nn||nn===name)return;if(st.pnts[nn]){toast('Tabuľka '+nn+' už existuje');e.target.value=name;return}delete st.pnts[name];tb.name=nn;st.pnts[nn]=tb;pntsChanged();openPnts(nn)};
   sheetCb=e=>{const t=e.target.closest('button');if(!t)return;if(!t.dataset.pd&&badCell())return;
     if(t.id==='pnBack'){openPnts();return}
@@ -4093,7 +4123,7 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
     if(t.id==='pnExp'){saveFile(name+'.PNT',exportPNT(tb));return}
     if(t.id==='pnDel'){if(!confirm('Zmazať tabuľku '+name+'.PNT?'))return;delete st.pnts[name];pntsChanged();openPnts();return}
     if(t.id==='pnIns'){hideSheet();insertAt(['SEL PATTERN "'+name+'.PNT"','CYCL CALL PAT FMAX']);return}}}
-function toolsChanged(){st.toolsUpd=Date.now();saveLocal();queue('tooltable');runSim();renderList();renderChk();draw()}
+function toolsChanged(){pendSave=null;st.toolsUpd=Date.now();saveLocal();queue('tooltable');runSim();renderList();renderChk();draw()}
 function openMenu(){
   sheetSimple('Menu',`<div class="menu">
    <button data-m="progs">Programy<span>otvoriť, nový, zmazať</span></button>
@@ -4123,6 +4153,7 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Bloky:</b> ťuknite na blok, tým ho vyberiete. Nové bloky sa vkladajú <b>za vybraný blok</b> cez klávesy dole (Dráhy, Nástroj, Cykly…). Dvojité ťuknutie alebo <kbd>Upraviť</kbd> otvorí formulár bloku.</p>
 <p><b>Polia:</b> <kbd>I</kbd> = prírastková súradnica, <kbd>±</kbd> = znamienko, <kbd>Q</kbd> = vloží Q-parameter. Na telefóne sa pri číslach otvorí klávesnica appky: <kbd>−/+</kbd> mení znamienko, <kbd>I</kbd> prírastkovo, <kbd>FMAX</kbd> rýchloposuv, <kbd>Ďalej</kbd> nasledujúce pole, <kbd>ABC</kbd> klávesnica telefónu (názvy, slová AUTO).</p>
 <p><b>Text:</b> režim Text zobrazí celý súbor .H – môžete písať, vkladať a kopírovať. Zmeny sa prevezmú po opustení poľa.</p>
+<p><b>Zatvorenie appky:</b> program sa ukladá po každej zmene. Rozpísaný formulár, vybraný blok a záložka sa po návrate obnovia. Tlačidlo Späť na telefóne zavrie klávesnicu, potom okno, potom vráti na Program.</p>
 <p><b>Simulácia:</b> 3D ťahom otáčate, v pohľadoch XY/XZ/YZ posúvate, dvoma prstami alebo kolieskom zoomujete. Ťuknutím na dráhu sa vyberie blok. Prehrávanie ukáže postup obrábania.</p>
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
 <p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
@@ -4210,7 +4241,7 @@ $('txt').addEventListener('blur',()=>{if(mode==='txt'){applyTxt()}});
 let txtT=null;function txtSync(){clearTimeout(txtT);txtT=null;const nb=importText($('txt').value);if(nb.length){const p=cur();if(JSON.stringify(nb)!==JSON.stringify(p.blocks)){snapshot();p.blocks=nb;syncName(p);touch(p);runSim();renderChk();draw();$('pgmName').textContent=p.name}}}
 $('txt').addEventListener('input',()=>{clearTimeout(txtT);txtT=setTimeout(txtSync,700)});
 // rozpísaný text uložiť aj pri odchode z appky (telefón ju môže na pozadí ukončiť)
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&txtT)txtSync()});window.addEventListener('pagehide',()=>{if(txtT)txtSync()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leaveSave()/* aj txtSync */});window.addEventListener('pagehide',leaveSave);
 /* formulár – delegované udalosti */
 $('scrim').addEventListener('click',e=>{
   if(e.target.id==='scrim'||e.target.closest('#shX')||e.target.closest('[data-close]')){if(e.target.id!=='scrim'&&badCell())return;hideSheet();return}
@@ -4229,11 +4260,11 @@ $('scrim').addEventListener('click',e=>{
   if(t.dataset.pnt){$('f_file').value=t.dataset.pnt+'.PNT';updPrev();return}
   if(t.dataset.tool){const tl=st.tools.find(x=>x.t===t.dataset.tool);$('f_T').value=tl.t;updPrev();if(TOUCH&&$('f_S')&&$('f_S').focus)$('f_S').focus();return}
 });
-$('scrim').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ti!==undefined){const c=cellIn(el,el.dataset.tk);if(c.e)return;st.tools[+el.dataset.ti][el.dataset.tk]=c.v;clearTimeout(el._t);el._t=setTimeout(toolsChanged,500);return}
+$('scrim').addEventListener('input',e=>{const el=e.target;if(el.dataset&&el.dataset.ti!==undefined){const c=cellIn(el,el.dataset.tk);if(c.e)return;st.tools[+el.dataset.ti][el.dataset.tk]=c.v;clearTimeout(el._t);pendSave=toolsChanged;el._t=setTimeout(toolsChanged,500);return}
   if(F){if(el.id==='f_F'&&el.value.trim()&&(F.vals.F==='MAX'||F.vals.F==='AUTO')){F.vals.F='';const b=$('shB').querySelector('[data-fm]');if(b)b.setAttribute('aria-pressed','false')}updPrev()}});
 $('scrim').addEventListener('change',e=>{const el=e.target,k=el.dataset&&(el.dataset.tk||el.dataset.pk);if(!k||!CELL[k])return;const c=cellIn(el,k);if(c.e)toast(c.e+' – neuložené');else el.value=c.v});
 /* záložky */
-function setTab(t){tab=t;document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='sim'){resize();}if(t==='ed')scrollSel()}
+function setTab(t){tab=t;document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='sim'){resize();}if(t==='ed')scrollSel();histSync();placeLater()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
 $('msgs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;sel=+b.dataset.i;if(mode!=='blk')setMode('blk');if(window.matchMedia(MOB_Q).matches)setTab('ed');renderList();scrollSel();draw()});
 
@@ -4533,7 +4564,7 @@ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
 /* ================= štart ================= */
-renderKeys();renderAll();status();loadThree();
+renderKeys();renderAll();status();loadThree();placeRestore();draftRestore();if(window.history&&history.state&&history.state.tnc){histOn=true;histSync()}/* zvyšok z okna otvoreného pred obnovením */
 if(loadCorrupt)setTimeout(()=>toast('⚠ Uložené dáta boli poškodené – pôvodný obsah som odložil'+(loadCorrupt.saved?' (kľúč '+loadCorrupt.saved+')':'')+', aplikácia začína odznova'),600);
 try{if(navigator.storage&&navigator.storage.persisted)navigator.storage.persisted().then(p=>p||!navigator.storage.persist?p:navigator.storage.persist()).then(p=>{persisted=!!p}).catch(()=>{})}catch(e){}
 if(!dbReady&&backupDue(st)){const day=new Date().toDateString();if(st.backupNag!==day){st.backupNag=day;saveLocal();setTimeout(()=>{if(!saveErr&&!loadCorrupt)toast('Posledná záloha: '+lastBackupTxt()+' – Menu → Záloha všetkého')},1500)}}
