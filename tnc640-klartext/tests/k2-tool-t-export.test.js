@@ -1,16 +1,16 @@
 'use strict';
-/* K2: export TOOL.T nesmie posunúť pevné stĺpce a riziká exportu musia byť zistiteľné (varovanie v aplikácii) */
-const {assert}=require('./helpers');
-const LONG='FREZA VALCOVA D12 HM 4Z DLHA PRE HLINIK';
-const TOOLS=[{t:'1',name:LONG,r:'6',l:'75'},{t:'2',name:'VRTAK 5',r:'2.5',l:''},{t:'3',name:'NAVRTAVAK',r:'5',l:'70'}];
-module.exports=({E})=>[
-  ['dlhý názov neposunie stĺpce',()=>{const out=E.exportToolT(TOOLS).split('\r\n');const hdr=out[1];
-    for(const col of ['L','R','R2','DL','DR']){const pos=hdr.search(new RegExp('(^|\\s)'+col+'(\\s|$)'))+(hdr[hdr.search(new RegExp('(^|\\s)'+col+'(\\s|$)'))]===' '?1:0);
-      for(const ln of out.slice(2,5))if(col==='L'&&/VRTAK 5|VRTAK_5/.test(ln))assert.strictEqual((ln[pos]||' '),' ','prázdne L nesmie byť +0');else assert.ok(/[+-]/.test(ln[pos]),'stĺpec '+col+' na pozícii '+pos+' v riadku: '+JSON.stringify(ln))}}],
-  ['názov orezaný na 32 znakov, L a R sa načítajú späť',()=>{const back=E.parseToolTable(E.exportToolT(TOOLS)).tools;
-    const t1=back.find(t=>t.t==='1');assert.strictEqual(t1.name.length,32);assert.strictEqual(t1.l,'75');assert.strictEqual(t1.r,'6')}],
-  ['riziká exportu: chýbajúca dĺžka L a orezaný názov',()=>{assert.strictEqual(typeof E.toolTRisks,'function','chýba E.toolTRisks');
-    const r=JSON.parse(JSON.stringify(E.toolTRisks(TOOLS)));assert.deepStrictEqual(r.noL,['2']);assert.deepStrictEqual(r.longName,['1'])}],
-  ['bez rizík pri úplných údajoch',()=>{const r=E.toolTRisks([{t:'5',name:'A',r:'1',l:'50'}]);assert.strictEqual(r.noL.length+r.longName.length,0)}],
-  ['CRLF a koncový riadok [END]',()=>{const s=E.exportToolT(TOOLS);assert.ok(!/[^\r]\n/.test(s),'LF bez CR');assert.ok(/\[END\]\r\n$/.test(s))}],
+/* K2: export TOOL.T je vypnutý – formát sa nedá overiť bez skutočnej TOOL.T zo stroja a prepísanie tabuľky na stroji hrozí kolíziou.
+   Import (parseToolTable) ostáva. Pred zapnutím exportu treba overiť načítanie a zápis na skutočnej TOOL.T. */
+const fs=require('fs'),path=require('path');const {assert}=require('./helpers');const load=require('./ui-load');
+const T='BEGIN TOOL.T MM\r\nT       NAME                             L           R           R2          DL       DR       DR2      T-ANGLE\r\n'+
+  '1       FREZA_D12                        +75.25      +6          +0          +0       +0       +0       +0\r\n2       GULOVA_D10                                   +5          +5          +0       +0.1     +0       +0\r\n[END]\r\n';
+module.exports=({E,ROOT})=>[
+  ['tabuľka nástrojov neponúka stiahnutie TOOL.T',()=>{const u=load(ROOT);u.ev('openTools()');const h=u.el('shB').innerHTML+u.el('shF').innerHTML;
+    assert.ok(/Importovať súbor/.test(h),'okno tabuľky nástrojov sa neotvorilo');assert.ok(!/Stiahnuť TOOL\.T/.test(h),'tlačidlo exportu je stále v okne')}],
+  ['v kóde appky nie je zápis TOOL.T',()=>{for(const f of['src/engine.js','src/ui.js','index.html']){const s=fs.readFileSync(path.join(ROOT,f),'utf8');
+    assert.ok(!/BEGIN TOOL\.T '/.test(s),f+': zapisuje hlavičku TOOL.T');assert.ok(!/saveFile\('TOOL\.T'/.test(s),f+': ukladá súbor TOOL.T')}
+    assert.strictEqual(E.exportToolT,undefined)}],
+  ['pomoc neodkazuje na zrušený export',()=>{const u=load(ROOT);u.ev('openHelp()');assert.ok(!/„Stiahnuť TOOL\.T“/.test(u.el('shB').innerHTML))}],
+  ['import TOOL.T funguje ďalej, prázdna dĺžka ostane prázdna (nie 0)',()=>{const r=E.parseToolTable(T);assert.strictEqual(r.err,'');assert.strictEqual(r.tools.length,2);
+    assert.strictEqual(r.tools[0].l,'75.25');assert.strictEqual(r.tools[0].r,'6');assert.strictEqual(r.tools[1].l,'');assert.strictEqual(r.tools[1].r2,'5');assert.strictEqual(r.tools[1].dr,'0.1')}],
 ];

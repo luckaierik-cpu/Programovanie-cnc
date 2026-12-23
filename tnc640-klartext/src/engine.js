@@ -1182,7 +1182,7 @@ const h=Z[k]-za;if(h<=1e-6)return;let db;
     if(cv<1)z=top-cv*(top-z);if(z<Z[k]-1e-9){Z[k]=z;if(hm.own)hm.own[k]=hm.oid;if(hm.ox&&(aa||!hm.sf[k])){hm.ox[k]=0;hm.oy[k]=0;hm.sd[k]=Infinity;hm.fi[k]=Infinity;hm.sf[k]=0}hit=true}}}// kužeľ/guľa: posun hrany ostáva (skosenie okraja nevracia vrchol do mriežky)
   return hit?[i0,i1,j0,j1]:null}
 
-/* --- tabuľka nástrojov: import TOOL.T (HEIDENHAIN), CSV / text z Excelu; export TOOL.T --- */
+/* --- tabuľka nástrojov: import TOOL.T (HEIDENHAIN), CSV / text z Excelu. Export TOOL.T je zámerne vypnutý (K2, docs/REVIEW.md) --- */
 const TCOL={T:'t',NR:'t',NUMBER:'t',TOOL:'t','Č':'t','ČÍSLO':'t',CISLO:'t',NAME:'name',NAZOV:'name','NÁZOV':'name',L:'l',R:'r',R2:'r2',DL:'dl',DR:'dr',DR2:'dr2','T-ANGLE':'a',TANGLE:'a',T_ANGLE:'a','A°':'a',A:'a',ANGLE_TIP:'a',D:'d',DIAMETER:'d',PRIEMER:'d'};
 function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n');let hi=-1;
   for(let k=0;k<Math.min(lines.length,40);k++){const s=lines[k].trim();if(!s||/^BEGIN\b/i.test(s))continue;const toks=s.split(/[;\t,]|\s+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
@@ -1205,12 +1205,4 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,bad,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
-/* K2: riziká exportu TOOL.T (varovanie v aplikácii, kým nie je overený round-trip so skutočnou TOOL.T zo stroja) */
-function toolTRisks(tools){const noL=[],longName=[];for(const t of tools){const l=numOr(t.l);if(!(l>0))noL.push(String(t.t));if(String(t.name||'').trim().length>32)longName.push(String(t.t))}return{noL,longName}}
-function exportToolT(tools,unit){const W=[['T',8],['NAME',33],['L',12],['R',12],['R2',12],['DL',9],['DR',9],['DR2',9],['T-ANGLE',8]];
-  const f=v=>{const x=numOr(v)||0;return(x<0?'-':'+')+String(+Math.abs(x).toFixed(4))};const fe=v=>{const x=numOr(v);return x===null||isNaN(x)?'':f(v)};// prázdne L a R ostanú prázdne; ostatné stĺpce majú aj v appke predvolenú 0
-  const out=['BEGIN TOOL.T '+(unit||'MM'),W.map(([n,w])=>n.padEnd(w)).join('').trimEnd()];
-  for(const t of tools.slice().sort((a,b)=>(+a.t||0)-(+b.t||0))){const v={T:String(t.t),NAME:(t.name||'').toUpperCase().replace(/\s+/g,'_').slice(0,32),L:fe(t.l),R:fe(t.r),R2:f(t.r2),DL:f(t.dl),DR:f(t.dr),DR2:f(t.dr2),'T-ANGLE':f(t.a)};
-    out.push(W.map(([n,w])=>String(v[n]).padEnd(w)).join('').trimEnd())}
-  out.push('[END]');return out.join('\r\n')+'\r\n'}
-if(typeof module!=='undefined')module.exports={parseToolTable,exportToolT,toolTRisks,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};

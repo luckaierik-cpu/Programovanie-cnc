@@ -77,6 +77,5 @@ module.exports=({E,ROOT,loadExamples})=>{
     assert.ok(r({r:'1,2,3'}).msgs.some(m=>m.l==='e'&&/1,2,3/.test(m.m)));assert.ok(r({dr:'abc'}).msgs.some(m=>m.l==='e'&&/abc/.test(m.m)));assert.ok(r({r:''}).msgs.some(m=>/T1|Nástroj 1/.test(m.m)&&/polomer R/.test(m.m)))}]);
   T.push(['import nástrojov: 6,5 v CSV s bodkočiarkou aj v úvodzovkách; pokazené riadky sa nenačítajú a vypíšu sa',()=>{const a=E.parseToolTable('T;NAME;R;L\n1;FREZA 12,5;6,5;75,25\n2;ZLA;1,2,3;50\n3;ZLA2;5;abc\n4;OK;4;');assert.deepStrictEqual([...a.tools].map(t=>[t.t,t.name,t.r,t.l]),[['1','FREZA 12,5','6.5','75.25'],['4','OK','4','']]);assert.deepStrictEqual([...a.bad].map(b=>b.t),['2','3']);
     const b=E.parseToolTable('T,NAME,R,L\n1,A,"6,5",75\n2,B,6,5,75\n3,C,6.5,75');assert.deepStrictEqual([...b.tools].map(t=>[t.t,t.r,t.l]),[['1','6.5','75'],['3','6.5','75']]);assert.deepStrictEqual([...b.bad].map(x=>x.t),['2'])}]);
-  T.push(['TOOL.T: 6,5 sa zapíše s bodkou; prázdna dĺžka L ostane prázdna, nie +0',()=>{const s=E.exportToolT([{t:'1',name:'A',r:'6,5',l:'75,25'},{t:'2',name:'B',r:'5',l:''}]);assert.ok(/\+75\.25\s+\+6\.5/.test(s));const b=E.parseToolTable(s).tools;assert.strictEqual(b[1].l,'');assert.strictEqual(b[1].r,'5')}]);
   return T;
 };

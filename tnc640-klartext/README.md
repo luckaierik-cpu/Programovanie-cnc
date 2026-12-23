@@ -19,7 +19,7 @@ Webová aplikácia na písanie, kontrolu a 3D simuláciu NC programov v dialógo
 - Simulácia snímacích cyklov 400–417 a 1400–1420 (schematické dráhy sondy, bez výpočtu výsledkov)
 
 ### Tabuľky
-- Tabuľka nástrojov: import TOOL.T zo stroja, CSV z Excelu alebo vložený text (Doplniť / Nahradiť), export TOOL.T; DR/DR2 sa započíta
+- Tabuľka nástrojov: import TOOL.T zo stroja, CSV z Excelu alebo vložený text (Doplniť / Nahradiť); DR/DR2 sa započíta. Export TOOL.T je vypnutý, kým sa neoverí na skutočnej tabuľke zo stroja (nález K2)
 - Tabuľky bodov `.PNT`: editor, import/export, FADE, `SEL PATTERN` + `CYCL CALL PAT`
 
 ## Príklady (menu → Programy → Príklad)

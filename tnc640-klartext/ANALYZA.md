@@ -15,7 +15,7 @@ Dokument zhŕňa, čo sa v aplikácii vytvorilo, doplnilo a prerobilo, ako sa to
 | Kontrola | syntax, chýbajúce/navyše parametre, rýchloposuv do materiálu, korekcia pri cykle, nástroj väčší ako kapsa/drážka, porušenie kontúry RL/RR, LBL, tabuľky bodov |
 | 3D simulácia | úber materiálu s presnými hranami, valcové/guľové/rádiusové frézy (R2), vrtáky s uhlom, farby podľa nástroja/hĺbky, pohľady, prehrávanie, čas a dráha |
 | Snímanie | schematické dráhy sondy pre 400–417 a 1400–1420 |
-| Tabuľky | tabuľka nástrojov (import TOOL.T/CSV/text, export TOOL.T, DR/DR2), tabuľky bodov `.PNT` (editor, import/export, FADE, SEL PATTERN) |
+| Tabuľky | tabuľka nástrojov (import TOOL.T/CSV/text, DR/DR2), tabuľky bodov `.PNT` (editor, import/export, FADE, SEL PATTERN) |
 | Programy zo stroja | český dialóg (NULOVY BOD, OBRYS, LBL OBRYSU), `Q…= AUTO`, `F AUTO`, samostatné M-bloky, M2 ukončí simuláciu, M91/M92 sa vynechajú |
 | FK | voľné programovanie kontúr FL/FLT/FC/FCT/FPOL/FSELECT vrátane FK v SL kontúrach; formulár Dráhy → FK |
 | Správanie TNC | globálne Q parametre cyklov, M89/M99, APPR/DEP CT/LCT polomer dráhy stredu, drážka 253 = priemer nástroja, záporné strany 232/233, ostrovy v SL |
