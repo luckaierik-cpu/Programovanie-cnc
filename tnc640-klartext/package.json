@@ -4,6 +4,7 @@
   "description": "Editor a 3D simulácia HEIDENHAIN TNC 640 Klartext – testy bez závislostí",
   "scripts": {
     "test": "node tests/run.js",
+    "test:mobil": "node tests/mobil/run.js",
     "build": "sh build.sh"
   }
 }

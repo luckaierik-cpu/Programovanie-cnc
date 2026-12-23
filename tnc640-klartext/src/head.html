@@ -2,7 +2,7 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>TNC 640 Klartext editor</title>
 <meta name="theme-color" content="#1240e0">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,14 +45,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.05fr) min
 #ed{grid-row:1/3;display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
 #sim{display:flex;flex-direction:column;min-height:0}
 #chk{border-top:1px solid var(--line);max-height:36vh;overflow:auto}
-@media (max-width:899px){
- .tabs{display:flex}
- main{display:block;position:relative}
- main>section{position:absolute;inset:0;display:none!important;border:0!important}
- main>section.on{display:flex!important;flex-direction:column}
- #chk{max-height:none}
- .brand .long{display:none}
-}
 /* editor */
 .edbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--pale2);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
 .seg{display:inline-flex;background:var(--pale);border:1px solid var(--line);border-radius:9px;padding:2px}
@@ -178,6 +170,95 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 .toast.on{opacity:1}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 .help p{margin:0 0 10px}.help kbd{font:600 13px "JetBrains Mono",monospace;background:var(--pale);border-radius:4px;padding:1px 5px}
+/* ---- telefón (na výšku aj na šírku) ---- */
+.navb{flex:none;min-height:44px;padding:0 10px;font-size:14px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.navb svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#navBtn{margin-left:auto}#kTog{display:none}
+html,body{overscroll-behavior:none}
+button,input,select,textarea,.row{touch-action:manipulation}
+.scroll{overflow-x:auto}
+@media (max-width:899px),(max-height:500px){
+ .tabs{display:flex}
+ main{display:block;position:relative}
+ main>section{position:absolute;inset:0;display:none!important;border:0!important}
+ main>section.on{display:flex!important;flex-direction:column}
+ #chk{max-height:none}
+ .brand{display:none}
+ .top{flex-wrap:wrap;padding-bottom:0;gap:4px}
+ .top .tabs{order:9;flex:0 0 calc(100% + 2*max(10px,env(safe-area-inset-left)));margin:0 calc(-1*max(10px,env(safe-area-inset-left)))}
+ .pgm{min-height:44px;flex:1 1 90px;max-width:none}
+ .pgm small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ .top .sp{display:none}
+ .ib{min-width:44px;height:44px}
+ .seg button,.vbar .seg button,.vbar .btn,select.sm,.chips button,.tt input,.grp button,.blkact button,.msgs li button{min-height:44px}
+ .seg button,.vbar .seg button{min-width:44px;padding:0 8px}
+ .edbar .seg button{padding:0 12px}
+ .edbar .seg{flex:none}
+ .edbar{padding:4px 8px;flex-wrap:nowrap}
+ #kTog{display:inline-flex}#kTog[aria-pressed=true]{color:var(--cob);background:var(--selbg)}
+ .row{padding-top:6px;padding-bottom:6px;min-height:33px;user-select:none;-webkit-user-select:none}
+ .blkact{gap:3px;padding:4px 6px;overflow:visible}
+ .blkact button{flex:1 1 0;min-width:44px;min-height:46px;padding:2px 0;flex-direction:column;gap:1px;font-size:10px;letter-spacing:-.02em}
+ .vbar{flex-wrap:wrap;padding:4px 6px}
+ .vbar .seg{flex:1 1 auto}.vbar .seg button{flex:1}
+ .chips button{min-width:44px}
+ .kgrid{max-height:min(30vh,calc(50vh - 150px))}
+ .vbar .btn{padding:0 9px;white-space:nowrap}
+ .play{padding:4px 8px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .play input[type=range]{height:44px}
+ .sheet{height:100%;max-height:100%;border-radius:0;width:100%}
+ .sh-h{padding:3px 6px 3px 14px;padding-top:max(3px,env(safe-area-inset-top))}
+ .sh-h h2{font-size:16px}
+ .sh-b{padding:10px 12px}
+ .sh-f{padding:6px 8px;padding-bottom:max(6px,env(safe-area-inset-bottom));gap:6px}
+ .prev{max-height:4.6em;font-size:12px;padding:3px 8px}
+ .toolchips{max-height:150px;overflow:auto;overscroll-behavior:contain}
+ .plist li{gap:2px}
+ /* tabuľka nástrojov a bodov: jeden riadok tabuľky = karta v dvoch radoch, aby bolo celé číslo vidno */
+ .tt.cards{display:block}.tt.cards thead{display:none}.tt.cards tbody{display:block}
+ .tt.cards tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;padding:6px 0;border-bottom:1px solid var(--line)}
+ .tt.cards td{padding:0;position:relative}
+ .tt.cards td[data-l]::before{content:attr(data-l);display:block;font-size:11px;line-height:1.2;color:var(--mut);padding-left:4px}
+ .tt.cards input{padding:0 6px}.tt.cards td .ib{width:100%;margin-top:13px}
+ .tt.tools td{grid-column:span 3}.tt.tools td:nth-child(1){order:1}.tt.tools td:nth-child(2){order:2;grid-column:span 7}.tt.tools td:nth-child(7){order:3;grid-column:span 2}.tt.tools td:nth-child(n+3):nth-child(-n+6){order:4}
+ .tt.pnts td:nth-child(1){order:1;grid-column:span 2;padding-top:26px}.tt.pnts td:nth-child(2),.tt.pnts td:nth-child(3){order:2;grid-column:span 5}.tt.pnts td:nth-child(4){order:4;grid-column:3/span 5}.tt.pnts td:nth-child(5){order:5;grid-column:span 3}.tt.pnts td:nth-child(6){order:6;grid-column:span 2}
+}
+/* na výšku s otvorenou systémovou klávesnicou */
+@media (max-width:899px) and (max-height:480px){.prev{max-height:2.4em}}
+/* telefón na šírku: záložky v hlavičke, program vľavo, klávesy vpravo */
+@media (max-height:500px) and (min-width:560px){
+ .top{flex-wrap:nowrap;padding-top:max(2px,env(safe-area-inset-top));padding-bottom:2px}
+ .top .tabs{order:0;flex:0 1 330px;margin:0;background:none;border:0}
+ .top .tabs button{color:rgba(255,255,255,.8);padding:0 4px}.top .tabs button[aria-selected=true]{color:#fff;border-color:#fff}
+ .pgm{flex:1 1 120px}
+ main>#ed.on{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,44%);grid-template-rows:auto minmax(0,1fr) auto}
+ #ed.nokeys,#ed.txt{grid-template-columns:minmax(0,1fr) 0!important}
+ .list,textarea.code{grid-column:1;grid-row:1/3}
+ .blkact{grid-column:1;grid-row:3;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ .edbar{grid-column:2;grid-row:1;border-left:1px solid var(--line)}
+ #ed.nokeys .edbar,#ed.txt .edbar{grid-column:1/3}#ed.nokeys .list,#ed.txt textarea.code{grid-row:2/3}
+ .keys{grid-column:2;grid-row:2/4;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+ .edbar{gap:3px;padding:4px}.edbar .seg button{padding:0 7px}.navb{padding:0 6px;font-size:13px}
+ .kgrid{flex:1;max-height:none;min-height:0;align-content:start}
+ main>#sim.on{display:grid!important;grid-template-columns:minmax(0,1fr) 216px;grid-template-rows:minmax(0,1fr) auto}
+ .cv{grid-column:1;grid-row:1/3;min-height:0}
+ .vbar{grid-column:2;grid-row:1;align-content:start;overflow:auto;border-bottom:0;border-left:1px solid var(--line)}
+ .vbar .seg{flex-wrap:wrap;flex-basis:100%}.vbar .btn{flex:1!important}
+ #sim .vbar .seg:last-child{flex-wrap:nowrap}#sim .vbar .seg:last-child button{flex:1 1 0;padding:0;font-size:11.5px;letter-spacing:-.03em}
+ .play{grid-column:2;grid-row:2;flex-wrap:wrap;border-left:1px solid var(--line);gap:2px 6px}.play input[type=range]{order:3;flex:1 1 100%}.play select{flex:1}
+ .sheet{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr)}
+ .sheet.nofoot{grid-template-columns:minmax(0,1fr)}
+ .sh-h{grid-column:1/-1;padding:1px 6px 1px 14px}
+ .sh-b{grid-column:1;grid-row:2}
+ .sh-f{grid-column:2;grid-row:2;border-top:0;border-left:1px solid var(--line);overflow:auto;justify-content:flex-end}
+ .prev{max-height:none;flex:0 1 auto;min-height:0}
+ .btns{flex:none}
+}
+/* na šírku so systémovou klávesnicou ostane asi 130 px: len pole a tlačidlá */
+@media (max-height:230px){
+ .sh-h,.sh-f .prev,.sh-b .note,.sh-b .h{display:none}.sh-b{padding:6px 12px}
+ body.typing .top,body.typing .edbar{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -185,20 +266,20 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
   <div class="brand">TNC 640<span class="long"> · Klartext</span></div>
   <button class="pgm" id="pgmBtn" title="Programy"><b id="pgmName">…</b><small id="saveSt">načítavam…</small></button>
   <span class="sp"></span>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="ed" aria-selected="true">Program</button>
+    <button role="tab" data-tab="sim" aria-selected="false">Simulácia</button>
+    <button role="tab" data-tab="chk" aria-selected="false">Kontrola<span class="cnt" id="tabCnt"></span></button>
+  </nav>
   <button class="ib" id="undo" title="Späť (Ctrl+Z)" aria-label="Späť"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="ib" id="redo" title="Znova (Ctrl+Y)" aria-label="Znova"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <button class="ib" id="menuBtn" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
-<nav class="tabs" role="tablist">
-  <button role="tab" data-tab="ed" aria-selected="true">Program</button>
-  <button role="tab" data-tab="sim" aria-selected="false">Simulácia</button>
-  <button role="tab" data-tab="chk" aria-selected="false">Kontrola<span class="cnt" id="tabCnt"></span></button>
-</nav>
 <main>
   <section id="ed" class="on">
     <div class="edbar">
       <div class="seg" role="group" aria-label="Režim editora"><button id="mBlk" aria-pressed="true">Bloky</button><button id="mTxt" aria-pressed="false">Text</button></div>
-      <span class="info" id="edInfo"></span>
+      <button class="btn navb" id="navBtn" title="Prejsť na nástroj, cyklus, LBL alebo číslo bloku" aria-label="Prejsť na blok"><span id="edInfo"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="btn navb" id="kTog" aria-pressed="true" title="Skryť alebo zobraziť klávesy">Klávesy</button>
     </div>
     <div class="list" id="list" tabindex="0" aria-label="NC bloky"></div>
     <textarea class="code" id="txt" spellcheck="false" autocapitalize="characters" autocomplete="off" hidden aria-label="Text programu"></textarea>
@@ -217,8 +298,8 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
   <section id="sim">
     <div class="vbar">
       <div class="seg" role="group" aria-label="Pohľad" id="views"><button data-v="iso" aria-pressed="true">3D</button><button data-v="xy" aria-pressed="false">XY</button><button data-v="xz" aria-pressed="false">XZ</button><button data-v="yz" aria-pressed="false">YZ</button></div>
-      <button class="btn" id="fit" style="flex:none;min-height:38px">Celé</button>
-      <button class="btn" id="clr" style="flex:none;min-height:38px" title="Farba obrobku: podľa nástroja alebo podľa hĺbky">Farba: nástroj</button>
+      <button class="btn" id="fit" style="flex:none">Celé</button>
+      <button class="btn" id="clr" style="flex:none" title="Farba obrobku: podľa nástroja alebo podľa hĺbky" aria-label="Farba obrobku">Nástroj</button>
       <div class="seg" role="group" aria-label="Zobraziť"><button id="tgS" aria-pressed="true" title="Obrobok s úberom materiálu">Obrobok</button><button id="tgP" aria-pressed="true" title="Dráhy nástroja">Dráhy</button><button id="tgR" aria-pressed="false" title="Rýchloposuvy a nájazdy">Rýchlo</button><button id="ctr" aria-pressed="true" title="Dráha stredu nástroja s korekciou RL/RR">Stred</button></div>
     </div>
     <div class="cv" id="cv"><canvas id="gl" hidden></canvas><canvas id="cnv"></canvas>
@@ -238,7 +319,7 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
     <div class="tl" id="tl"></div>
   </section>
 </main>
-<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+<div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sh-h"><h2 id="shT"></h2><button class="ib" id="shX" aria-label="Zavrieť"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sh-b" id="shB"></div>
   <div class="sh-f" id="shF"></div>

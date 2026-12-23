@@ -3,6 +3,9 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='tnc640:v1';
+/* telefón na výšku aj na šírku (rovnaká podmienka ako v head.html) */
+const MOB_Q='(max-width:899px),(max-height:500px)';
+const TOUCH=/Android|iPhone|iPad/.test(navigator.userAgent)||window.matchMedia('(pointer:coarse)').matches;
 /* nástroje programu BOGIE_PODEST (valcové frézy/vrtáky; T13 zahlbovač sa v simulácii berie ako plochá fréza R12) */
 const SEED_TOOLS=[{t:'22',name:'END_D20',r:'10',l:'100'},{t:'9',name:'CENTER_D16',r:'8',l:'60'},{t:'10',name:'DRILL_D17_5',r:'8.75',l:'120'},{t:'12',name:'TAP_M20',r:'10',l:'60'},{t:'13',name:'CSINK_D24_90',r:'12',a:'90',l:'60'}];
 const SAMPLE_TOOLS=[{t:'1',name:'FREZA D12',r:'6',l:'75'},{t:'2',name:'FREZA D8',r:'4',l:'60'},{t:'3',name:'VRTAK 8.5',r:'4.25',l:'90'},{t:'4',name:'NAVRTAVAK 90',r:'5',a:'90',l:'70'},{t:'5',name:'ZAVITNIK M10',r:'5',l:'80'},{t:'6',name:'GULOVA FREZA D10',r:'5',r2:'5',l:'70'},{t:'99',name:'SONDA TS',r:'2',l:'100'}];
@@ -1604,7 +1607,7 @@ function renderList(){
       else body+='<span class="qs">  … '+(ls.length-1)+' parametrov</span>'}
     const mh=ms.slice(0,3).map(m=>'<div class="msg '+m.l+'">'+(m.l==='e'?'✕ ':'! ')+esc(m.m)+'</div>').join('');
     return '<div class="row'+(i===sel?' sel':'')+lv+'" data-i="'+i+'"><span class="nr">'+i+'</span><code>'+body+'</code>'+mh+'</div>'}).join('');
-  $('edInfo').textContent=b.length+' blokov';
+  $('edInfo').textContent='N'+sel+' / '+(b.length-1);
   updBlkAct()}
 function scrollSel(){const r=$('list').querySelector('.row.sel');if(r)r.scrollIntoView({block:'nearest'})}
 function updBlkAct(){const b=blocks();const n=parse(b[sel]||'');const fixed=n.t==='begin'||n.t==='end';
@@ -1699,7 +1702,7 @@ const AHELP={LT:'priamka tangenciálne k prvému prvku, dĺžka LEN',LN:'priamka
 const AF={X:Cf('X'),Y:Cf('Y'),Z:Cf('Z'),LEN:N('LEN','Dĺžka LEN',{req:1}),CCA:N('CCA','Uhol CCA',{req:1}),RAD:N('RAD','Polomer R',{req:1}),R:SEG('R','Korekcia',[['RL','RL'],['RR','RR']]),F:FD,M:MM};
 
 let F=null; // aktuálny formulár {spec,vals,edit:{a,n}}
-function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit};drawForm()}
+function openForm(spec,vals,edit){sheetCb=null;F={spec,vals:vals||{},edit};drawForm();$('shB').scrollTop=0}
 function fieldHTML(f,v){
   const id='f_'+f.k;const val=v[f.k];const h=f.h?`<div class="h">${esc(f.h)}</div>`:'';
   const lab=`<label for="${id}">${esc(f.lab)}</label>`;
@@ -1710,7 +1713,7 @@ function fieldHTML(f,v){
   if(f.t==='seg'){return `<div class="f"><label>${esc(f.lab)}</label><div class="chips" role="group">${f.opts.map(o=>`<button type="button" data-seg="${f.k}" data-v="${esc(o[0])}" aria-pressed="${(val||'')===o[0]}">${esc(o[1])}</button>`).join('')}</div>${h}</div>`}
   if(f.t==='chk'){const set=new Set(val||[]);return `<div class="f"><label>${esc(f.lab)}</label><div class="chips">${f.opts.map(o=>`<button type="button" data-chk="${f.k}" data-v="${o}" aria-pressed="${set.has(o)}">${o}</button>`).join('')}</div>${h}</div>`}
   if(f.t==='feed'){const m=val==='MAX'||val==='AUTO'?val:'';return `<div class="f">${lab}<div class="iw"><input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(m?'':(val||''))}" placeholder="${m?'F'+m:''}"><button type="button" data-fm="MAX" aria-pressed="${m==='MAX'}">FMAX</button></div>${h}</div>`}
-  if(f.t==='tools'){return `<div class="f" style="grid-template-columns:1fr"><label>Z tabuľky nástrojov</label><div class="chips">${st.tools.map(t=>`<button type="button" data-tool="${esc(t.t)}">T${esc(t.t)} ${esc(t.name||'')} <span style="opacity:.7">R${esc(t.r)}</span></button>`).join('')||'<span class="note">Tabuľka je prázdna</span>'}</div></div>`}
+  if(f.t==='tools'){return `<div class="f" style="grid-template-columns:1fr"><label>Z tabuľky nástrojov</label><div class="chips toolchips">${st.tools.map(t=>`<button type="button" data-tool="${esc(t.t)}">T${esc(t.t)} ${esc(t.name||'')} <span style="opacity:.7">R${esc(t.r)}</span></button>`).join('')||'<span class="note">Tabuľka je prázdna</span>'}</div></div>`}
   if(f.t==='pnlist'){const ns=Object.keys(st.pnts||{}).sort();return `<div class="f" style="grid-template-columns:1fr"><label>Tabuľky v aplikácii</label><div class="chips">${ns.map(n=>`<button type="button" data-pnt="${esc(n)}">${esc(n)}.PNT <span style="opacity:.7">${st.pnts[n].rows.length} b.</span></button>`).join('')||'<span class="note">Žiadna – vytvorte ju v menu → Tabuľky bodov</span>'}</div></div>`}
   if(f.t==='sec')return `<div class="sec">${esc(f.lab)}</div>`;
   if(f.t==='note')return `<p class="note">${esc(f.lab)}</p>`;
@@ -1722,10 +1725,10 @@ function readForm(){const v=F.vals;for(const f of fields()){const el=$('f_'+f.k)
   else if(f.t==='feed'){if(el.value.trim()!=='')v.F=el.value.trim();else if(v.F!=='MAX'&&v.F!=='AUTO')v.F=''}}
   return v}
 function drawForm(){
-  const s=F.spec;$('shT').textContent=s.t;
+  const s=F.spec,y=$('shB').scrollTop;$('shT').textContent=s.t;
   $('shB').innerHTML=(s.help?`<p class="note">${esc(s.help)}</p>`:'')+'<div class="fl">'+fields().map(f=>fieldHTML(f,F.vals)).join('')+'</div>';
   $('shF').innerHTML=`<div class="prev" id="prev"></div><div class="btns">${F.edit&&!s.noDel?'<button class="btn dng" id="fDel">Zmazať</button>':''}<button class="btn" id="fCan">Zrušiť</button><button class="btn pri" id="fOk">${F.edit?'Uložiť':'Vložiť'}</button></div>`;
-  showSheet();updPrev();
+  showSheet();$('shB').scrollTop=y;updPrev();
   const first=$('shB').querySelector('input,textarea');if(first&&window.matchMedia('(min-width:900px)').matches)first.focus()}
 /* hodnoty formulára s overenými číslami: {v} pre stavbu bloku, err = prvé neplatné pole, miss = prvé povinné prázdne pole */
 function normVals(spec,vals){const v=Object.assign({},vals);let err=null,miss=null;const bad=(f,m)=>{if(!err)err={k:f.k,m:f.lab+': '+m}};
@@ -1975,8 +1978,9 @@ function editBlock(i){
 function hasOther(n){return Object.keys(n.c||{}).some(a=>!['X','Y','Z','PR','PA'].includes(a))}
 
 /* ================= vlastnosti programu, programy, nástroje, menu ================= */
-function sheetSimple(title,html,foot){F=null;$('shT').textContent=title;$('shB').innerHTML=html;$('shF').innerHTML=foot||'';$('shF').hidden=!foot;showSheet()}
-function showSheet(){$('shF').hidden=false;$('scrim').classList.add('on')}
+function sheetSimple(title,html,foot){F=null;$('shT').textContent=title;$('shB').innerHTML=html;$('shF').innerHTML=foot||'';$('shB').scrollTop=0;showSheet(!foot)}
+/* bez spodných tlačidiel sa pätka skryje (na šírku by brala tretinu obrazovky) */
+function showSheet(nofoot){$('shF').hidden=!!nofoot;$('sheet').classList.toggle('nofoot',!!nofoot);$('scrim').classList.add('on')}
 function hideSheet(){$('scrim').classList.remove('on');F=null;sheetCb=null}
 let sheetCb=null;
 function openPgmProps(){
@@ -2071,9 +2075,9 @@ const CELL={t:{re:/^\d+(\.\d+)?$/,n:'Číslo nástroja'},r:{pos:1,n:'Polomer R'}
 function cellIn(el,k){const c=CELL[k];if(!c)return{v:el.value};const r=numIn(el.value,{plain:1,pos:c.pos});let e=r.e||(c.re&&!c.re.test(r.v)?'neplatné číslo „'+el.value+'“':'');el.setAttribute('aria-invalid',e?'true':'false');return e?{e:c.n+': '+e}:{v:r.v}}
 function badCell(){const el=$('shB').querySelector('[data-ti][aria-invalid=true],[data-pi][aria-invalid=true]');if(!el)return false;toast(cellIn(el,el.dataset.tk||el.dataset.pk).e+' – neuložené');el.focus();return true}
 function openTools(){
-  const rows=()=>st.tools.map((t,i)=>`<tr><td><input data-ti="${i}" data-tk="t" value="${esc(t.t)}" inputmode="numeric" aria-label="Číslo"></td><td><input data-ti="${i}" data-tk="name" value="${esc(t.name)}" aria-label="Názov" autocapitalize="characters"></td><td><input data-ti="${i}" data-tk="r" value="${esc(t.r)}" inputmode="decimal" aria-label="Polomer"></td><td><input data-ti="${i}" data-tk="r2" value="${esc(t.r2||'')}" inputmode="decimal" aria-label="Rádius rohu R2" placeholder="0"></td><td><input data-ti="${i}" data-tk="a" value="${esc(t.a||'')}" inputmode="decimal" aria-label="Uhol hrotu" placeholder="0"></td><td><input data-ti="${i}" data-tk="l" value="${esc(t.l||'')}" inputmode="decimal" aria-label="Dĺžka"></td><td><button class="ib" data-tdel="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
+  const rows=()=>st.tools.map((t,i)=>`<tr><td data-l="T"><input data-ti="${i}" data-tk="t" value="${esc(t.t)}" inputmode="numeric" aria-label="Číslo"></td><td data-l="Názov"><input data-ti="${i}" data-tk="name" value="${esc(t.name)}" aria-label="Názov" autocapitalize="characters"></td><td data-l="R"><input data-ti="${i}" data-tk="r" value="${esc(t.r)}" inputmode="decimal" aria-label="Polomer"></td><td data-l="R2"><input data-ti="${i}" data-tk="r2" value="${esc(t.r2||'')}" inputmode="decimal" aria-label="Rádius rohu R2" placeholder="0"></td><td data-l="A°"><input data-ti="${i}" data-tk="a" value="${esc(t.a||'')}" inputmode="decimal" aria-label="Uhol hrotu" placeholder="0"></td><td data-l="L"><input data-ti="${i}" data-tk="l" value="${esc(t.l||'')}" inputmode="decimal" aria-label="Dĺžka"></td><td><button class="ib" data-tdel="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
   sheetSimple('Tabuľka nástrojov',`<p class="note">Simulácia berie polomer R podľa čísla v TOOL CALL. R2 je rádius rohu: 0 = valcová fréza, R2 = R guľová, medzi tým rádiusová (torická). A° = uhol hrotu zahlbovača alebo navrtávača (napr. 90): nástroj sa potom kreslí ako kužeľ, 0 = valcová alebo gulová. Zodpovedá tabuľke TOOL.T na stroji – udržiavajte ju zhodnú.</p>
-   <div class="scroll"><table class="tt"><thead><tr><th style="width:13%">T</th><th>Názov</th><th style="width:15%">R</th><th style="width:12%">R2</th><th style="width:12%">A°</th><th style="width:13%">L</th><th style="width:48px"></th></tr></thead><tbody id="ttb">${rows()}</tbody></table></div>
+   <div class="scroll"><table class="tt cards tools"><thead><tr><th style="width:13%">T</th><th>Názov</th><th style="width:15%">R</th><th style="width:12%">R2</th><th style="width:12%">A°</th><th style="width:13%">L</th><th style="width:48px"></th></tr></thead><tbody id="ttb">${rows()}</tbody></table></div>
    <button class="btn" id="tAdd" style="margin-top:10px;width:100%">Pridať nástroj</button>
    <div class="btns" style="margin-top:8px"><button class="btn" id="tImp">Importovať súbor</button><button class="btn" id="tPaste">Vložiť text</button></div>
    <p class="note" style="margin-top:8px">Import: TOOL.T zo stroja (USB / sieť), CSV z Excelu (stĺpce T, NAME, R alebo D, L, R2, DR, T-ANGLE; oddeľovač ; alebo ,) alebo text skopírovaný z tabuľky. Opotrebenie DR/DR2 z importu sa v simulácii pripočíta k R/R2.</p>`,`<div class="btns"><button class="btn pri" data-close>Hotovo</button></div>`);
@@ -2091,10 +2095,10 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
       if(t.id==='pnImp'){$('file').click();return}
       if(t.id==='pnNew'){let k=1;while(st.pnts['BODY'+k])k++;const nm='BODY'+k;st.pnts[nm]={name:nm,unit:cur().unit||'MM',rows:[{x:'+10',y:'+10',z:'+0',fade:'',clamp:''}]};pntsChanged();openPnts(nm)}};return}
   const tb=st.pnts[name];if(!tb){openPnts();return}
-  const rows=()=>tb.rows.map((r,i)=>`<tr><td class="mono" style="color:var(--mut)">${i}</td>${['x','y','z'].map(k=>`<td><input data-pi="${i}" data-pk="${k}" value="${esc(r[k])}" inputmode="decimal" aria-label="${k.toUpperCase()}${i}"></td>`).join('')}<td><button class="ib" data-pf="${i}" aria-pressed="${/^Y/i.test(r.fade||'')}" title="Skryť bod (FADE)" style="font-size:12px;font-weight:700">${/^Y/i.test(r.fade||'')?'skr.':'–'}</button></td><td><button class="ib" data-pd="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
-  sheetSimple(name+'.PNT',`<label class="fl">Názov tabuľky<input id="pnName" value="${esc(name)}" autocapitalize="characters" class="mono" style="font-size:16px"></label>
+  const rows=()=>tb.rows.map((r,i)=>`<tr><td class="mono" style="color:var(--mut)">${i}</td>${['x','y','z'].map(k=>`<td data-l="${k.toUpperCase()}"><input data-pi="${i}" data-pk="${k}" value="${esc(r[k])}" inputmode="decimal" aria-label="${k.toUpperCase()}${i}"></td>`).join('')}<td><button class="ib" data-pf="${i}" aria-pressed="${/^Y/i.test(r.fade||'')}" title="Skryť bod (FADE)" style="font-size:12px;font-weight:700">${/^Y/i.test(r.fade||'')?'skr.':'–'}</button></td><td><button class="ib" data-pd="${i}" aria-label="Odstrániť"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></td></tr>`).join('');
+  sheetSimple(name+'.PNT',`<label class="fl">Názov tabuľky<input class="ta" id="pnName" value="${esc(name)}" autocapitalize="characters" style="font-size:16px;min-height:44px"></label>
     <p class="note">X/Y = poloha bodu, Z = povrch obrobku (s Q203 = 0). „skr.“ = bod sa preskočí (FADE). Použitie v programe: <span class="mono">SEL PATTERN "${esc(name)}.PNT"</span> a potom <span class="mono">CYCL CALL PAT</span>.</p>
-    <div class="scroll"><table class="tt"><thead><tr><th style="width:10%">NR</th><th>X</th><th>Y</th><th>Z</th><th style="width:48px">FADE</th><th style="width:48px"></th></tr></thead><tbody id="pnb">${rows()}</tbody></table></div>
+    <div class="scroll"><table class="tt cards pnts"><thead><tr><th style="width:10%">NR</th><th>X</th><th>Y</th><th>Z</th><th style="width:48px">FADE</th><th style="width:48px"></th></tr></thead><tbody id="pnb">${rows()}</tbody></table></div>
     <div class="btns" style="margin-top:10px"><button class="btn" id="pnAdd">Pridať bod</button><button class="btn" id="pnIns">Vložiť SEL PATTERN</button></div>
     <div class="btns" style="margin-top:8px"><button class="btn" id="pnExp">Stiahnuť ${esc(name)}.PNT</button><button class="btn" id="pnDel" style="color:var(--err)">Zmazať tabuľku</button></div>
     <p class="note" style="margin-top:8px">Formát súboru .PNT nie je overený na skutočnom stroji. Po prenose tabuľku na stroji otvorte a porovnajte všetky body, až potom spustite program.</p>`,`<div class="btns"><button class="btn" id="pnBack">Späť</button><button class="btn pri" data-close>Hotovo</button></div>`);
@@ -2209,8 +2213,16 @@ $('bDn').onclick=()=>{const b=blocks().slice();if(sel>=b.length-2)return;[b[sel+
 $('undo').onclick=undo;$('redo').onclick=redo;$('menuBtn').onclick=openMenu;$('pgmBtn').onclick=openProgs;
 $('grp').addEventListener('click',e=>{const t=e.target.closest('[data-g]');if(!t)return;grp=+t.dataset.g;renderKeys()});
 $('kgrid').addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(t)keyAction(t.dataset.k)});
+/* panel kláves sa dá skryť, aby bolo vidno viac programu */
+let keysOn=LSkeys();function LSkeys(){try{return localStorage.getItem('tnc640:keys')!=='0'}catch(e){return true}}
+function applyKeys(){const m=mode==='blk';$('keys').hidden=!m||!keysOn;$('ed').classList.toggle('nokeys',m&&!keysOn);$('ed').classList.toggle('txt',!m);$('kTog').hidden=!m;$('kTog').setAttribute('aria-pressed',keysOn);$('navBtn').hidden=!m}
+$('kTog').onclick=()=>{keysOn=!keysOn;try{localStorage.setItem('tnc640:keys',keysOn?'1':'0')}catch(e){}applyKeys();scrollSel()};applyKeys();
+/* systémová klávesnica: pole, do ktorého sa píše, ostane v zábere */
+const typing=e=>e&&/^(INPUT|TEXTAREA)$/.test(e.tagName)&&e.type!=='range';
+document.addEventListener('focusin',e=>{document.body.classList.toggle('typing',typing(e.target))});document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
+window.addEventListener('resize',()=>{const a=document.activeElement;if(typing(a)&&a.id!=='txt')setTimeout(()=>a.scrollIntoView({block:'center'}),50)});
 function setMode(m){if(m===mode)return;if(mode==='txt')applyTxt();mode=m;$('mBlk').setAttribute('aria-pressed',m==='blk');$('mTxt').setAttribute('aria-pressed',m==='txt');
-  $('list').hidden=m!=='blk';$('blkact').hidden=m!=='blk';$('keys').hidden=m!=='blk';$('txt').hidden=m!=='txt';if(m==='txt')$('txt').value=exportText(blocks());else renderList()}
+  $('list').hidden=m!=='blk';$('blkact').hidden=m!=='blk';applyKeys();$('txt').hidden=m!=='txt';if(m==='txt')$('txt').value=exportText(blocks());else renderList()}
 function applyTxt(){const nb=importText($('txt').value);if(!nb.length)return;if(JSON.stringify(nb)!==JSON.stringify(blocks()))commit(nb,Math.min(sel,nb.length-1))}
 $('mBlk').onclick=()=>setMode('blk');$('mTxt').onclick=()=>setMode('txt');
 $('txt').addEventListener('blur',()=>{if(mode==='txt'){applyTxt()}});
@@ -2241,7 +2253,7 @@ $('scrim').addEventListener('change',e=>{const el=e.target,k=el.dataset&&(el.dat
 /* záložky */
 function setTab(t){tab=t;document.querySelectorAll('.tabs [data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id===t));if(t==='sim'){resize();}if(t==='ed')scrollSel()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)});
-$('msgs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;sel=+b.dataset.i;if(mode!=='blk')setMode('blk');if(window.matchMedia('(max-width:899px)').matches)setTab('ed');renderList();scrollSel();draw()});
+$('msgs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;sel=+b.dataset.i;if(mode!=='blk')setMode('blk');if(window.matchMedia(MOB_Q).matches)setTab('ed');renderList();scrollSel();draw()});
 
 /* ================= 3D zobrazenie ================= */
 const cnv=$('cnv'),ctx=cnv.getContext('2d'),glc=$('gl');let W=0,H=0,DPR=1;
@@ -2324,7 +2336,7 @@ function buildScene(){const T=window.THREE;G.sim=sim;
   G.grid=new T.LineSegments(gg,new T.LineBasicMaterial({color:0x2a2c33,depthTest:false,depthWrite:false}));G.grid.renderOrder=-1;G.root.add(G.grid);G.gridStep=step;
   if(!s)return;
   const Lx=s.max[0]-s.min[0],Ly=s.max[1]-s.min[1],Lz=s.max[2]-s.min[2];if(Lx<=0||Ly<=0||Lz<=0)return;
-  const mob=window.matchMedia('(max-width:899px)').matches;let rmin=Infinity;for(const mv of sim.moves)if(mv.R>0&&mv.k!=='r'&&mv.dpts.some(p=>p[2]<s.max[2]))rmin=Math.min(rmin,mv.R);
+  const mob=window.matchMedia(MOB_Q).matches;let rmin=Infinity;for(const mv of sim.moves)if(mv.R>0&&mv.k!=='r'&&mv.dpts.some(p=>p[2]<s.max[2]))rmin=Math.min(rmin,mv.R);
   // rozlíšenie: základ 150/230 buniek, pre malé nástroje jemnejšie (bunka ≤ R/1.3), strop 300/420
   const base=mob?360:480,cap=mob?600:800;const N=Math.round(Math.max(base,Math.min(cap,isFinite(rmin)?Math.max(Lx,Ly)/(rmin/1.3):base)));const h=Math.max(Lx,Ly)/N;
   const nx=Math.max(2,Math.round(Lx/h)),ny=Math.max(2,Math.round(Ly/h));
@@ -2507,7 +2519,7 @@ function depthBar(col){const hm=G.hm;const x=W-22,y0=46,h=Math.min(110,H*0.3);if
   ctx.fillText('Z'+fnum(hm.top),x-4,y0+8);ctx.fillText('Z'+fnum(hm.bot),x-4,y0+h);
   if(zmin<hm.top-1e-3&&zmin>hm.bot+1e-3){const yy=y0+h*(hm.top-zmin)/(hm.top-hm.bot);ctx.fillStyle=col.ink;ctx.fillText('▸'+fnum(Math.round(zmin*10)/10),x-4,yy+3)}
   ctx.textAlign='left'}
-let runI=-1;function hiRun(i){if(i===runI)return;const L=$('list');const o=L.querySelector('.row.run');if(o)o.classList.remove('run');runI=i;if(i>=0){const r=L.querySelector('.row[data-i="'+i+'"]');if(r){r.classList.add('run');if(playing&&!window.matchMedia('(max-width:899px)').matches)r.scrollIntoView({block:'nearest'})}}}
+let runI=-1;function hiRun(i){if(i===runI)return;const L=$('list');const o=L.querySelector('.row.run');if(o)o.classList.remove('run');runI=i;if(i>=0){const r=L.querySelector('.row[data-i="'+i+'"]');if(r){r.classList.add('run');if(playing&&!window.matchMedia(MOB_Q).matches)r.scrollIntoView({block:'nearest'})}}}
 /* ovládanie */
 const ptrs=new Map();let pinch=null,dragged=false,downAt=null;
 cnv.addEventListener('pointerdown',e=>{cnv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);dragged=false;downAt=[e.offsetX,e.offsetY];if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}}});
@@ -2526,7 +2538,7 @@ function pick(x,y){if(!sim)return;let best=null,bd=14;const lim=prog*sim.total;
 function segD(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const l=dx*dx+dy*dy;let t=l?((x-a[0])*dx+(y-a[1])*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)}
 $('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)setView(b.dataset.v)});
 $('fit').onclick=fitView;
-function clrLabel(){$('clr').textContent='Farba: '+(colTool?'nástroj':'hĺbka')}clrLabel();
+function clrLabel(){$('clr').textContent=(window.matchMedia(MOB_Q).matches?'Farba ':'Farba: ')+(colTool?'nástroj':'hĺbka')}clrLabel();
 $('clr').onclick=()=>{colTool=!colTool;try{localStorage.setItem('tnc640:colTool',colTool?'1':'0')}catch(e){}clrLabel();if(G.hm)hmFull();draw()};
 function tgl(id,k,get,set){const b=$(id);b.setAttribute('aria-pressed',get());b.onclick=()=>{set(!get());b.setAttribute('aria-pressed',get());try{localStorage.setItem('tnc640:'+k,get()?'1':'0')}catch(e){}draw()}}
 tgl('ctr','showC',()=>showC,v=>showC=v);tgl('tgS','showS',()=>showS,v=>{showS=v;fitView()});tgl('tgP','showP2',()=>showP,v=>{showP=v;{const lg=document.querySelector('.cv .lg');if(lg)lg.hidden=!(showP||showR||!(G.hm&&showS))}fitView()});tgl('tgR','showR',()=>showR,v=>{showR=v;fitView()});
