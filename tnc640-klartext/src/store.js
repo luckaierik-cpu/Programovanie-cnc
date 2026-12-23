@@ -23,7 +23,9 @@ function parseBackup(txt){let d;try{d=JSON.parse(String(txt).replace(/^\uFEFF/,'
   for(const p of d.progs)if(!p||typeof p.name!=='string'||!Array.isArray(p.blocks)||p.blocks.some(b=>typeof b!=='string'))return{ok:false,err:'Záloha je poškodená (chybný program).'};
   return{ok:true,data:d}}
 function renameBlocks(blocks,name,unit){const b=blocks.slice();if(/^BEGIN PGM\b/i.test(b[0]||''))b[0]='BEGIN PGM '+name+' '+unit;const l=b.length-1;if(l>0&&/^END PGM\b/i.test(b[l]||''))b[l]='END PGM '+name+' '+unit;return b}
-function mergeBackup(st,d){const r={added:0,same:0,copies:0,toolsAdded:0,toolConflicts:0,pntsAdded:0,pntConflicts:0,names:[]};const now=Date.now();
+/* nástroj, ktorý sa zhoduje s predvoleným (defs), nie je údaj používateľa – pri obnove ho nahradí nástroj zo zálohy */
+const sameTool=(a,b)=>['name','r','r2','a','l','dl','dr','dr2'].every(k=>String(a[k]||'')===String(b[k]||''));
+function mergeBackup(st,d,defs){const r={added:0,same:0,copies:0,toolsAdded:0,toolConflicts:0,pntsAdded:0,pntConflicts:0,names:[]};const now=Date.now();
   const live=()=>Object.values(st.progs).filter(p=>!p.deleted);
   const newId=()=>'p'+now.toString(36)+Math.random().toString(36).slice(2,7);
   for(const bp of d.progs){const unit=bp.unit==='INCH'?'INCH':'MM';const ex=live().find(p=>p.name===bp.name);const bj=JSON.stringify(bp.blocks);
@@ -38,7 +40,8 @@ function mergeBackup(st,d){const r={added:0,same:0,copies:0,toolsAdded:0,toolCon
     st.progs[id]={id,name,unit,blocks,updated:now,dirty:true};r.names.push(name)}
   const tools=Array.isArray(d.tools)?d.tools:[];let tc=false;if(!st.tools)st.tools=[];
   for(const t of tools){if(!t||t.t==null)continue;const e=st.tools.find(x=>String(x.t)===String(t.t));
-    if(!e){st.tools.push(Object.assign({},t));r.toolsAdded++;tc=true}else if(JSON.stringify(e)!==JSON.stringify(t))r.toolConflicts++}
+    if(!e){st.tools.push(Object.assign({},t));r.toolsAdded++;tc=true}
+    else if(!sameTool(e,t)){if((defs||[]).some(x=>String(x.t)===String(e.t)&&sameTool(x,e))){st.tools[st.tools.indexOf(e)]=Object.assign({},t);r.toolsAdded++;tc=true}else r.toolConflicts++}}
   if(tc){st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));st.toolsUpd=now}
   const pn=d.pnts&&typeof d.pnts==='object'?d.pnts:{};let pc=false;if(!st.pnts)st.pnts={};
   for(const k in pn){if(!st.pnts[k]){st.pnts[k]=JSON.parse(JSON.stringify(pn[k]));r.pntsAdded++;pc=true}else if(JSON.stringify(st.pnts[k].rows)!==JSON.stringify(pn[k].rows))r.pntConflicts++}

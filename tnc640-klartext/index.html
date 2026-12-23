@@ -246,7 +246,7 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="file" accept=".h,.H,.pnt,.PNT,.t,.T,.csv,.CSV,.json,.JSON,.tch,.txt,.nc" hidden>
 <script>
-const APP_VER='1.0 · 2026-12-23 11:32';
+const APP_VER='1.0 · 2026-12-23 11:34';
 /* TNC 640 Klartext – tabuľka cyklov (komentáre v angličtine ako na ovládaní) */
 /* QD: číslo -> [komentár v programe, pomoc v aplikácii, predvolená hodnota] */
 const QD={
@@ -1763,7 +1763,9 @@ function parseBackup(txt){let d;try{d=JSON.parse(String(txt).replace(/^\uFEFF/,'
   for(const p of d.progs)if(!p||typeof p.name!=='string'||!Array.isArray(p.blocks)||p.blocks.some(b=>typeof b!=='string'))return{ok:false,err:'Záloha je poškodená (chybný program).'};
   return{ok:true,data:d}}
 function renameBlocks(blocks,name,unit){const b=blocks.slice();if(/^BEGIN PGM\b/i.test(b[0]||''))b[0]='BEGIN PGM '+name+' '+unit;const l=b.length-1;if(l>0&&/^END PGM\b/i.test(b[l]||''))b[l]='END PGM '+name+' '+unit;return b}
-function mergeBackup(st,d){const r={added:0,same:0,copies:0,toolsAdded:0,toolConflicts:0,pntsAdded:0,pntConflicts:0,names:[]};const now=Date.now();
+/* nástroj, ktorý sa zhoduje s predvoleným (defs), nie je údaj používateľa – pri obnove ho nahradí nástroj zo zálohy */
+const sameTool=(a,b)=>['name','r','r2','a','l','dl','dr','dr2'].every(k=>String(a[k]||'')===String(b[k]||''));
+function mergeBackup(st,d,defs){const r={added:0,same:0,copies:0,toolsAdded:0,toolConflicts:0,pntsAdded:0,pntConflicts:0,names:[]};const now=Date.now();
   const live=()=>Object.values(st.progs).filter(p=>!p.deleted);
   const newId=()=>'p'+now.toString(36)+Math.random().toString(36).slice(2,7);
   for(const bp of d.progs){const unit=bp.unit==='INCH'?'INCH':'MM';const ex=live().find(p=>p.name===bp.name);const bj=JSON.stringify(bp.blocks);
@@ -1778,7 +1780,8 @@ function mergeBackup(st,d){const r={added:0,same:0,copies:0,toolsAdded:0,toolCon
     st.progs[id]={id,name,unit,blocks,updated:now,dirty:true};r.names.push(name)}
   const tools=Array.isArray(d.tools)?d.tools:[];let tc=false;if(!st.tools)st.tools=[];
   for(const t of tools){if(!t||t.t==null)continue;const e=st.tools.find(x=>String(x.t)===String(t.t));
-    if(!e){st.tools.push(Object.assign({},t));r.toolsAdded++;tc=true}else if(JSON.stringify(e)!==JSON.stringify(t))r.toolConflicts++}
+    if(!e){st.tools.push(Object.assign({},t));r.toolsAdded++;tc=true}
+    else if(!sameTool(e,t)){if((defs||[]).some(x=>String(x.t)===String(e.t)&&sameTool(x,e))){st.tools[st.tools.indexOf(e)]=Object.assign({},t);r.toolsAdded++;tc=true}else r.toolConflicts++}}
   if(tc){st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));st.toolsUpd=now}
   const pn=d.pnts&&typeof d.pnts==='object'?d.pnts:{};let pc=false;if(!st.pnts)st.pnts={};
   for(const k in pn){if(!st.pnts[k]){st.pnts[k]=JSON.parse(JSON.stringify(pn[k]));r.pntsAdded++;pc=true}else if(JSON.stringify(st.pnts[k].rows)!==JSON.stringify(pn[k].rows))r.pntConflicts++}
@@ -3819,12 +3822,15 @@ function loadExample(n){const x=EXAMPLES[n];
   st.tools.sort((a,b)=>(+a.t||0)-(+b.t||0));
   if(over){switchTo(old.id);hideSheet();commit(b,0)}else{const p=newProg(nm,'MM',b,{sample:true});touch(p);switchTo(p.id);hideSheet()}if(added.length||repl.length)toolsChanged();
   if(pAdd.length)pntsChanged();toast('Príklad '+nm+(over?' prepísaný aktuálnou verziou':' načítaný')+(added.length?' · pridané nástroje '+added.join(', '):'')+(pAdd.length?' · tabuľka '+pAdd.join(', '):'')+(repl.length?' · nahradené '+repl.join(', '):'')+(kept.length?' · '+kept.join(', ')+' máte s iným polomerom – simulácia použije váš':''))}
+let lastDel=null;// D5: naposledy zmazaný program, kým je appka otvorená
+function undoDel(){const d=lastDel;if(!d)return;lastDel=null;const p=Object.assign(d.p,{updated:Math.max(Date.now(),((st.tomb||{})[d.p.id]||0)+1)});delete p.deleted;delete p.synced;st.progs[p.id]=p;if(st.tomb)delete st.tomb[p.id];saveLocal();queue(p.id);if(d.was)switchTo(p.id);openProgs();toast('Program '+p.name+' je späť')}
 function openProgs(){
   const ps=Object.values(st.progs).filter(p=>!p.deleted).sort((a,b)=>b.updated-a.updated);
   const d=t=>new Date(t).toLocaleString('sk-SK',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
   const warn=saveErr?`<div class="warnbox"><b>⚠ Zmeny sa neukladajú</b> – ${esc(SAVE_MSG[saveErr.err])}. Po zatvorení alebo obnovení stránky sa stratia. Stiahnite si program a zmažte staré programy, ktoré už nepotrebujete.<div class="btns" style="margin-top:8px"><button class="btn pri" id="pSaveH">Stiahnuť ${esc(cur().name)}.H</button></div></div>`:'';
   const due=!saveErr&&backupDue(st);const bk=`<div class="${due?'warnbox':'infobox'}">${due?'<b>Odporúčam zálohu</b> – ':''}Posledná záloha: ${esc(lastBackupTxt())}. Programy sú len v tomto prehliadači${storeInfo()}.<div class="btns" style="margin-top:8px"><button class="btn${due?' pri':''}" id="pBak">Záloha všetkého</button><button class="btn" id="pRes">Obnoviť zo zálohy</button></div></div>`;
-  sheetSimple('Programy',warn+(dbReady?'':bk)+`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
+  const del=lastDel?`<div class="infobox">Zmazaný program <b>${esc(lastDel.p.name)}.H</b> <button class="btn" id="pUndel" style="margin-top:8px">Vrátiť zmazaný program</button></div>`:'';
+  sheetSimple('Programy',warn+del+(dbReady?'':bk)+`<div class="btns" style="margin-bottom:10px"><button class="btn pri" id="pNew">Nový program</button><button class="btn" id="pImp">Importovať .H</button></div>
   <div class="menu" style="margin-bottom:10px">${Object.entries(EXAMPLES).map(([n,x])=>`<button data-ex="${n}">Príklad ${n}.H<span>${esc(x.d)} · doplní chýbajúce nástroje</span></button>`).join('')}</div>
   <ul class="plist">${ps.map(p=>`<li class="${p.id===st.cur?'cur':''}"><button class="op" data-open="${p.id}"><b>${esc(p.name)}.H</b><span>${p.blocks.length} blokov · ${esc(p.unit)} · ${d(p.updated)}${p.sample&&!p.dirty?' · ukážka':''}</span></button><button class="ib" data-dupp="${p.id}" title="Duplikovať" aria-label="Duplikovať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg></button><button class="ib" data-delp="${p.id}" title="Zmazať" aria-label="Zmazať ${esc(p.name)}"><svg viewBox="0 0 24 24" style="stroke:var(--err)"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></li>`).join('')}</ul>
   <p class="note">${dbReady?'Programy sa ukladajú do vášho účtu a sú dostupné na všetkých zariadeniach.':'Programy sa ukladajú v tomto prehliadači.'}</p>`);
@@ -3832,6 +3838,7 @@ function openProgs(){
     if(t.id==='pSaveH'){doExport();return}
     if(t.id==='pBak'){doBackup().then(()=>{if($('pBak'))openProgs()});return}
     if(t.id==='pRes'){$('file').click();return}
+    if(t.id==='pUndel'){undoDel();return}
     if(t.id==='pNew'){openNew();return}
     if(t.id==='pImp'){$('file').click();return}
     if(t.dataset.ex){loadExample(t.dataset.ex);return}
@@ -3839,7 +3846,8 @@ function openProgs(){
     if(t.dataset.dupp){const s=st.progs[t.dataset.dupp];let nm=s.name+'_2';let k=2;while(Object.values(st.progs).some(p=>p.name===nm))nm=s.name+'_'+(++k);
       const b=s.blocks.slice();b[0]='BEGIN PGM '+nm+' '+s.unit;if(parse(b[b.length-1]).t==='end')b[b.length-1]='END PGM '+nm+' '+s.unit;const p=newProg(nm,s.unit,b);touch(p);openProgs();return}
     if(t.dataset.delp){const id=t.dataset.delp;const p=st.progs[id];
-      if(t.dataset.sure!=='1'){t.dataset.sure='1';t.style.background='var(--err)';t.querySelector('svg').style.stroke='#fff';toast('Ťuknite znova pre zmazanie '+p.name);return}
+      if(t.dataset.sure!=='1'){t.dataset.sure='1';t.style.background='var(--err)';t.querySelector('svg').style.stroke='#fff';toast('Ťuknite znova pre zmazanie '+p.name);setTimeout(()=>{delete t.dataset.sure;t.style.background='';const s=t.querySelector('svg');if(s)s.style.stroke='var(--err)'},3000);return}
+      lastDel={p:Object.assign({},p),was:id===st.cur};
       p.deleted=true;st.tomb=st.tomb||{};st.tomb[id]=Date.now();if(p.synced&&db)flush(id);else delete st.progs[id];
       if(id===st.cur){const k=Object.values(st.progs).filter(x=>!x.deleted).sort((a,b)=>b.updated-a.updated)[0];if(k)switchTo(k.id);else{const n=newProg('NOVY','MM',['BEGIN PGM NOVY MM','BLK FORM 0.1 Z X+0 Y+0 Z-40','BLK FORM 0.2 X+100 Y+100 Z+0','END PGM NOVY MM']);touch(n);switchTo(n.id)}}
       saveLocal();openProgs();return}}}
@@ -3958,9 +3966,9 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Obmedzenia simulácie:</b> RND/CHF sa presne kreslia len medzi priamkami; PLANE, cyklus 19 a gravírovanie sa graficky nezobrazujú; FK kontúry (Dráhy → FK: FL, FLT, FC, FCT, FPOL, FSELECT) sa počítajú a kreslia aj v SL kontúrach – ak FSELECT chýba a riešení je viac, použije sa 1. riešenie a Kontrola na to upozorní, preto tvar overte v grafike; cykly (najmä SL a závitové) sa kreslia zjednodušene. Snímacie cykly sa len kontrolujú.</p>
 <p><b>Klávesnica (PC):</b> <kbd>↑</kbd><kbd>↓</kbd> výber, <kbd>Enter</kbd> upraviť, <kbd>Del</kbd> zmazať, <kbd>Ctrl+Z</kbd>/<kbd>Ctrl+Y</kbd>.</p></div>`,`<div class="btns"><button class="btn pri" data-close>Rozumiem</button></div>`)}
 async function saveFile(fn,txt){
-  try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return}}catch(e){}
-  if(!window.claude){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Súbor '+fn+' stiahnutý');return}catch(e){}}
-  showText(txt,fn)}
+  try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return true}}catch(e){}
+  if(!window.claude){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);/* iPhone sa pred uložením pýta – súbor musí dovtedy existovať */toast('Súbor '+fn+' stiahnutý');return true}catch(e){}}
+  showText(txt,fn);return false}
 /* K3: záloha všetkého a obnova */
 function lastBackupTxt(){if(!st.lastBackup)return 'zatiaľ žiadna';const d=Math.floor((Date.now()-st.lastBackup)/864e5);return d<1?'dnes':d===1?'včera':'pred '+d+' dňami'}
 let persisted=null;
@@ -3968,26 +3976,26 @@ function storeInfo(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navi
   if(ios&&!standalone)return ' – Safari maže dáta stránok, ktoré neotvoríte 7 dní; pridajte si aplikáciu na plochu (Zdieľať → Pridať na plochu) a zálohujte';
   return persisted===true?' (prehliadač ich nemá mazať)':persisted===false?' – prehliadač ich môže pri nedostatku miesta vymazať':''}
 async function doBackup(){const d=new Date();const pad=n=>String(n).padStart(2,'0');const fn='TNC640_zaloha_'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
-  const n=Object.values(st.progs).filter(p=>!p.deleted).length;await saveFile(fn,makeBackup(st,typeof APP_VER!=='undefined'?APP_VER:''));st.lastBackup=Date.now();saveLocal();toast('Záloha '+fn+': '+n+' programov, '+st.tools.length+' nástrojov, '+Object.keys(st.pnts||{}).length+' tabuliek bodov')}
+  const n=Object.values(st.progs).filter(p=>!p.deleted).length;if(!await saveFile(fn,makeBackup(st,typeof APP_VER!=='undefined'?APP_VER:'')))return;/* bez súboru to ešte nie je záloha */st.lastBackup=Date.now();saveLocal();toast('Záloha '+fn+': '+n+' programov, '+st.tools.length+' nástrojov, '+Object.keys(st.pnts||{}).length+' tabuliek bodov')}
 function doRestore(txt){const b=parseBackup(txt);if(!b.ok){toast(b.err);return}
-  const r=mergeBackup(st,b.data);for(const p of Object.values(st.progs))if(p.dirty&&!p.synced)queue(p.id);if(r.toolsAdded)queue('tooltable');if(r.pntsAdded)queue('pointtables');saveLocal();runSim();renderAll();
+  const r=mergeBackup(st,b.data,SAMPLE_TOOLS.concat(SEED_TOOLS));for(const p of Object.values(st.progs))if(p.dirty&&!p.synced)queue(p.id);if(r.toolsAdded)queue('tooltable');if(r.pntsAdded)queue('pointtables');saveLocal();runSim();renderAll();
   const parts=[r.added+' nových programov'];if(r.copies)parts.push(r.copies+' ako kópia (iný obsah, rovnaký názov)');if(r.same)parts.push(r.same+' už bolo');if(r.toolsAdded)parts.push(r.toolsAdded+' nástrojov');if(r.pntsAdded)parts.push(r.pntsAdded+' tabuliek bodov');
   const kept=(r.toolConflicts?r.toolConflicts+' nástrojov':'')+(r.toolConflicts&&r.pntConflicts?' a ':'')+(r.pntConflicts?r.pntConflicts+' tabuliek bodov':'');
   openProgs();toast('Obnovené: '+parts.join(', ')+(kept?'. Ponechané súčasné hodnoty: '+kept:''))}
 async function doExport(){saveFile(cur().name+'.H',exportFile(blocks()))}
 function showText(txt,fn){sheetSimple(fn,`<p class="note">Sťahovanie tu nie je dostupné – skopírujte text a uložte ho ako ${esc(fn)}.</p><textarea class="ta mono" id="expT" readonly style="min-height:50vh;width:100%">${esc(txt)}</textarea>`,`<div class="btns"><button class="btn" data-close>Zavrieť</button><button class="btn pri" id="cpy">Kopírovať</button></div>`);
-  sheetCb=e=>{if(e.target.id==='cpy')doCopy()}}
+  sheetCb=async e=>{if(e.target.id!=='cpy')return;try{await navigator.clipboard.writeText(txt);toast('Text skopírovaný')}catch(x){const a=$('expT');a.focus();a.select();toast('Text je označený – skopírujte ho ručne')}}}
 async function doCopy(){try{await navigator.clipboard.writeText(toAscii(exportText(blocks())));toast('Program skopírovaný')}catch(e){showText(exportText(blocks()),cur().name+'.H')}}
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  const txt=await f.text();
-  if(/\.json$/i.test(f.name)||/^\s*\{[\s\S]*"format"\s*:\s*"tnc640-zaloha"/.test(txt.slice(0,200))){doRestore(txt);return}
-  if(/\.(t|csv|tch)$/i.test(f.name)||/^\s*BEGIN\s+\S+\.T\b/i.test(txt)){toolImport(txt,f.name);return}
-  if(/\.pnt$/i.test(f.name)||/^\s*BEGIN\s+\S+\.PNT\b/i.test(txt)){const t=parsePNT(txt,cleanName(f.name.replace(/\.[^.]+$/,'')));if(!t.rows.length){toast('Tabuľka neobsahuje body');return}st.pnts[t.name]=t;pntsChanged();toast('Tabuľka '+t.name+'.PNT načítaná ('+t.rows.length+' bodov)');openPnts(t.name);return}
-  const b=importText(txt);if(!b.length){toast('Súbor je prázdny');return}
-  const n0=parse(b[0]);let nm=n0.t==='begin'?n0.name:cleanName(f.name.replace(/\.[^.]+$/,''));const unit=n0.t==='begin'?n0.unit:'MM';
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importFile(f.name,await f.text())});
+function importFile(fn,txt){
+  if(/\.json$/i.test(fn)||/^\s*\{[\s\S]*"format"\s*:\s*"tnc640-zaloha"/.test(txt.slice(0,200))){doRestore(txt);return}
+  if(/\.(t|csv|tch)$/i.test(fn)||/^\s*BEGIN\s+\S+\.T\b/i.test(txt)){toolImport(txt,fn);return}
+  if(/\.pnt$/i.test(fn)||/^\s*BEGIN\s+\S+\.PNT\b/i.test(txt)){const t=parsePNT(txt,cleanName(fn.replace(/\.[^.]+$/,'')));if(!t.rows.length){toast('Tabuľka neobsahuje body');return}const o=st.pnts[t.name];if(o&&JSON.stringify(o.rows)!==JSON.stringify(t.rows)&&!confirm('Tabuľku bodov '+t.name+'.PNT už máte s inými bodmi.\n\nOK = nahradiť ju importovanou\nZrušiť = ponechať vašu'))return;st.pnts[t.name]=t;pntsChanged();toast('Tabuľka '+t.name+'.PNT načítaná ('+t.rows.length+' bodov)');openPnts(t.name);return}
+  let b=importText(txt);if(!b.length){toast('Súbor je prázdny');return}
+  const n0=parse(b[0]);let nm=n0.t==='begin'?n0.name:cleanName(fn.replace(/\.[^.]+$/,''));const unit=n0.t==='begin'?n0.unit:'MM';
   if(n0.t!=='begin'){b.unshift('BEGIN PGM '+nm+' '+unit);b.push('END PGM '+nm+' '+unit)}
-  const ex=Object.values(st.progs).find(p=>p.name===nm&&!p.deleted);if(ex){let k=2;while(Object.values(st.progs).some(p=>p.name===nm+'_'+k))k++;nm=nm+'_'+k;b[0]='BEGIN PGM '+nm+' '+unit;b[b.length-1]='END PGM '+nm+' '+unit}
-  const p=newProg(nm,unit,b);touch(p);hideSheet();switchTo(p.id);toast('Importované: '+nm+' ('+b.length+' blokov)')});
+  const ex=Object.values(st.progs).find(p=>p.name===nm&&!p.deleted);if(ex){let k=2;while(Object.values(st.progs).some(p=>p.name===nm+'_'+k))k++;nm=nm+'_'+k;b=renameBlocks(b,nm,unit)}/* neúplný súbor bez END PGM: posledný blok sa nesmie prepísať */
+  const p=newProg(nm,unit,b);touch(p);hideSheet();switchTo(p.id);toast('Importované: '+nm+' ('+b.length+' blokov)')}
 
 let tt=null;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 
@@ -4019,7 +4027,10 @@ function setMode(m){if(m===mode)return;if(mode==='txt')applyTxt();mode=m;$('mBlk
 function applyTxt(){const nb=importText($('txt').value);if(!nb.length)return;if(JSON.stringify(nb)!==JSON.stringify(blocks()))commit(nb,Math.min(sel,nb.length-1))}
 $('mBlk').onclick=()=>setMode('blk');$('mTxt').onclick=()=>setMode('txt');
 $('txt').addEventListener('blur',()=>{if(mode==='txt'){applyTxt()}});
-let txtT=null;$('txt').addEventListener('input',()=>{clearTimeout(txtT);txtT=setTimeout(()=>{const nb=importText($('txt').value);if(nb.length){const p=cur();if(JSON.stringify(nb)!==JSON.stringify(p.blocks)){snapshot();p.blocks=nb;syncName(p);touch(p);runSim();renderChk();draw();$('pgmName').textContent=p.name}}},700)});
+let txtT=null;function txtSync(){clearTimeout(txtT);txtT=null;const nb=importText($('txt').value);if(nb.length){const p=cur();if(JSON.stringify(nb)!==JSON.stringify(p.blocks)){snapshot();p.blocks=nb;syncName(p);touch(p);runSim();renderChk();draw();$('pgmName').textContent=p.name}}}
+$('txt').addEventListener('input',()=>{clearTimeout(txtT);txtT=setTimeout(txtSync,700)});
+// rozpísaný text uložiť aj pri odchode z appky (telefón ju môže na pozadí ukončiť)
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&txtT)txtSync()});window.addEventListener('pagehide',()=>{if(txtT)txtSync()});
 /* formulár – delegované udalosti */
 $('scrim').addEventListener('click',e=>{
   if(e.target.id==='scrim'||e.target.closest('#shX')||e.target.closest('[data-close]')){if(e.target.id!=='scrim'&&badCell())return;hideSheet();return}

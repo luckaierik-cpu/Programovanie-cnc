@@ -21,5 +21,5 @@ module.exports=ROOT=>{
   vm.runInContext("const APP_VER='test';"+['cycles.js','engine.js','store.js'].map(f=>fs.readFileSync(path.join(ROOT,'src',f),'utf8')).join('\n')+'\n'+ui,ctx,{filename:'ui'});
   /* bez simulácie a kreslenia – tu ide len o text blokov */
   ctx.__ev("runSim=()=>{};renderList=()=>{};renderChk=()=>{};draw=()=>{};saveLocal=()=>{};fitView=()=>{}");
-  return{ev:ctx.__ev,ctx,el:get};
+  return{ev:ctx.__ev,ctx,el:get,src:ui};
 };
