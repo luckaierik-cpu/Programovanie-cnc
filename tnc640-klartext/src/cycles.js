@@ -281,3 +281,8 @@ const OLD={7:'DATUM SHIFT',8:'MIRROR IMAGE',9:'DWELL TIME',10:'ROTATION',11:'SCA
 const qKey=q=>String(q);
 const qDef=(c,q)=>(CY[c]&&CY[c].d&&CY[c].d[q]!==undefined)?CY[c].d[q]:(QD[q]?QD[q][2]:0);
 const qCmt=(c,q)=>(CY[c]&&CY[c].c&&CY[c].c[q])||(QD[q]?QD[q][0]:'');
+/* parametre, ktoré HEIDENHAIN pridal do cyklu až v novšom softvéri TNC 640 (porovnané príručky cyklov 34059x-01, -02, -04, -05, -08, -09, -11, -16, -17).
+   Stoja vždy na konci cyklu; bez nich stroj použije predvolenú hodnotu (príručka: Optional parameters, Compatibility). Ostatné parametre sú povinné. */
+const QNEW={24:[438],25:[18,446,447,448],200:[395],203:[395],205:[208,395,373],208:[370],225:[367,574,202],233:[367],240:[342,253],241:[435,401,202,212,205],251:[439],252:[439],253:[439],254:[439],256:[437,215,369,338,385],257:[376,215,369,338,385],262:[512],263:[512],264:[512],267:[512],275:[439]};
+/* cykly, pri ktorých príručka 34059x-17 varuje: kladná hĺbka = rýchloposuv na bezpečnostnú vzdialenosť POD povrchom, nebezpečenstvo kolízie */
+const DEPNEG=[200,201,202,203,205,206,207,208,209,240,241,251,252,253,254,256,257,258,262,263,264,265,267];

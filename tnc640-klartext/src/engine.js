@@ -499,7 +499,9 @@ function simulate(blocks,toolTable,opt){
     if(n.t==='call'&&n.lbl!=='0'&&labels[n.lbl]===undefined)E(i,'CALL LBL '+n.lbl+': návestie neexistuje');
     if(n.t==='cycdef'&&!CY[n.n])W(i,(n.probe?'Snímací cyklus ':'Cyklus ')+n.n+' aplikácia nepozná – kontroluje sa len syntax');
     if(n.t==='cycdef'&&CY[n.n]&&(CY[n.n].g==='probe')!==!!n.probe)E(i,n.probe?'Cyklus '+n.n+' sa zapisuje ako CYCL DEF':'Cyklus '+n.n+' je snímací – zapisuje sa ako TCH PROBE');
-    if(n.t==='cycdef'&&CY[n.n]){const L=CY[n.n].q,miss=L.filter(q=>n.q[qKey(q)]===undefined);if(miss.length){const lastHave=Math.max(-1,...L.map((q,k)=>n.q[qKey(q)]!==undefined?k:-1));const tail=miss.every(q=>L.indexOf(q)>lastHave);if(tail)W(i,'Chýbajú parametre Q'+miss.join(', Q')+' – pridané v novších verziách softvéru TNC (34059x-17). Na staršom stroji v poriadku, inak ich doplňte (Upraviť → vyplniť).');else E(i,'Chýbajú parametre: Q'+miss.join(', Q'))}
+    if(n.t==='cycdef'&&CY[n.n]){const L=CY[n.n].q,miss=L.filter(q=>n.q[qKey(q)]===undefined),nw=QNEW[n.n]||[],later=miss.filter(q=>nw.includes(q)),req=miss.filter(q=>!nw.includes(q));
+      if(later.length)W(i,'Chýbajú parametre Q'+later.join(', Q')+' – pridané v novších verziách softvéru TNC 640. Stroj použije predvolenú hodnotu; ak ju chcete určiť sami, doplňte ich (Upraviť → vyplniť).');
+      if(req.length)E(i,'Chýbajú povinné parametre: '+req.map(q=>'Q'+q+(qCmt(n.n,q)?' ('+qCmt(n.n,q)+')':'')).join(', ')+'. Simulácia si dosadila predvolené hodnoty – grafike neverte, kým ich nedoplníte.');
       const ex=Object.keys(n.q).filter(q=>!CY[n.n].q.map(qKey).includes(q));if(ex.length)W(i,'Parametre navyše pre tento cyklus: Q'+ex.join(', Q'));
       if(n.bad.length)E(i,'Chybný riadok parametra: '+n.bad[0])}
     if(n.t==='cycdef')for(const k in n.q)if(qBad(n.q[k]))E(i,'Q'+k+'='+n.q[k]+': neplatná hodnota – slovo sa píše bez znamienka');else if(n.q[k]==='')E(i,'Q'+k+': prázdna hodnota parametra');
@@ -556,7 +558,7 @@ function simulate(blocks,toolTable,opt){
     if(ptsP.arc){const c=toM({x:ptsP.arc.cx,y:ptsP.arc.cy,z:0});mv.arc={c:[c[0],c[1]],sw:ptsP.arc.sw*mir}}
     if(kind==='f'&&!S.spindle&&S.tool!==null)W(i,'Posuv do materiálu bez zapnutého vretena (M3/M4)');
     if(kind==='f'&&S.F<=0)E(i,'Nie je zadaný posuv F');
-    moves.push(mv);if(kind==='f'||kind==='c')cutIdx(mv);else if(kind==='cr')rapidCheck(mv,i);return mv
+    moves.push(mv);if(kind!=='p'&&kind!=='pr')belowStock(mv,i);if(kind==='f'||kind==='c')cutIdx(mv);else if(kind==='cr')rapidCheck(mv,i);return mv
   }
   /* K1: rýchloposuv cyklu do materiálu – výška materiálu = vrch BLK FORM znížený o predchádzajúce rezné pohyby (mriežka 10 mm) */
   const CUTS=new Map(),CS=10,once=new Set();
@@ -570,6 +572,13 @@ function simulate(blocks,toolTable,opt){
     if(c)for(const [a,b,R] of c){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2>1e-12?((x-a[0])*dx+(y-a[1])*dy)/L2:0;t=t<0?0:t>1?1:t;
       const ex=a[0]+t*dx-x,ey=a[1]+t*dy-y;if(ex*ex+ey*ey<=R*R+1e-6){const z=L2>1e-12?a[2]+(b[2]-a[2])*t:Math.min(a[2],b[2]);if(z<h)h=z}}
     return h}
+  /* D4: nástroj pod dnom polotovaru (stôl, zverák, podložky). Hlási sa blok, kde nástroj pod hranicu zíde.
+     Hranica: 2 mm na prerezanie dna; pri vŕtacích a závitových cykloch navyše dĺžka špičky vrtáka (0,3 × D) */
+  let below=false;
+  function belowStock(mv,i){if(!S.stock||opt.sub)return;const g=S.cyc&&(mv.k==='c'||mv.k==='cr')&&CY[S.cyc.n]?CY[S.cyc.n].g:'';const u=S.unit==='INCH'?25.4:1;
+    const lim=S.stock.min[2]-2/u-(g==='drill'||g==='thread'?0.6*(mv.R||0):0)-1e-6;let z=Infinity;for(const p of mv.pts)if(p[2]<z)z=p[2];
+    if(z<lim&&!below)onceMsg(W,i,'dno','Nástroj ide na Z'+sgn(z)+', to je '+fnum(Math.round((S.stock.min[2]-z)*100)/100)+(u>1?' inch':' mm')+' pod dno polotovaru (Z'+sgn(S.stock.min[2])+') – hrozí náraz do stola, zveráka alebo podložiek. Skontrolujte hĺbku a BLK FORM');
+    below=mv.pts[mv.pts.length-1][2]<lim}
   function rapidCheck(mv,i){if(!S.stock)return;const p=mv.pts;
     // len nájazd smerom dole (prípadné Q203/Q200); odjazdy po obrábaní generuje simulácia zjednodušene
     for(let k=1;k<p.length;k++){const a=p[k-1],b=p[k];if(!(b[2]<a[2]-1e-6))continue;const L=hyp(b[0]-a[0],b[1]-a[1]);const n=Math.min(50,Math.max(1,Math.ceil(L/2)));
@@ -631,9 +640,11 @@ function simulate(blocks,toolTable,opt){
     return null
   }
   function sideOf(d,rc){return rc==='RR'?right(d):left(d)}
+  /* V3: Klartext 34059x-17, Radius compensation: medzi blokmi s RL a RR musí byť aspoň jeden pohyb v rovine s R0 */
+  function setRc(rc,i){if((S.rc==='RL'&&rc==='RR')||(S.rc==='RR'&&rc==='RL'))E(i,'Zmena korekcie '+S.rc+' → '+rc+' bez zrušenia – medzi nimi musí byť aspoň jeden pohyb v rovine s R0');S.rc=rc}
   function appr(n,i){
     const rc=n.rc||S.rc;const kind=feedOf(n,i);const m0=moves.length;
-    if(n.kw==='APPR'){S.rc=rc;const mark=()=>{if(moves[m0])moves[m0].startFree=true};
+    if(n.kw==='APPR'){setRc(rc,i);const mark=()=>{if(moves[m0])moves[m0].startFree=true};
       if(/^P/.test(n.mode)){W(i,'Polárne APPR sa zobrazuje zjednodušene');const t=target(n,i);lineTo(t,i,kind);mark();return}
       const tP=target(n,i);
       const z0=S.P.z;const P=[tP.x,tP.y];
@@ -699,7 +710,10 @@ function simulate(blocks,toolTable,opt){
     let depth=q(201);
     if(CY[n]&&CY[n].q.includes(200)&&q(200)<0)onceMsg(E,i,'q200','Cyklus '+n+': bezpečnostná vzdialenosť Q200 je záporná ('+sgn(q(200))+') – musí byť kladná, inak nástroj ide rýchloposuvom pod povrch');
     if(CY[n]&&CY[n].g==='sl')return runSL(cyc,x,y,i);
-    if(depth>0&&CY[n]&&CY[n].q.includes(201)&&n!==240)W(i,'Cyklus '+n+': hĺbka Q201 je kladná – TNC obrába smerom nahor alebo hlási chybu');
+    if(depth>0&&CY[n]&&CY[n].q.includes(201)&&!(n===240&&q(343)===1)){
+      if(DEPNEG.includes(n))onceMsg(E,i,'q201','Cyklus '+n+': hĺbka Q201 je kladná ('+sgn(depth)+') – hĺbka sa zadáva so znamienkom mínus. Stroj by šiel rýchloposuvom pod povrch obrobku (nebezpečenstvo kolízie) alebo zastaví s chybou');
+      else onceMsg(W,i,'q201','Cyklus '+n+': hĺbka Q201 je kladná ('+sgn(depth)+') – znamienko určuje smer obrábania, bežne je mínus')}
+    if(n===240&&q(343)===1&&q(344)>0)onceMsg(W,i,'q344','Cyklus 240: priemer Q344 je kladný – znamienko určuje smer obrábania, bežne je mínus');
     const bot=top+depth;const start=[x,y,S.P.z];
     const seq=[];const add=(k,p)=>seq.push({k,p});
     add('cr',[start,[x,y,Math.max(S.P.z,clr)],[x,y,clr]]);
@@ -987,7 +1001,7 @@ function simulate(blocks,toolTable,opt){
       case 'path':{
         if(n.fkcc)S.cc=n.fkcc.slice();
         const pre=mfun(n,i,true);
-        if(n.rc)S.rc=n.rc;
+        if(n.rc)setRc(n.rc,i);
         if(n.kw==='RND'||n.kw==='CHF'){
           const v=n.kw==='RND'?Math.abs(val(n.rad||'+0',Q)):Math.abs(val(sv(n.len||'0'),Q));
           if(!(v>0))E(i,n.kw+': chýba hodnota');
@@ -1205,4 +1219,4 @@ function parseToolTable(txt){const lines=String(txt).replace(/\r/g,'').split('\n
     let r=nz(o.r);if(r===''&&o.d!=null&&nz(o.d)!=='')r=String(+(parseFloat(nz(o.d))/2).toFixed(4));if(r==='')continue;
     const x={t,name:String(o.name||'').trim().toUpperCase(),r,l:nz(o.l)};for(const k of['r2','dl','dr','dr2','a']){const v=nz(o[k]);if(v!==''&&+v!==0)x[k]=v}tools.push(x)}
   return{tools,bad,err:tools.length?'':'V tabuľke sa nenašiel žiadny nástroj s číslom a polomerom.'}}
-if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,OLD,qDef,fnum,sgn,tokPath,offsetChain};
+if(typeof module!=='undefined')module.exports={parseToolTable,hmStamp,parsePNT,exportPNT,hmStamp,dmEncode,patPoints,parse,simulate,importText,exportText,exportFile,evalExpr,val,sv,numIn,numOr,badNum,decLine,QD,CY,QNEW,OLD,qDef,fnum,sgn,tokPath,offsetChain};
