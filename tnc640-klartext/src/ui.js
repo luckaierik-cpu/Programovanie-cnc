@@ -2256,11 +2256,14 @@ function openPnts(name){const names=Object.keys(st.pnts||{}).sort();
 function toolsChanged(){pendSave=null;st.toolsUpd=Date.now();saveLocal();queue('tooltable');runSim();renderList();renderChk();draw()}
 function openMenu(){
   sheetSimple('Menu',`<div class="menu">
+   <button data-m="inst" id="mInst"${instEv?'':' hidden'}>Inštalovať na plochu<span>bez lišty prehliadača, aj offline</span></button>
    <button data-m="progs">Programy<span>otvoriť, nový, zmazať</span></button>
    <button data-m="export">Stiahnuť ${esc(cur().name)}.H<span>pre sieťový disk TNC</span></button>
+   ${canShare()?`<button data-m="share">Zdieľať ${esc(cur().name)}.H<span>Quick Share, mail, disk…${ANDROID?' · ako .H.txt':''}</span></button>`:''}
    <button data-m="copy">Kopírovať text programu<span>do schránky</span></button>
    <button data-m="import">Importovať súbor .H / .PNT / TOOL.T<span>program, tabuľka bodov alebo nástrojov</span></button>
    <button data-m="backup">Záloha všetkého<span>programy, nástroje a tabuľky bodov v jednom súbore · ${esc(lastBackupTxt())}</span></button>
+   ${canShare()?`<button data-m="bshare">Zdieľať zálohu<span>poslať mimo telefónu</span></button>`:''}
    <button data-m="restore">Obnoviť zo zálohy<span>doplní chýbajúce, nič neprepíše</span></button>
    <button data-m="tools">Tabuľka nástrojov<span>${st.tools.length} nástrojov</span></button>
    <button data-m="pnts">Tabuľky bodov<span>${Object.keys(st.pnts||{}).length} tabuliek .PNT</span></button>
@@ -2269,7 +2272,7 @@ function openMenu(){
    <button data-m="help">Pomoc<span>ako na to · verzia ${typeof APP_VER!=='undefined'?APP_VER:'?'}</span></button>
   </div><p class="note">Neoficiálna pomôcka na prípravu programov. Pred spustením na stroji program vždy overte v grafike a testovacom behu riadiaceho systému.</p>`);
   sheetCb=e=>{const t=e.target.closest('[data-m]');if(!t)return;const m=t.dataset.m;
-    if(m==='progs')openProgs();if(m==='export'){hideSheet();doExport()}if(m==='copy'){hideSheet();doCopy()}if(m==='import')$('file').click();if(m==='backup'){hideSheet();doBackup()}if(m==='restore')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
+    if(m==='progs')openProgs();if(m==='export'){hideSheet();doExport()}if(m==='inst')doInstall();if(m==='share'){hideSheet();doExport(true)}if(m==='bshare'){hideSheet();doBackup(true)}if(m==='copy'){hideSheet();doCopy()}if(m==='import')$('file').click();if(m==='backup'){hideSheet();doBackup()}if(m==='restore')$('file').click();if(m==='tools')openTools();if(m==='pnts')openPnts();if(m==='props')openPgmProps();if(m==='help')openHelp();if(m==='net')openNet()}}
 function openNet(){sheetSimple('Prenos na stroj po sieti',`<div class="help">
 <p><b>Čo aplikácia robí:</b> súbor <kbd>${esc(cur().name)}.H</kbd> pripraví presne pre TNC – čísla blokov, parametre cyklov s <kbd>~</kbd>, kódovanie ASCII bez diakritiky a konce riadkov CR+LF.</p>
 <p><b>Čo nevie:</b> poslať súbor priamo do stroja. Prehliadač nemá prístup do vašej siete a TNC neprijíma súbory cez web. Súbor treba uložiť do zdieľaného priečinka, ktorý má TNC pripojený ako sieťovú jednotku.</p>
@@ -2289,7 +2292,8 @@ function openHelp(){sheetSimple('Pomoc',`<div class="help">
 <p><b>Zatvorenie appky:</b> program sa ukladá po každej zmene. Rozpísaný formulár, vybraný blok a záložka sa po návrate obnovia. Tlačidlo Späť na telefóne zavrie klávesnicu, potom okno, potom vráti na Program.</p>
 <p><b>Simulácia:</b> 3D ťahom otáčate, v pohľadoch XY/XZ/YZ posúvate, dvoma prstami alebo kolieskom zoomujete. Ťuknutím na dráhu sa vyberie blok. Prehrávanie ukáže postup obrábania.</p>
 <p><b>Cykly:</b> parametre zodpovedajú príručke TNC 640 pre softvér 34059x-17 (10/2022). Na starších strojoch môžu niektoré posledné parametre chýbať – aplikácia na to upozorní varovaním. PATTERN DEF a cyklus 224 (DataMatrix) sa simulujú vrátane bodov; kód DataMatrix sa generuje v ASCII režime, takže rozloženie bodov sa môže od stroja líšiť, obsah je rovnaký. Snímacie cykly sa nesimulujú.</p>
-<p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide zvoľte v menu ⋮ „Pridať na plochu“ alebo „Inštalovať aplikáciu“, na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
+<p><b>Offline a inštalácia:</b> na adrese GitHub Pages sa aplikácia po prvom otvorení uloží do zariadenia a funguje aj bez internetu, vrátane 3D. V Chrome na Androide ťuknite v menu appky na <kbd>Inštalovať na plochu</kbd> (ak tam nie je, v Chrome ⋮ „Pridať na plochu“), na iPhone v Safari Zdieľať → „Pridať na plochu“. Nová verzia sa stiahne automaticky pri otvorení so signálom.</p>
+<p><b>Stiahnuť a zdieľať:</b> Stiahnuť uloží .H do priečinka Stiahnuté (Downloads). Zdieľať ho pošle inej appke; Chrome na Androide dovolí len známe prípony, preto má súbor názov NAZOV.H.txt – pred nahraním na stroj zmažte „.txt“. Import vezme oba tvary.</p>
 <p><b>Kde sú programy:</b> sú len v tomto prehliadači a zariadení. Aplikácia pridaná na plochu iPhonu môže mať vlastné úložisko – programy zo Safari v nej potom nevidno (a naopak). Preneste ich cez Menu → <kbd>Záloha všetkého</kbd> a na druhom mieste <kbd>Obnoviť zo zálohy</kbd>. Zálohu si ukladajte mimo telefónu.</p>
 <p><b>Tabuľka nástrojov – import:</b> menu → Tabuľka nástrojov → Importovať súbor (TOOL.T zo stroja, CSV z Excelu) alebo Vložiť text. Stĺpce sa rozpoznajú podľa hlavičky: T, NAME, L, R (alebo priemer D), R2, DL, DR, DR2, T-ANGLE (uhol hrotu → kužeľ). „Doplniť“ prepíše len nástroje s rovnakým číslom, „Nahradiť“ celú tabuľku. Opotrebenie DR/DR2 sa pripočíta k polomeru. Tabuľka sa z aplikácie na stroj neprenáša: TOOL.T na stroji má ďalšie stĺpce a prepísaním by sa stratili dĺžky a životnosti. Prenos na iný telefón alebo PC rieši Záloha všetkého.</p>
 <p><b>Príklady:</b> menu → Programy → Príklad KOMPLEX.H – jeden diel, v ktorom sú všetky funkcie aplikácie (snímanie, čelo, kontúra s APPR/DEP a LBL REP, SL kapsa s ostrovom, FK kapsa, kapsy, drážky v slučke FN 12, polárne súradnice, guľová fréza, vŕtanie, závity, kolíky z tabuľky bodov KOLIKY.PNT, DataMatrix; tabuľku bodov a nástroje T50–T59 doplní) alebo Príklad BOGIE_PODEST23.H (podest 1150×530, SL cykly, prstence, vŕtanie, skosenie, M20) alebo Príklad DOSKA.H – kompletný program (snímanie hrany 1410, čelné frézovanie 233, kontúra s RL a APPR/DEP LCT, kapsa 251, navŕtanie/vŕtanie/závity cez PATTERN DEF, drážka guľovou frézou) Príklad FK_2.H – program zo stroja s voľným programovaním kontúr FK (FL, FC, FSELECT) alebo Príklad 4b.H – program zo stroja (vrstvy cez CALL LBL REP, kríž drážok cez FN 0: Q374, vŕtanie s M89 a zmenou Q203) alebo Príklad Deska_zebra.H – skutočný program zo stroja v českom dialógu (2 kusy cez posun nulového bodu 7 a podprogramy LBL, čelo 232, SL ostrov a rebrá nástrojmi T15 D30 a T3 D6). Chýbajúce nástroje doplní do tabuľky nástrojov; ak už máte nástroj s rovnakým číslom, ale iným polomerom, opýta sa, či ho nahradiť.</p>
@@ -2304,25 +2308,38 @@ async function saveFile(fn,txt){
   try{const d=window.claude&&window.claude.use?await window.claude.use('downloads'):null;if(d){await d.save({filename:fn,data:txt});toast('Súbor '+fn+' pripravený');return true}}catch(e){}
   if(!window.claude){try{const u=URL.createObjectURL(new Blob([txt],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);/* iPhone sa pred uložením pýta – súbor musí dovtedy existovať */toast('Súbor '+fn+' stiahnutý');return true}catch(e){}}
   showText(txt,fn);return false}
+/* ---- zdieľanie (Android/iPhone: Quick Share, mail, disk…). Chrome na Androide pustí len známe prípony, .H ani .json medzi nimi nie sú:
+   súbor sa preto zdieľa ako NAZOV.H.txt a pri importe sa .txt ignoruje ---- */
+const ANDROID=/Android/.test(navigator.userAgent);const shareName=fn=>ANDROID&&!/\.txt$/i.test(fn)?fn+'.txt':fn;
+const shareFile=(fn,txt)=>new File([txt],shareName(fn),{type:'text/plain'});
+const canShare=(()=>{let c=null;return()=>{if(c===null)try{c=!!(navigator.share&&navigator.canShare&&typeof File==='function'&&navigator.canShare({files:[shareFile('A.H','A')]}))}catch(e){c=false}return c}})();
+async function doShare(fn,txt){const f=shareFile(fn,txt);try{await navigator.share({files:[f],title:fn});if(f.name!==fn)toast('Zdieľané ako '+f.name+' – na stroj ho uložte bez .txt');return true}
+  catch(e){if(e&&e.name!=='AbortError')toast('Zdieľanie sa nepodarilo – použite Stiahnuť');return false}}
+/* inštalácia na plochu: Chrome ponuku pošle sám, ukáže sa v menu */
+let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if($('mInst'))$('mInst').hidden=false});window.addEventListener('appinstalled',()=>{instEv=null;toast('Aplikácia je na ploche – funguje aj bez internetu')});
+async function doInstall(){const e=instEv;if(!e)return;instEv=null;hideSheet();try{await e.prompt()}catch(x){toast('Zvoľte v menu Chrome ⋮ „Pridať na plochu“')}}
 /* K3: záloha všetkého a obnova */
 function lastBackupTxt(){if(!st.lastBackup)return 'zatiaľ žiadna';const d=Math.floor((Date.now()-st.lastBackup)/864e5);return d<1?'dnes':d===1?'včera':'pred '+d+' dňami'}
 let persisted=null;
 function storeInfo(){const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const standalone=window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
   if(ios&&!standalone)return ' – Safari maže dáta stránok, ktoré neotvoríte 7 dní; pridajte si aplikáciu na plochu (Zdieľať → Pridať na plochu) a zálohujte';
   return persisted===true?' (prehliadač ich nemá mazať)':persisted===false?' – prehliadač ich môže pri nedostatku miesta vymazať':''}
-async function doBackup(){const d=new Date();const pad=n=>String(n).padStart(2,'0');const fn='TNC640_zaloha_'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
-  const n=Object.values(st.progs).filter(p=>!p.deleted).length;if(!await saveFile(fn,makeBackup(st,typeof APP_VER!=='undefined'?APP_VER:'')))return;/* bez súboru to ešte nie je záloha */st.lastBackup=Date.now();saveLocal();toast('Záloha '+fn+': '+n+' programov, '+st.tools.length+' nástrojov, '+Object.keys(st.pnts||{}).length+' tabuliek bodov')}
+async function doBackup(share){const d=new Date();const pad=n=>String(n).padStart(2,'0');const fn='TNC640_zaloha_'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  const n=Object.values(st.progs).filter(p=>!p.deleted).length;if(!await(share?doShare:saveFile)(fn,makeBackup(st,typeof APP_VER!=='undefined'?APP_VER:'')))return;/* bez súboru to ešte nie je záloha */st.lastBackup=Date.now();saveLocal();toast('Záloha '+(share?shareName(fn):fn)+': '+n+' programov, '+st.tools.length+' nástrojov, '+Object.keys(st.pnts||{}).length+' tabuliek bodov')}
 function doRestore(txt){const b=parseBackup(txt);if(!b.ok){toast(b.err);return}
   const r=mergeBackup(st,b.data,SAMPLE_TOOLS.concat(SEED_TOOLS));for(const p of Object.values(st.progs))if(p.dirty&&!p.synced)queue(p.id);if(r.toolsAdded)queue('tooltable');if(r.pntsAdded)queue('pointtables');saveLocal();runSim();renderAll();
   const parts=[r.added+' nových programov'];if(r.copies)parts.push(r.copies+' ako kópia (iný obsah, rovnaký názov)');if(r.same)parts.push(r.same+' už bolo');if(r.toolsAdded)parts.push(r.toolsAdded+' nástrojov');if(r.pntsAdded)parts.push(r.pntsAdded+' tabuliek bodov');
   const kept=(r.toolConflicts?r.toolConflicts+' nástrojov':'')+(r.toolConflicts&&r.pntConflicts?' a ':'')+(r.pntConflicts?r.pntConflicts+' tabuliek bodov':'');
   openProgs();toast('Obnovené: '+parts.join(', ')+(kept?'. Ponechané súčasné hodnoty: '+kept:''))}
-async function doExport(){saveFile(cur().name+'.H',exportFile(blocks()))}
+async function doExport(share){(share?doShare:saveFile)(cur().name+'.H',exportFile(blocks()))}
 function showText(txt,fn){sheetSimple(fn,`<p class="note">Sťahovanie tu nie je dostupné – skopírujte text a uložte ho ako ${esc(fn)}.</p><textarea class="ta mono" id="expT" readonly style="min-height:50vh;width:100%">${esc(txt)}</textarea>`,`<div class="btns"><button class="btn" data-close>Zavrieť</button><button class="btn pri" id="cpy">Kopírovať</button></div>`);
   sheetCb=async e=>{if(e.target.id!=='cpy')return;try{await navigator.clipboard.writeText(txt);toast('Text skopírovaný')}catch(x){const a=$('expT');a.focus();a.select();toast('Text je označený – skopírujte ho ručne')}}}
 async function doCopy(){try{await navigator.clipboard.writeText(toAscii(exportText(blocks())));toast('Program skopírovaný')}catch(e){showText(exportText(blocks()),cur().name+'.H')}}
-$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;importFile(f.name,await f.text())});
+if(ANDROID)$('file').removeAttribute('accept');// Android triedi súbory podľa typu MIME: s accept by boli .H, .PNT a TOOL.T zosivené
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>3e7){toast('Súbor '+f.name+' je príliš veľký ('+Math.round(f.size/1e6)+' MB)');return}importFile(f.name,await f.text())});
 function importFile(fn,txt){
+  if(txt.includes('\0')){toast(fn+' nie je textový súbor – vyberte .H, .PNT, TOOL.T alebo zálohu');return}
+  if(/\.\w+\.txt$/i.test(fn))fn=fn.slice(0,-4);// zdieľané z telefónu: NAZOV.H.txt
   if(/\.json$/i.test(fn)||/^\s*\{[\s\S]*"format"\s*:\s*"tnc640-zaloha"/.test(txt.slice(0,200))){doRestore(txt);return}
   if(/\.(t|csv|tch)$/i.test(fn)||/^\s*BEGIN\s+\S+\.T\b/i.test(txt)){toolImport(txt,fn);return}
   if(/\.pnt$/i.test(fn)||/^\s*BEGIN\s+\S+\.PNT\b/i.test(txt)){const t=parsePNT(txt,cleanName(fn.replace(/\.[^.]+$/,'')));if(!t.rows.length){toast('Tabuľka neobsahuje body');return}const o=st.pnts[t.name];if(o&&JSON.stringify(o.rows)!==JSON.stringify(t.rows)&&!confirm('Tabuľku bodov '+t.name+'.PNT už máte s inými bodmi.\n\nOK = nahradiť ju importovanou\nZrušiť = ponechať vašu'))return;st.pnts[t.name]=t;pntsChanged();toast('Tabuľka '+t.name+'.PNT načítaná ('+t.rows.length+' bodov)');openPnts(t.name);return}
