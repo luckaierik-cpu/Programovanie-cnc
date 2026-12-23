@@ -9,7 +9,7 @@ Nič z tohto nebráni používaniu appky. Čísla K, D, P, G a V sú z [REVIEW.m
 | .PNT | Formát exportu tabuľky bodov (šírky stĺpcov, hlavička) nie je v príručke opísaný. Príručka varuje, že tabuľky z iného modelu (iTNC 530) vedú k nepredvídateľnému správaniu. | Tabuľka .PNT vytvorená priamo na stroji, porovnať so súborom z appky. |
 | Deska_zebra.H | Prepis z PDF, nie originál. Nemenil sa. | Originál .H zo stroja. |
 | V6, P1 | Či TNC prijme súradnicu bez znamienka (`X10`). Appka ju hlási ako chybu (bezpečné). | Vyskúšať v editore stroja. |
-| V7 | Či klávesnica na iPhone zakrýva formulár alebo text. | Vyskúšať na telefóne. |
+| Telefón | Emulácia nemá klávesnicu Samsung, S Pen, grafický čip ani systémové okno Zdieľať. | Vyskúšať na telefóne podľa [MOBIL.md](MOBIL.md). |
 | P2 | Diakritika v poznámkach zo stroja sa pri importe zmení na „?“ (súbor sa číta ako UTF-8). | Súbor zo stroja s diakritikou, aby sa zistilo kódovanie. |
 | APPR s M | Príručka nemá príklad APPR s M funkciou; appka taký blok upravuje len ako text. | Vyskúšať v editore stroja. |
 
@@ -28,7 +28,7 @@ Nič z tohto nebráni používaniu appky. Čísla K, D, P, G a V sú z [REVIEW.m
 |---|---|---|
 | G3 | Komentár Q parametra zarovnať na stĺpec 11 ako stroj (teraz 14). | Rozdiel len v medzerách; čaká na schválenie. |
 | P3 | Import viacerých súborov naraz. | Nová funkcia. |
-| P4 | 24 dotykových prvkov má 36–43 px (odporúčanie 44 px). | Zásah do rozloženia celej obrazovky. |
+| nové | História Späť/Znova sa po zatvorení appky stratí. | Program a rozpísaný formulár ostanú. |
 | P6 | Čas buildu v `APP_VER` mení `index.html` pri každom builde. | Slúži na zistenie verzie v telefóne. |
 | P7 | Príklady sú v `ui.js` aj v `programy/`. | Bez vplyvu na používanie. |
 | P8 | Husté dlhé riadky v zdrojoch. | Veľký zásah, žiadny prínos pre používateľa. |

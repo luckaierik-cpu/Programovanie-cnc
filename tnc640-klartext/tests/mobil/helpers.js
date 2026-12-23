@@ -4,7 +4,7 @@ const assert=require('assert');
 module.exports=p=>{const h={assert,
   /* ťuknutie do stredu prvku; ak je mimo posúvaného zoznamu, najprv sa posunie doň (ako prstom) */
   async tap(sel){const l=typeof sel==='string'?p.locator(sel).first():sel;await l.waitFor({state:'visible'});await l.evaluate(e=>{const r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight||r.left<0||r.right>innerWidth)e.scrollIntoView({block:'nearest',inline:'nearest'});let q=e.parentElement;while(q){const o=getComputedStyle(q);if(/auto|scroll/.test(o.overflowY+o.overflowX)){const a=e.getBoundingClientRect(),b=q.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom||a.left<b.left||a.right>b.right)e.scrollIntoView({block:'center',inline:'nearest'});break}q=q.parentElement}});
-    const b=await l.boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;
+    await l.evaluate(()=>new Promise(r=>setTimeout(()=>requestAnimationFrame(r),0)));const b=await l.boundingBox();const x=b.x+b.width/2,y=b.y+b.height/2;
     const hit=await l.evaluate((e,[x,y])=>{const t=document.elementFromPoint(x,y);return!!t&&(e===t||e.contains(t)||t.contains(e))||(t?t.outerHTML.slice(0,120):'nič')},[x,y]);assert.strictEqual(hit,true,'prvok '+(typeof sel==='string'?sel:'')+' je zakrytý: '+hit);
     await p.touchscreen.tap(x,y);h.taps++},taps:0,
   /* prvky, ktoré používateľ vidí a na ktoré ťuká: aspoň 44 px, celé na obrazovke, stránka sa neposúva do strán */

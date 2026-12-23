@@ -158,6 +158,8 @@ input[aria-invalid=true],.ta[aria-invalid=true]{border-color:var(--err)!importan
 .pts{display:grid;gap:5px}.pt{display:grid;grid-template-columns:1.8em minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center}.pt i{font:13px "JetBrains Mono",monospace;color:var(--mut)}
 .pt input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:16px;background:var(--bg);font-family:"JetBrains Mono",monospace;width:100%}
 .posg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px;display:grid;gap:8px;background:var(--pale2)}.posg span{font:12.5px "JetBrains Mono",monospace;color:var(--mut)}
+.shtx{flex:none;min-height:44px;padding:0 14px}
+.exs{margin:12px 0}.exs summary{min-height:46px;display:flex;align-items:center;font-weight:600;color:var(--cob);cursor:pointer}.exs summary::before{content:'▸';margin-right:8px}.exs[open] summary::before{content:'▾'}
 /* zoznamy programov */
 .plist{list-style:none;margin:0;padding:0}
 .plist li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0}
@@ -351,7 +353,7 @@ button,input,select,textarea,.row{touch-action:manipulation}
   </section>
 </main>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
-  <div class="sh-h"><h2 id="shT"></h2><button class="ib" id="shX" aria-label="Zavrieť"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sh-h"><h2 id="shT"></h2><button class="btn shtx" id="shTx" title="Upraviť blok ako text" hidden>Text</button><button class="ib" id="shX" aria-label="Zavrieť"><svg viewBox="0 0 24 24" style="stroke:var(--ink)"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="sh-b" id="shB"></div>
   <div class="np" id="np" role="group" aria-label="Číselná klávesnica" hidden>
     <button type="button" data-n="7">7</button><button type="button" data-n="8">8</button><button type="button" data-n="9">9</button><button type="button" data-n="bk" class="fn" aria-label="Zmazať znak">⌫</button><button type="button" data-n="hide" class="fn" aria-label="Skryť klávesnicu">▾</button>
