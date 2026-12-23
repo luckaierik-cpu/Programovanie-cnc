@@ -1,6 +1,8 @@
 // Offline režim: aplikácia, 3D knižnica a ikony sa uložia do telefónu.
-const VER = 'tnc640-v2';
-const CORE = ['./', './index.html', './lib/three.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const VER = 'tnc640-v3';
+// stránka appky je uložená len raz, pod './index.html'; druhá kópia pod './' by pri aktualizácii ostala stará
+const PAGE = './index.html', isPage = url => /\/(index\.html)?$/.test(url.pathname);
+const CORE = [PAGE, './lib/three.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const RUNTIME = 'tnc640-ext';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -12,11 +14,11 @@ self.addEventListener('activate', e => {
 function networkFirst(req) {
   return new Promise(resolve => {
     let done = false;
-    const fallback = () => caches.match(req, {ignoreSearch: true}).then(r => r || caches.match('./index.html'));
+    const fallback = () => caches.open(VER).then(c => c.match(PAGE)); // len aktuálny sklad, nie zvyšok starého
     const t = setTimeout(() => fallback().then(r => { if (r && !done) { done = true; resolve(r); } }), 4000);
     // obísť HTTP cache prehliadača (GitHub Pages posiela max-age=600), aby sa aktualizácia ukázala hneď
     fetch(new Request(req.url, {cache: 'no-cache', credentials: 'same-origin'})).then(res => {
-      if (res.ok) { const cp = res.clone(); caches.open(VER).then(c => c.put('./index.html', cp)); }
+      if (res.ok && isPage(new URL(req.url))) { const cp = res.clone(); caches.open(VER).then(c => c.put(PAGE, cp)); }
       clearTimeout(t); if (!done) { done = true; resolve(res); }
     }).catch(() => { clearTimeout(t); fallback().then(r => { if (!done) { done = true; resolve(r || Response.error()); } }); });
   });
@@ -24,7 +26,7 @@ function networkFirst(req) {
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) { e.respondWith(networkFirst(req)); return; }
+  if (req.mode === 'navigate' || (url.origin === location.origin && isPage(url))) { e.respondWith(networkFirst(req)); return; }
   if (url.origin === location.origin) { e.respondWith(caches.match(req).then(r => r || fetch(req))); return; }
   if (/^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)$/.test(url.hostname)) {
     e.respondWith(caches.open(RUNTIME).then(c => c.match(req).then(hit => {
